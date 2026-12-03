@@ -1,0 +1,37 @@
+name: Daily 15 Companies Fetch
+
+on:
+  schedule:
+    - cron: '30 4 * * *'   # Roz subah 10:00 AM IST (04:30 UTC)
+  workflow_dispatch:        # Manual "Run workflow" button ke liye
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run daily fetch
+        env:
+          EXPLABS_API_KEY: ${{ secrets.EXPLABS_API_KEY }}
+        run: python fetch_daily.py
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "Daily 15 companies update" || exit 0
+          git push
