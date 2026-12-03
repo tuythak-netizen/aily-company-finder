@@ -17,125 +17,161 @@ SEEN_FILE = "data/seen_companies.json"
 LATEST_FILE = "data/latest.json"
 TARGET_COUNT = 15
 
+# Sirf CNC aur Manufacturing focused searches
 QUERIES = [
-    "heavy fabrication companies in Ahmedabad GIDC",
-    "precision CNC machining manufacturers Pune",
-    "industrial automation companies Mumbai",
-    "sheet metal fabrication suppliers Vadodara",
-    "custom machinery manufacturers Rajkot",
-    "industrial engineering companies Chennai",
-    "metal fabrication and machining Bengaluru",
-    "process equipment manufacturers Surat",
+    "CNC machining manufacturing companies in Pune",
+    "CNC turning and VMC job work manufacturers Ahmedabad",
+    "precision CNC component manufacturers Rajkot",
+    "industrial manufacturing and CNC machining Bengaluru",
+    "CNC machine shop and metal manufacturing Coimbatore",
+    "precision engineering and CNC manufacturing Chennai",
+    "CNC machined parts manufacturers Faridabad",
+    "sheet metal and CNC manufacturing companies Vadodara",
+    "CNC precision engineering manufacturers Mumbai",
+    "industrial CNC component manufacturers Ludhiana",
 ]
 
+BLOCKED_DOMAINS = [
+    "indiamart",
+    "justdial",
+    "tradeindia",
+    "linkedin",
+    "facebook",
+    "instagram",
+    "youtube",
+    "wikipedia",
+    "exportersindia",
+    "sulekha",
+    "yellowpages",
+    "glassdoor",
+    "ambitionbox",
+    "zaubacorp",
+    "tofler",
+    "amazon",
+    "flipkart",
+]
+
+# Backup real CNC & Manufacturing companies (sabki official website ke saath)
 SEED_COMPANIES = [
     {
-        "company_name": "Larsen & Toubro Heavy Engineering",
-        "website": "https://www.larsentoubro.com",
-        "city": "Mumbai / Vadodara",
-        "specialty": "Heavy fabrication and process equipment",
+        "company_name": "Jyoti CNC Automation Ltd",
+        "website": "https://www.jyoti.co.in",
+        "city": "Rajkot",
+        "specialty": "CNC turning centers, VMC, and 5-axis machining centers",
+    },
+    {
+        "company_name": "Macpower CNC Machines Ltd",
+        "website": "https://www.macpowercnc.com",
+        "city": "Rajkot",
+        "specialty": "CNC turning, VMC, HMC, and precision manufacturing",
+    },
+    {
+        "company_name": "Ace Micromatic Group",
+        "website": "https://www.acemicromatic.net",
+        "city": "Bengaluru",
+        "specialty": "CNC lathes, machining centers, and grinding machines",
+    },
+    {
+        "company_name": "Bharat Fritz Werner (BFW)",
+        "website": "https://www.bfwindia.com",
+        "city": "Bengaluru",
+        "specialty": "CNC machining centers and industrial manufacturing",
+    },
+    {
+        "company_name": "Lakshmi Machine Works (LMW)",
+        "website": "https://www.lmwglobal.com",
+        "city": "Coimbatore",
+        "specialty": "CNC turning centers and precision machining systems",
+    },
+    {
+        "company_name": "Cosmos Impex India Pvt Ltd",
+        "website": "https://www.cosmos.in",
+        "city": "Vadodara",
+        "specialty": "CNC machining centers and vertical turning lathes",
+    },
+    {
+        "company_name": "Lokesh Machines Limited",
+        "website": "https://www.lokeshmachines.com",
+        "city": "Hyderabad",
+        "specialty": "CNC machines and precision machined auto components",
+    },
+    {
+        "company_name": "MTAB Engineers Pvt Ltd",
+        "website": "https://www.mtab.in",
+        "city": "Chennai",
+        "specialty": "CNC milling, turning machines, and robotics",
+    },
+    {
+        "company_name": "Gala Precision Engineering Ltd",
+        "website": "https://www.galagroup.com",
+        "city": "Mumbai / Palghar",
+        "specialty": "Precision CNC machined components and industrial fasteners",
     },
     {
         "company_name": "Bharat Forge Limited",
         "website": "https://www.bharatforge.com",
         "city": "Pune",
-        "specialty": "Forging and precision machined components",
+        "specialty": "Heavy forging and precision CNC machined components",
     },
     {
-        "company_name": "Thermax Limited",
-        "website": "https://www.thermaxglobal.com",
-        "city": "Pune",
-        "specialty": "Industrial boilers, heat recovery, and engineering",
+        "company_name": "Sansera Engineering Limited",
+        "website": "https://www.sansera.in",
+        "city": "Bengaluru",
+        "specialty": "High-precision CNC machined automotive and aerospace parts",
+    },
+    {
+        "company_name": "Maini Precision Products",
+        "website": "https://www.mainiprecision.com",
+        "city": "Bengaluru",
+        "specialty": "Precision CNC machined components and assemblies",
+    },
+    {
+        "company_name": "Endurance Technologies Ltd",
+        "website": "https://www.endurancegroup.com",
+        "city": "Aurangabad / Pune",
+        "specialty": "Aluminium die casting and CNC machined components",
+    },
+    {
+        "company_name": "Craftsman Automation Limited",
+        "website": "https://www.craftsmanautomation.com",
+        "city": "Coimbatore",
+        "specialty": "Precision CNC machining and industrial engineering",
+    },
+    {
+        "company_name": "Rico Auto Industries Ltd",
+        "website": "https://www.ricoauto.in",
+        "city": "Gurugram",
+        "specialty": "High-precision CNC machined ferrous & aluminium components",
+    },
+    {
+        "company_name": "Sundram Fasteners Limited",
+        "website": "https://www.sundram.com",
+        "city": "Chennai",
+        "specialty": "Precision forged and CNC machined engineering parts",
+    },
+    {
+        "company_name": "Rolex Rings Limited",
+        "website": "https://www.rolexrings.com",
+        "city": "Rajkot",
+        "specialty": "Forged and CNC machined bearing rings and auto parts",
+    },
+    {
+        "company_name": "Harsha Engineers International",
+        "website": "https://www.harshaengineers.com",
+        "city": "Ahmedabad",
+        "specialty": "Precision bearing cages and stamped/machined components",
+    },
+    {
+        "company_name": "Anup Engineering Limited",
+        "website": "https://www.anupengg.com",
+        "city": "Ahmedabad",
+        "specialty": "Heavy engineering, vessels, and precision fabrication",
     },
     {
         "company_name": "ISGEC Heavy Engineering",
         "website": "https://www.isgec.com",
         "city": "Noida / Yamunanagar",
-        "specialty": "Heavy fabrication, presses, and industrial machinery",
-    },
-    {
-        "company_name": "Elecon Engineering Company",
-        "website": "https://www.elecon.com",
-        "city": "Vallabh Vidyanagar / Anand",
-        "specialty": "Industrial gearboxes and material handling equipment",
-    },
-    {
-        "company_name": "Jyoti CNC Automation",
-        "website": "https://www.jyoti.co.in",
-        "city": "Rajkot",
-        "specialty": "CNC turning centers and machining centers",
-    },
-    {
-        "company_name": "Macpower CNC Machines",
-        "website": "https://www.macpowercnc.com",
-        "city": "Rajkot",
-        "specialty": "CNC machines and precision industrial automation",
-    },
-    {
-        "company_name": "Kirloskar Pneumatic Company",
-        "website": "https://www.kirloskarpneumatic.com",
-        "city": "Pune",
-        "specialty": "Air compressors and industrial systems",
-    },
-    {
-        "company_name": "Walchandnagar Industries",
-        "website": "https://www.walchand.com",
-        "city": "Pune / Walchandnagar",
-        "specialty": "Heavy engineering and custom fabrication",
-    },
-    {
-        "company_name": "Gala Precision Engineering",
-        "website": "https://www.galagroup.com",
-        "city": "Palghar / Mumbai",
-        "specialty": "Precision engineering components and springs",
-    },
-    {
-        "company_name": "SLK Software & Industrial Automation",
-        "website": "https://www.slkgroup.com",
-        "city": "Bengaluru",
-        "specialty": "Enterprise and industrial engineering solutions",
-    },
-    {
-        "company_name": "Godrej Enterprises Group",
-        "website": "https://www.godrej.com",
-        "city": "Mumbai",
-        "specialty": "Precision engineering, aerospace, and industrial systems",
-    },
-    {
-        "company_name": "Pennar Industries",
-        "website": "https://www.pennarindia.com",
-        "city": "Hyderabad",
-        "specialty": "Steel profiles, sheet metal, and engineered products",
-    },
-    {
-        "company_name": "Crompton Greaves Consumer & Industrial",
-        "website": "https://www.cgpower.com",
-        "city": "Mumbai",
-        "specialty": "Industrial motors, transformers, and switchgear",
-    },
-    {
-        "company_name": "AIA Engineering",
-        "website": "https://www.aiaengineering.com",
-        "city": "Ahmedabad",
-        "specialty": "High chrome grinding media and wear castings",
-    },
-    {
-        "company_name": "Electrotherm (India) Limited",
-        "website": "https://www.electrotherm.com",
-        "city": "Ahmedabad",
-        "specialty": "Induction furnaces and heavy engineering equipment",
-    },
-    {
-        "company_name": "Anup Engineering",
-        "website": "https://www.anupengg.com",
-        "city": "Ahmedabad",
-        "specialty": "Heat exchangers, vessels, and heavy fabrication",
-    },
-    {
-        "company_name": "Patel Airtemp (India)",
-        "website": "https://www.patelairtemp.com",
-        "city": "Ahmedabad",
-        "specialty": "Heat exchangers and industrial cooling equipment",
+        "specialty": "Heavy manufacturing, presses, and industrial machinery",
     },
 ]
 
@@ -153,6 +189,20 @@ def save_json(path, data):
     json.dump(data, f, indent=2, ensure_ascii=False)
 
 
+def is_valid_company_site(url):
+  if not url or not url.startswith(("http://", "https://")):
+    return False
+  domain = urlparse(url).netloc.lower()
+  if not domain or "." not in domain:
+    return False
+  return not any(bad in domain for bad in BLOCKED_DOMAINS)
+
+
+def clean_url(url):
+  parsed = urlparse(url.strip())
+  return f"{parsed.scheme}://{parsed.netloc}"
+
+
 def fetch_ddgs_results(ordered_queries):
   raw_results = []
   if DDGS is None:
@@ -161,39 +211,33 @@ def fetch_ddgs_results(ordered_queries):
   for q in ordered_queries:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, max_results=15):
+        for r in ddgs.text(q, max_results=20):
           href = (r.get("href") or "").strip()
-          href_l = href.lower()
-          if not href_l:
-            continue
-          if any(
-              bad in href_l
-              for bad in ["indiamart", "justdial", "tradeindia", "linkedin"]
-          ):
-            continue
-          raw_results.append(r)
-      if len(raw_results) >= 25:
+          if is_valid_company_site(href):
+            raw_results.append(r)
+      if len(raw_results) >= 30:
         break
     except Exception as exc:
-      print(f"Search skipped for query '{q}': {exc}")
+      print(f"Search skipped for '{q}': {exc}")
       continue
-
   return raw_results
 
 
-def clean_with_ai(raw_results, seen_keys, query_used):
+def clean_with_ai(raw_results, seen_domains):
   if not API_KEY or not raw_results:
     return []
 
   prompt = f"""
-Extract up to {TARGET_COUNT} real, unique manufacturing/industrial companies from the search results below.
-Exclude directories (like IndiaMART, Justdial, TradeIndia, LinkedIn) and exclude any entry in this already-seen list: {list(seen_keys)[-100:]}.
+Extract up to {TARGET_COUNT} real, unique CNC machining or industrial manufacturing companies from the search results below.
+Rules:
+1. Every company MUST have its official website URL (http/https).
+2. Exclude directories, marketplaces, social media, and already-seen domains: {list(seen_domains)[-100:]}.
 
 Return ONLY a valid JSON array of objects with keys:
 "company_name", "website", "city", "specialty"
 
 Search Results:
-{json.dumps(raw_results[:20], ensure_ascii=False)}
+{json.dumps(raw_results[:25], ensure_ascii=False)}
 """
   headers = {
       "Authorization": f"Bearer {API_KEY}",
@@ -218,7 +262,7 @@ Search Results:
     if isinstance(parsed, list):
       return parsed
   except Exception as exc:
-    print(f"AI formatting skipped: {exc}")
+    print(f"AI step skipped: {exc}")
 
   return []
 
@@ -231,27 +275,34 @@ def main():
   today = datetime.now().strftime("%Y-%m-%d")
 
   raw_results = fetch_ddgs_results(ordered_queries)
-  ai_companies = clean_with_ai(raw_results, seen, active_query)
+  ai_companies = clean_with_ai(raw_results, seen)
 
   final_list = []
 
   def add_company(item, default_city="India"):
     if len(final_list) >= TARGET_COUNT:
       return
+    site_raw = (item.get("website") or item.get("href") or "").strip()
+    if not is_valid_company_site(site_raw):
+      return
+
+    site = clean_url(site_raw)
+    domain_key = urlparse(site).netloc.lower().replace("www.", "")
+    if not domain_key or domain_key in seen:
+      return
+
     name = (item.get("company_name") or item.get("title") or "").strip()
-    site = (item.get("website") or item.get("href") or "").strip()
+    name = name.split("|")[0].split(" - ")[0].strip()[:80] or domain_key
     city = (item.get("city") or default_city).strip()
     spec = (item.get("specialty") or item.get("body") or "").strip()[:140]
-    key = (site or name).lower()
-    if not key or key in seen:
-      return
-    seen.add(key)
+
+    seen.add(domain_key)
     final_list.append({
         "date": today,
-        "company_name": name[:90] or urlparse(site).netloc,
+        "company_name": name,
         "website": site,
         "city": city,
-        "specialty": spec,
+        "specialty": spec or "CNC & Industrial Manufacturing",
     })
 
   for c in ai_companies:
@@ -260,7 +311,6 @@ def main():
   for r in raw_results:
     add_company(r, active_query.split(" in ")[-1])
 
-  # Agar live search block ho ya kam results milein to seed companies se 15 poore karein
   for s in SEED_COMPANIES:
     if len(final_list) >= TARGET_COUNT:
       break
@@ -268,7 +318,7 @@ def main():
 
   save_json(SEEN_FILE, sorted(list(seen)))
   save_json(LATEST_FILE, {"updated_at": today, "companies": final_list})
-  print(f"Saved {len(final_list)} new companies for {today}")
+  print(f"Saved {len(final_list)} CNC/Manufacturing companies for {today}")
 
 
 if __name__ == "__main__":
