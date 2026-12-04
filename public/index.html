@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily 15 New Companies</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 1000px; margin: 30px auto; padding: 0 16px; background: #fafafa; }
+    h1 { margin-bottom: 6px; }
+    .meta { color: #555; margin-bottom: 16px; }
+    input { width: 100%; max-width: 380px; padding: 10px; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 10px 16px; border: none; background: #111; color: #fff; border-radius: 6px; cursor: pointer; margin-left: 8px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { border: 1px solid #e2e2e2; padding: 10px; text-align: left; font-size: 14px; }
+    th { background: #f0f0f0; }
+    a { color: #0066cc; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <h1>Daily 15 New Companies</h1>
+  <div class="meta" id="updatedAt">Loading...</div>
+  <div>
+    <input type="text" id="searchInput" placeholder="Search name, city, or specialty..." />
+    <button id="downloadCsv">Download CSV</button>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Company Name</th>
+        <th>City</th>
+        <th>Specialty</th>
+        <th>Website</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <script>
+    let allCompanies = [];
+
+    async function loadData() {
+      try {
+        const res = await fetch("./companies.json?t=" + Date.now());
+        const data = await res.json();
+        document.getElementById("updatedAt").textContent = "Last Updated: " + (data.updated_at || "N/A");
+        allCompanies = data.companies || [];
+        renderTable(allCompanies);
+      } catch (e) {
+        document.getElementById("updatedAt").textContent = "Data file not found yet. Run daily workflow once.";
+      }
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+      if (!rows.length) {
+        tbody.innerHTML = "<tr><td colspan='5'>No companies found.</td></tr>";
+        return;
+      }
+      rows.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.date || ""}</td>
+          <td>${r.company_name || ""}</td>
+          <td>${r.city || ""}</td>
+          <td>${r.specialty || ""}</td>
+          <td>${r.website ? `<a href="${r.website}" target="_blank">Visit</a>` : ""}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = allCompanies.filter(r =>
+        Object.values(r).some(v => String(v).toLowerCase().includes(q))
+      );
+      renderTable(filtered);
+    });
+
+    document.getElementById("downloadCsv").addEventListener("click", () => {
+      if (!allCompanies.length) return;
+      const headers = ["date", "company_name", "city", "specialty", "website"];
+      const csvRows = [headers.join(",")];
+      allCompanies.forEach(r => {
+        csvRows.push(headers.map(h => `"${String(r[h] || "").replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "daily_15_companies.csv";
+      a.click();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
