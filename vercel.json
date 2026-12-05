@@ -1,4 +1,5 @@
 {
-  "buildCommand": "echo static build",
+  "framework": null,
+  "buildCommand": "echo static",
   "outputDirectory": "public"
 }
