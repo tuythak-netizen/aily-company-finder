@@ -1,46 +1,45 @@
 from datetime import datetime
+import email
+from email.header import decode_header
+import imaplib
 import json
 import os
 from urllib.parse import urlparse
+from duckduckgo_search import DDGS
 import requests
 
-try:
-  from ddgs import DDGS
-except ImportError:
-  DDGS = None
+EXPLABS_API_KEY = os.getenv("EXPLABS_API_KEY", "")
+GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
+GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")
 
-API_KEY = os.getenv("EXPLABS_API_KEY", "")
-BASE_URL = "https://api.experientiallabs.ai/v1/chat/completions"
-MODEL = "gpt-6-luna"
+API_URL = "https://api.experientiallabs.ai/v1/chat/completions"
+MODEL = os.getenv("EXPLABS_MODEL", "gpt-6-luna")
 
 SEEN_FILE = "data/seen_companies.json"
-LATEST_FILE = "data/latest.json"
+OUT_FILE = "public/companies.json"
 TARGET_COUNT = 15
 
-# Sirf CNC aur Manufacturing focused searches
 QUERIES = [
-    "CNC machining manufacturing companies in Pune",
-    "CNC turning and VMC job work manufacturers Ahmedabad",
-    "precision CNC component manufacturers Rajkot",
-    "industrial manufacturing and CNC machining Bengaluru",
-    "CNC machine shop and metal manufacturing Coimbatore",
-    "precision engineering and CNC manufacturing Chennai",
-    "CNC machined parts manufacturers Faridabad",
-    "sheet metal and CNC manufacturing companies Vadodara",
-    "CNC precision engineering manufacturers Mumbai",
-    "industrial CNC component manufacturers Ludhiana",
+    "custom CNC machining manufacturer India drawing tolerance",
+    "precision sheet metal fabrication build to print India",
+    "forging casting manufacturer India expansion plant",
+    "fasteners springs precision engineering India export",
+    "heavy fabrication job work India estimator hiring",
+    "precision turned components manufacturer Pune Ahmedabad",
+    "custom sheet metal laser cutting fabrication Chennai Bengaluru",
+    "industrial fasteners springs manufacturer Rajkot Ludhiana",
 ]
 
 BLOCKED_DOMAINS = [
     "indiamart",
     "justdial",
     "tradeindia",
+    "exportersindia",
     "linkedin",
     "facebook",
     "instagram",
     "youtube",
     "wikipedia",
-    "exportersindia",
     "sulekha",
     "yellowpages",
     "glassdoor",
@@ -49,130 +48,6 @@ BLOCKED_DOMAINS = [
     "tofler",
     "amazon",
     "flipkart",
-]
-
-# Backup real CNC & Manufacturing companies (sabki official website ke saath)
-SEED_COMPANIES = [
-    {
-        "company_name": "Jyoti CNC Automation Ltd",
-        "website": "https://www.jyoti.co.in",
-        "city": "Rajkot",
-        "specialty": "CNC turning centers, VMC, and 5-axis machining centers",
-    },
-    {
-        "company_name": "Macpower CNC Machines Ltd",
-        "website": "https://www.macpowercnc.com",
-        "city": "Rajkot",
-        "specialty": "CNC turning, VMC, HMC, and precision manufacturing",
-    },
-    {
-        "company_name": "Ace Micromatic Group",
-        "website": "https://www.acemicromatic.net",
-        "city": "Bengaluru",
-        "specialty": "CNC lathes, machining centers, and grinding machines",
-    },
-    {
-        "company_name": "Bharat Fritz Werner (BFW)",
-        "website": "https://www.bfwindia.com",
-        "city": "Bengaluru",
-        "specialty": "CNC machining centers and industrial manufacturing",
-    },
-    {
-        "company_name": "Lakshmi Machine Works (LMW)",
-        "website": "https://www.lmwglobal.com",
-        "city": "Coimbatore",
-        "specialty": "CNC turning centers and precision machining systems",
-    },
-    {
-        "company_name": "Cosmos Impex India Pvt Ltd",
-        "website": "https://www.cosmos.in",
-        "city": "Vadodara",
-        "specialty": "CNC machining centers and vertical turning lathes",
-    },
-    {
-        "company_name": "Lokesh Machines Limited",
-        "website": "https://www.lokeshmachines.com",
-        "city": "Hyderabad",
-        "specialty": "CNC machines and precision machined auto components",
-    },
-    {
-        "company_name": "MTAB Engineers Pvt Ltd",
-        "website": "https://www.mtab.in",
-        "city": "Chennai",
-        "specialty": "CNC milling, turning machines, and robotics",
-    },
-    {
-        "company_name": "Gala Precision Engineering Ltd",
-        "website": "https://www.galagroup.com",
-        "city": "Mumbai / Palghar",
-        "specialty": "Precision CNC machined components and industrial fasteners",
-    },
-    {
-        "company_name": "Bharat Forge Limited",
-        "website": "https://www.bharatforge.com",
-        "city": "Pune",
-        "specialty": "Heavy forging and precision CNC machined components",
-    },
-    {
-        "company_name": "Sansera Engineering Limited",
-        "website": "https://www.sansera.in",
-        "city": "Bengaluru",
-        "specialty": "High-precision CNC machined automotive and aerospace parts",
-    },
-    {
-        "company_name": "Maini Precision Products",
-        "website": "https://www.mainiprecision.com",
-        "city": "Bengaluru",
-        "specialty": "Precision CNC machined components and assemblies",
-    },
-    {
-        "company_name": "Endurance Technologies Ltd",
-        "website": "https://www.endurancegroup.com",
-        "city": "Aurangabad / Pune",
-        "specialty": "Aluminium die casting and CNC machined components",
-    },
-    {
-        "company_name": "Craftsman Automation Limited",
-        "website": "https://www.craftsmanautomation.com",
-        "city": "Coimbatore",
-        "specialty": "Precision CNC machining and industrial engineering",
-    },
-    {
-        "company_name": "Rico Auto Industries Ltd",
-        "website": "https://www.ricoauto.in",
-        "city": "Gurugram",
-        "specialty": "High-precision CNC machined ferrous & aluminium components",
-    },
-    {
-        "company_name": "Sundram Fasteners Limited",
-        "website": "https://www.sundram.com",
-        "city": "Chennai",
-        "specialty": "Precision forged and CNC machined engineering parts",
-    },
-    {
-        "company_name": "Rolex Rings Limited",
-        "website": "https://www.rolexrings.com",
-        "city": "Rajkot",
-        "specialty": "Forged and CNC machined bearing rings and auto parts",
-    },
-    {
-        "company_name": "Harsha Engineers International",
-        "website": "https://www.harshaengineers.com",
-        "city": "Ahmedabad",
-        "specialty": "Precision bearing cages and stamped/machined components",
-    },
-    {
-        "company_name": "Anup Engineering Limited",
-        "website": "https://www.anupengg.com",
-        "city": "Ahmedabad",
-        "specialty": "Heavy engineering, vessels, and precision fabrication",
-    },
-    {
-        "company_name": "ISGEC Heavy Engineering",
-        "website": "https://www.isgec.com",
-        "city": "Noida / Yamunanagar",
-        "specialty": "Heavy manufacturing, presses, and industrial machinery",
-    },
 ]
 
 
@@ -189,7 +64,68 @@ def save_json(path, data):
     json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def is_valid_company_site(url):
+def decode_mime(val):
+  if not val:
+    return ""
+  out = []
+  for text, enc in decode_header(val):
+    if isinstance(text, bytes):
+      out.append(text.decode(enc or "utf-8", errors="ignore"))
+    else:
+      out.append(str(text))
+  return " ".join(out)
+
+
+def check_gmail_banned():
+  banned = set()
+  if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+    return banned, False
+
+  try:
+    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+    mail.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
+    for folder in ['"[Gmail]/Sent Mail"', "INBOX"]:
+      status, _ = mail.select(folder, readonly=True)
+      if status != "OK":
+        continue
+      _, data = mail.search(None, "ALL")
+      ids = (data[0] or b"").split()[-150:]
+      for msg_id in ids:
+        _, msg_data = mail.fetch(
+            msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
+        )
+        for item in msg_data:
+          if isinstance(item, tuple):
+            msg = email.message_from_bytes(item[1])
+            combined = " ".join([
+                decode_mime(msg.get("From", "")),
+                decode_mime(msg.get("To", "")),
+                decode_mime(msg.get("Subject", "")),
+            ]).lower()
+            for token in (
+                combined.replace(",", " ")
+                .replace(">", " ")
+                .replace("<", " ")
+                .split()
+            ):
+              if "@" in token:
+                domain = token.split("@")[-1].strip()
+                if domain and domain not in {
+                    "gmail.com",
+                    "yahoo.com",
+                    "outlook.com",
+                }:
+                  banned.add(domain)
+              elif len(token) > 4:
+                banned.add(token.strip())
+    mail.logout()
+    return banned, True
+  except Exception as e:
+    print(f"Gmail check skipped: {e}")
+    return banned, False
+
+
+def is_valid_site(url):
   if not url or not url.startswith(("http://", "https://")):
     return False
   domain = urlparse(url).netloc.lower()
@@ -198,49 +134,85 @@ def is_valid_company_site(url):
   return not any(bad in domain for bad in BLOCKED_DOMAINS)
 
 
-def clean_url(url):
-  parsed = urlparse(url.strip())
-  return f"{parsed.scheme}://{parsed.netloc}"
+def collect_candidates(banned_set):
+  candidates = []
+  day_idx = datetime.now().timetuple().tm_yday % len(QUERIES)
+  ordered = QUERIES[day_idx:] + QUERIES[:day_idx]
 
-
-def fetch_ddgs_results(ordered_queries):
-  raw_results = []
-  if DDGS is None:
-    return raw_results
-
-  for q in ordered_queries:
+  for q in ordered:
     try:
       with DDGS(timeout=15) as ddgs:
         for r in ddgs.text(q, max_results=20):
           href = (r.get("href") or "").strip()
-          if is_valid_company_site(href):
-            raw_results.append(r)
-      if len(raw_results) >= 30:
+          title = (r.get("title") or "").strip()
+          body = (r.get("body") or "").strip()
+          if not is_valid_site(href):
+            continue
+          domain = urlparse(href).netloc.lower().replace("www.", "")
+          if domain in banned_set or any(
+              t in domain or t in title.lower() for t in banned_set if len(t) > 4
+          ):
+            continue
+          candidates.append({
+              "title": title,
+              "url": href,
+              "domain": domain,
+              "snippet": body,
+              "query": q,
+          })
+      if len(candidates) >= 40:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
-  return raw_results
+
+  return candidates[:40]
 
 
-def clean_with_ai(raw_results, seen_domains):
-  if not API_KEY or not raw_results:
-    return []
+def qualify_with_ai(candidates, banned_list, gmail_ok):
+  if not EXPLABS_API_KEY or not candidates:
+    return {}
 
   prompt = f"""
-Extract up to {TARGET_COUNT} real, unique CNC machining or industrial manufacturing companies from the search results below.
-Rules:
-1. Every company MUST have its official website URL (http/https).
-2. Exclude directories, marketplaces, social media, and already-seen domains: {list(seen_domains)[-100:]}.
+You are a B2B prospect researcher for Orvexa Automation.
+Orvexa sells RFQ-to-Quotation Automation: it reads drawing-based RFQs, flags missing material/tolerance/finish/revision/quantity details, and prepares quotation drafts for human review. Orvexa does NOT sell PLC/HMI/panels/machinery.
 
-Return ONLY a valid JSON array of objects with keys:
-"company_name", "website", "city", "specialty"
+TARGET:
+Independent Indian manufacturers (~15-150 employees): CNC machining, precision engineering, forging/casting, sheet metal/fabrication, fasteners, springs, build-to-print with custom/drawing-based work.
+Reject marketplaces, traders, sourcing agents, non-Indian companies, large listed conglomerates, and anything matching BANNED items: {banned_list[-120:]}.
 
-Search Results:
-{json.dumps(raw_results[:25], ensure_ascii=False)}
+RULES:
+- Select up to {TARGET_COUNT} strong fits from the candidates below.
+- Use ONLY real URLs present in the candidates or "not available". Never invent URLs, emails, or phone numbers.
+- Keep each text cell concise (under 12 words).
+- Fit score (/100) = ICP fit 30 + workflow pain 25 + buying trigger 20 + website enquiry gap 15 + urgency 10.
+
+Return ONLY valid JSON with this exact structure:
+{{
+  "companies": [
+    {{
+      "company": "",
+      "city_state": "",
+      "what_they_make": "",
+      "website_link": "",
+      "proof_link": "",
+      "buying_trigger": "",
+      "trigger_link": "",
+      "fit_score": 0,
+      "fit_reason": "",
+      "history_check": "NEW"
+    }}
+  ],
+  "top_3_summary": "Top 3 companies to contact first and why (1-2 lines)",
+  "source_check": "Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot"
+}}
+
+Candidates:
+{json.dumps(candidates, ensure_ascii=False)}
 """
+
   headers = {
-      "Authorization": f"Bearer {API_KEY}",
+      "Authorization": f"Bearer {EXPLABS_API_KEY}",
       "Content-Type": "application/json",
   }
   payload = {
@@ -248,9 +220,8 @@ Search Results:
       "messages": [{"role": "user", "content": prompt}],
       "temperature": 0.2,
   }
-
   try:
-    resp = requests.post(BASE_URL, headers=headers, json=payload, timeout=30)
+    resp = requests.post(API_URL, headers=headers, json=payload, timeout=60)
     resp.raise_for_status()
     content = resp.json()["choices"][0]["message"]["content"].strip()
     if content.startswith("```"):
@@ -258,67 +229,79 @@ Search Results:
       content = parts[1] if len(parts) > 1 else content
       if content.startswith("json"):
         content = content[4:]
-    parsed = json.loads(content.strip())
-    if isinstance(parsed, list):
-      return parsed
+    return json.loads(content.strip())
   except Exception as exc:
-    print(f"AI step skipped: {exc}")
-
-  return []
+    print(f"AI qualification error: {exc}")
+    return {}
 
 
 def main():
   seen = set(load_json(SEEN_FILE, []))
-  day_idx = datetime.now().timetuple().tm_yday % len(QUERIES)
-  ordered_queries = QUERIES[day_idx:] + QUERIES[:day_idx]
-  active_query = ordered_queries[0]
-  today = datetime.now().strftime("%Y-%m-%d")
+  gmail_banned, gmail_ok = check_gmail_banned()
+  full_banned = seen | gmail_banned
 
-  raw_results = fetch_ddgs_results(ordered_queries)
-  ai_companies = clean_with_ai(raw_results, seen)
+  candidates = collect_candidates(full_banned)
+  print(f"Collected {len(candidates)} raw candidates.")
 
-  final_list = []
+  result = qualify_with_ai(candidates, sorted(list(full_banned)), gmail_ok)
+  ai_companies = result.get("companies", [])
 
-  def add_company(item, default_city="India"):
-    if len(final_list) >= TARGET_COUNT:
-      return
-    site_raw = (item.get("website") or item.get("href") or "").strip()
-    if not is_valid_company_site(site_raw):
-      return
-
-    site = clean_url(site_raw)
-    domain_key = urlparse(site).netloc.lower().replace("www.", "")
-    if not domain_key or domain_key in seen:
-      return
-
-    name = (item.get("company_name") or item.get("title") or "").strip()
-    name = name.split("|")[0].split(" - ")[0].strip()[:80] or domain_key
-    city = (item.get("city") or default_city).strip()
-    spec = (item.get("specialty") or item.get("body") or "").strip()[:140]
-
-    seen.add(domain_key)
-    final_list.append({
-        "date": today,
-        "company_name": name,
-        "website": site,
-        "city": city,
-        "specialty": spec or "CNC & Industrial Manufacturing",
-    })
-
-  for c in ai_companies:
-    add_company(c, active_query.split(" in ")[-1])
-
-  for r in raw_results:
-    add_company(r, active_query.split(" in ")[-1])
-
-  for s in SEED_COMPANIES:
-    if len(final_list) >= TARGET_COUNT:
+  final_companies = []
+  for item in ai_companies:
+    if len(final_companies) >= TARGET_COUNT:
       break
-    add_company(s, s.get("city", "India"))
+    site = (item.get("website_link") or "").strip()
+    name = (item.get("company") or "").strip()
+    domain = urlparse(site).netloc.lower().replace("www.", "") if site.startswith("http") else name.lower()
+    if not domain or domain in full_banned:
+      continue
+    seen.add(domain)
+    full_banned.add(domain)
+    final_companies.append(item)
+
+  # Fallback: agar AI response kam aaye lekin search candidates maujood hon
+  if len(final_companies) < TARGET_COUNT:
+    for c in candidates:
+      if len(final_companies) >= TARGET_COUNT:
+        break
+      domain = c["domain"]
+      if domain in full_banned:
+        continue
+      seen.add(domain)
+      full_banned.add(domain)
+      final_companies.append({
+          "company": c["title"].split("|")[0].split("-")[0].strip()[:60] or domain,
+          "city_state": "India (verify)",
+          "what_they_make": c["snippet"][:75] or "Custom CNC / Precision Manufacturing",
+          "website_link": c["url"],
+          "proof_link": c["url"],
+          "buying_trigger": "Active custom manufacturing capability",
+          "trigger_link": "not available",
+          "fit_score": 72,
+          "fit_reason": "Custom drawing-based manufacturing workflow fit",
+          "history_check": "PARTIAL CHECK",
+      })
+
+  today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+  source_line = result.get(
+      "source_check",
+      f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
+  )
+  top_3 = result.get("top_3_summary") or (
+      ", ".join([x["company"] for x in final_companies[:3]]) if final_companies else "None"
+  )
 
   save_json(SEEN_FILE, sorted(list(seen)))
-  save_json(LATEST_FILE, {"updated_at": today, "companies": final_list})
-  print(f"Saved {len(final_list)} CNC/Manufacturing companies for {today}")
+  save_json(
+      OUT_FILE,
+      {
+          "updated_at": today_str,
+          "top_3_summary": top_3,
+          "source_check": source_line,
+          "companies": final_companies,
+      },
+  )
+  print(f"Saved {len(final_companies)} companies to {OUT_FILE} at {today_str}")
 
 
 if __name__ == "__main__":
