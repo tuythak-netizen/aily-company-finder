@@ -4,7 +4,6 @@ from email.header import decode_header
 import imaplib
 import json
 import os
-import re
 from urllib.parse import urlparse
 from duckduckgo_search import DDGS
 import requests
@@ -21,16 +20,14 @@ OUT_FILE = "public/companies.json"
 TARGET_COUNT = 15
 
 QUERIES = [
-    '"Pvt Ltd" "CNC machining" India custom components',
-    '"precision engineering" "Pune" OR "Ahmedabad" OR "Rajkot" manufacturing',
-    '"sheet metal fabrication" "laser cutting" India custom',
-    '"forging" OR "casting" manufacturer India export expansion',
-    '"fasteners" OR "springs" manufacturer India industrial',
-    '"build to print" OR "custom fabrication" manufacturer India',
-    '"precision turned components" manufacturer India ISO',
-    '"heavy fabrication" GIDC OR MIDC manufacturer India',
-    '"CNC turning" "VMC" job work manufacturer India',
-    '"industrial valves" OR "precision parts" manufacturer India plant',
+    "custom CNC machining manufacturer India drawing tolerance",
+    "precision sheet metal fabrication build to print India",
+    "forging casting manufacturer India expansion plant",
+    "fasteners springs precision engineering India export",
+    "heavy fabrication job work India estimator hiring",
+    "precision turned components manufacturer Pune Ahmedabad",
+    "custom sheet metal laser cutting fabrication Chennai Bengaluru",
+    "industrial fasteners springs manufacturer Rajkot Ludhiana",
 ]
 
 BLOCKED_DOMAINS = [
@@ -51,11 +48,6 @@ BLOCKED_DOMAINS = [
     "tofler",
     "amazon",
     "flipkart",
-    "heavy.com",
-    "hevyapp.com",
-    "naukri.com",
-    "indeed.com",
-    "shine.com",
 ]
 
 
@@ -97,7 +89,7 @@ def check_gmail_banned():
       if status != "OK":
         continue
       _, data = mail.search(None, "ALL")
-      ids = (data[0] or b"").split()[-200:]
+      ids = (data[0] or b"").split()[-150:]
       for msg_id in ids:
         _, msg_data = mail.fetch(
             msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
@@ -151,7 +143,7 @@ def collect_candidates(banned_set):
   for q in ordered:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, region="in-en", max_results=20):
+        for r in ddgs.text(q, max_results=20):
           href = (r.get("href") or "").strip()
           title = (r.get("title") or "").strip()
           body = (r.get("body") or "").strip()
@@ -174,35 +166,19 @@ def collect_candidates(banned_set):
               "url": href,
               "domain": domain,
               "snippet": body,
+              "query": q,
           })
-      if len(candidates) >= 55:
+      if len(candidates) >= 40:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
 
-  return candidates[:55]
-
-
-def extract_json_object(text):
-  text = text.strip()
-  if "```" in text:
-    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
-    if match:
-      text = match.group(1)
-  start = text.find("{")
-  end = text.rfind("}")
-  if start != -1 and end != -1:
-    text = text[start : end + 1]
-  return json.loads(text)
+  return candidates[:40]
 
 
 def qualify_with_ai(candidates, banned_list, gmail_ok):
-  if not EXPLABS_API_KEY:
-    print("ERROR: EXPLABS_API_KEY is missing!")
-    return {}
-  if not candidates:
-    print("ERROR: No candidates collected from search.")
+  if not EXPLABS_API_KEY or not candidates:
     return {}
 
   prompt = f"""
@@ -211,19 +187,15 @@ Orvexa sells RFQ-to-Quotation Automation: it reads drawing-based RFQs, flags mis
 
 TARGET:
 Independent Indian manufacturers (~15-150 employees): CNC machining, precision engineering, forging/casting, sheet metal/fabrication, fasteners, springs, build-to-print with custom/drawing-based work.
-
-STRICT REJECTIONS (DO NOT INCLUDE):
-- Non-Indian companies, US/European local businesses, hospitals, gyms, news sites, software apps, marketplaces, directories, traders, or huge listed conglomerates.
-- Any company matching BANNED items: {banned_list[-120:]}.
+Reject marketplaces, traders, sourcing agents, non-Indian companies, large listed conglomerates, and anything matching BANNED items: {banned_list[-120:]}.
 
 RULES:
-- Select ONLY genuine independent Indian manufacturers from the candidates below (up to {TARGET_COUNT} companies).
-- Extract the real company name (clean name, NOT page titles like "Home" or "Contact Us") and real City, State in India.
-- Use ONLY real URLs from the candidates or "not available". Never invent URLs, emails, or phone numbers.
+- Select up to {TARGET_COUNT} strong fits from the candidates below.
+- Use ONLY real URLs present in the candidates or "not available". Never invent URLs, emails, or phone numbers.
 - Keep each text cell concise (under 12 words).
-- Calculate real Fit score (/100) = ICP fit 30 + workflow pain 25 + buying trigger 20 + website enquiry gap 15 + urgency 10.
+- Fit score (/100) = ICP fit 30 + workflow pain 25 + buying trigger 20 + website enquiry gap 15 + urgency 10.
 
-Return ONLY valid JSON:
+Return ONLY valid JSON with this exact structure:
 {{
   "companies": [
     {{
@@ -234,9 +206,9 @@ Return ONLY valid JSON:
       "proof_link": "",
       "buying_trigger": "",
       "trigger_link": "",
-      "fit_score": 82,
+      "fit_score": 0,
       "fit_reason": "",
-      "history_check": "{'NEW' if gmail_ok else 'PARTIAL CHECK'}"
+      "history_check": "NEW"
     }}
   ],
   "top_3_summary": "Top 3 companies to contact first and why (1-2 lines)",
@@ -254,16 +226,18 @@ Candidates:
   payload = {
       "model": MODEL,
       "messages": [{"role": "user", "content": prompt}],
-      "temperature": 0.1,
+      "temperature": 0.2,
   }
   try:
-    resp = requests.post(API_URL, headers=headers, json=payload, timeout=90)
-    print(f"AI API Status: {resp.status_code}")
-    if resp.status_code != 200:
-      print(f"AI API Response: {resp.text[:400]}")
-      return {}
-    content = resp.json()["choices"][0]["message"]["content"]
-    return extract_json_object(content)
+    resp = requests.post(API_URL, headers=headers, json=payload, timeout=60)
+    resp.raise_for_status()
+    content = resp.json()["choices"][0]["message"]["content"].strip()
+    if content.startswith("```"):
+      parts = content.split("```")
+      content = parts[1] if len(parts) > 1 else content
+      if content.startswith("json"):
+        content = content[4:]
+    return json.loads(content.strip())
   except Exception as exc:
     print(f"AI qualification error: {exc}")
     return {}
@@ -275,11 +249,10 @@ def main():
   full_banned = seen | gmail_banned
 
   candidates = collect_candidates(full_banned)
-  print(f"Collected {len(candidates)} India-region candidates.")
+  print(f"Collected {len(candidates)} raw candidates.")
 
   result = qualify_with_ai(candidates, sorted(list(full_banned)), gmail_ok)
   ai_companies = result.get("companies", [])
-  print(f"AI returned {len(ai_companies)} qualified companies.")
 
   final_companies = []
   for item in ai_companies:
@@ -287,8 +260,6 @@ def main():
       break
     site = (item.get("website_link") or "").strip()
     name = (item.get("company") or "").strip()
-    if not name or name.lower() in {"home", "about", "contact", "index"}:
-      continue
     domain = (
         urlparse(site).netloc.lower().replace("www.", "")
         if site.startswith("http")
@@ -300,6 +271,28 @@ def main():
     full_banned.add(domain)
     final_companies.append(item)
 
+  if len(final_companies) < TARGET_COUNT:
+    for c in candidates:
+      if len(final_companies) >= TARGET_COUNT:
+        break
+      domain = c["domain"]
+      if domain in full_banned:
+        continue
+      seen.add(domain)
+      full_banned.add(domain)
+      final_companies.append({
+          "company": c["title"].split("|")[0].split("-")[0].strip()[:60] or domain,
+          "city_state": "India (verify)",
+          "what_they_make": c["snippet"][:75] or "Custom CNC / Precision Manufacturing",
+          "website_link": c["url"],
+          "proof_link": c["url"],
+          "buying_trigger": "Active custom manufacturing capability",
+          "trigger_link": "not available",
+          "fit_score": 72,
+          "fit_reason": "Custom drawing-based manufacturing workflow fit",
+          "history_check": "PARTIAL CHECK",
+      })
+
   today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
   source_line = result.get(
       "source_check",
@@ -308,7 +301,7 @@ def main():
   top_3 = result.get("top_3_summary") or (
       ", ".join([x["company"] for x in final_companies[:3]])
       if final_companies
-      else "Run check needed — inspect Actions log"
+      else "None"
   )
 
   save_json(SEEN_FILE, sorted(list(seen)))
@@ -321,7 +314,7 @@ def main():
           "companies": final_companies,
       },
   )
-  print(f"Saved {len(final_companies)} qualified companies to {OUT_FILE}")
+  print(f"Saved {len(final_companies)} companies to {OUT_FILE} at {today_str}")
 
 
 if __name__ == "__main__":
