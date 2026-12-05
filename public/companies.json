@@ -1,6 +1,163 @@
 {
-  "updated_at": "Not run yet",
-  "top_3_summary": "",
-  "source_check": "Pending first run",
-  "companies": []
+  "updated_at": "2026-12-05 08:27 IST",
+  "top_3_summary": "Power Tools, Hand Tools & Fasteners, Fasteners, Fastenal Industrial Supplies, OEM Fasteners, Safety Products",
+  "source_check": "Checked: history log, Gmail unavailable; Not checked: HubSpot",
+  "companies": [
+    {
+      "company": "Power Tools, Hand Tools & Fasteners",
+      "city_state": "India (verify)",
+      "what_they_make": "Shop power tools, hand tools, fasteners & accessories from DeWalt, Milwauke",
+      "website_link": "https://fastenersinc.net/",
+      "proof_link": "https://fastenersinc.net/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Fasteners",
+      "city_state": "India (verify)",
+      "what_they_make": "Choose from our selection of fasteners, including socket head screws, round",
+      "website_link": "https://www.mcmaster.com/products/fasteners",
+      "proof_link": "https://www.mcmaster.com/products/fasteners",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Fastenal Industrial Supplies, OEM Fasteners, Safety Products",
+      "city_state": "India (verify)",
+      "what_they_make": "Shop our huge selection of OEM, MRO, construction, industrial, and safety p",
+      "website_link": "https://fastenal.com/",
+      "proof_link": "https://fastenal.com/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Fasteners",
+      "city_state": "India (verify)",
+      "what_they_make": "From hanging artwork to tackling more complicated jobs like deck building, ",
+      "website_link": "https://www.homedepot.com/b/Hardware-Fasteners/N-5yc1vZc255",
+      "proof_link": "https://www.homedepot.com/b/Hardware-Fasteners/N-5yc1vZc255",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "CUSTOM Definition & Meaning",
+      "city_state": "India (verify)",
+      "what_they_make": "Nov 27, 2026 · The meaning of CUSTOM is a usage or practice common to many ",
+      "website_link": "https://www.merriam-webster.com/dictionary/custom",
+      "proof_link": "https://www.merriam-webster.com/dictionary/custom",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "CUSTOM",
+      "city_state": "India (verify)",
+      "what_they_make": "CUSTOM definition: 1. a way of behaving or a belief that has been establish",
+      "website_link": "https://dictionary.cambridge.org/dictionary/english/custom",
+      "proof_link": "https://dictionary.cambridge.org/dictionary/english/custom",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Custom Ink",
+      "city_state": "India (verify)",
+      "what_they_make": "Make custom T-shirts, apparel & promotional products online with the highes",
+      "website_link": "https://www.customink.com/?msockid=036497c996ac64a32e468fef97596537",
+      "proof_link": "https://www.customink.com/?msockid=036497c996ac64a32e468fef97596537",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Custom Cursor",
+      "city_state": "India (verify)",
+      "what_they_make": "Change your mouse pointer with 12,000+ custom cursors! Anime, Minecraft, ga",
+      "website_link": "https://custom-cursor.com/",
+      "proof_link": "https://custom-cursor.com/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "Custom",
+      "city_state": "India (verify)",
+      "what_they_make": "Jan 1, 2026 · Custom designs hardware, software and services for retail, ho",
+      "website_link": "https://www.custom.biz/en",
+      "proof_link": "https://www.custom.biz/en",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "U.S. Customs and Border Protection",
+      "city_state": "India (verify)",
+      "what_they_make": "U.S. Customs and Border Protection provides information on border security,",
+      "website_link": "https://www.cbp.gov/",
+      "proof_link": "https://www.cbp.gov/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "What Is Forging?",
+      "city_state": "India (verify)",
+      "what_they_make": "Forging is a manufacturing process where metal is pressed, pounded or squee",
+      "website_link": "https://www.theengineeringchoice.org/what-is-forging/",
+      "proof_link": "https://www.theengineeringchoice.org/what-is-forging/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "What is Forging?: Definition, Purpose, and Types",
+      "city_state": "India (verify)",
+      "what_they_make": "Oct 31, 2026 · This article covers the essential aspects of forging, starti",
+      "website_link": "https://www.thomasnet.com/articles/custom-manufacturing-fabricating/what-is-forging/",
+      "proof_link": "https://www.thomasnet.com/articles/custom-manufacturing-fabricating/what-is-forging/",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    },
+    {
+      "company": "forging.org",
+      "city_state": "India (verify)",
+      "what_they_make": "Forging is a bulk forming process where metal is deformed into shaped compo",
+      "website_link": "https://www.forging.org/Common/Uploaded+files/Forging+101+Presentation.pdf",
+      "proof_link": "https://www.forging.org/Common/Uploaded+files/Forging+101+Presentation.pdf",
+      "buying_trigger": "Active custom manufacturing capability",
+      "trigger_link": "not available",
+      "fit_score": 72,
+      "fit_reason": "Custom drawing-based manufacturing workflow fit",
+      "history_check": "PARTIAL CHECK"
+    }
+  ]
 }
