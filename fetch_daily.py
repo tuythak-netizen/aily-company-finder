@@ -39,6 +39,8 @@ BASE_QUERIES = [
     '"build to print" OR "custom fabrication" manufacturer India',
     '"precision turned components" manufacturer India ISO',
     '"heavy fabrication" GIDC OR MIDC manufacturer India',
+    '"VMC machining" OR "CNC turning" manufacturer India',
+    '"investment casting" OR "die casting" manufacturer India',
 ]
 
 BLOCKED_DOMAINS = [
@@ -64,6 +66,55 @@ BLOCKED_DOMAINS = [
     "naukri.com",
     "indeed.com",
     "shine.com",
+    "alibaba",
+    "globalsources",
+    "europages",
+    "kompass",
+    "thomasnet",
+    "dnb.com",
+    "zoominfo",
+    "crunchbase",
+    "tracxn",
+    "pitchbook",
+    "fundoodata",
+    "companycheck",
+    "allindiafacts",
+    "quickcompany",
+    "falconebiz",
+    "cleartax",
+    "vakilsearch",
+]
+
+JUNK_EMAIL_TOKENS = [
+    "example.com",
+    "sentry.io",
+    "wixpress",
+    "wordpress",
+    "schema.org",
+    "cloudflare",
+    "yourdomain",
+    "email.com",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".svg",
+    ".webp",
+    ".gif",
+    ".css",
+    ".js",
+]
+
+DEEP_PATHS = [
+    "/contact",
+    "/contact-us",
+    "/about",
+    "/about-us",
+    "/products",
+    "/capabilities",
+    "/infrastructure",
+    "/facilities",
+    "/rfq",
+    "/enquiry",
 ]
 
 
@@ -104,7 +155,7 @@ def check_gmail_banned():
       if status != "OK":
         continue
       _, data = mail.search(None, "ALL")
-      ids = (data[0] or b"").split()[-250:]
+      ids = (data[0] or b"").split()[-300:]
       for msg_id in ids:
         _, msg_data = mail.fetch(
             msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
@@ -125,7 +176,12 @@ def check_gmail_banned():
             ):
               if "@" in token:
                 d = token.split("@")[-1].strip()
-                if d and d not in {"gmail.com", "yahoo.com", "outlook.com"}:
+                if d and d not in {
+                    "gmail.com",
+                    "yahoo.com",
+                    "outlook.com",
+                    "hotmail.com",
+                }:
                   banned.add(d)
               elif len(token) > 4:
                 banned.add(token.strip())
@@ -139,70 +195,165 @@ def check_gmail_banned():
 def is_valid_site(url):
   if not url or not url.startswith(("http://", "https://")):
     return False
-  domain = urlparse(url).netloc.lower()
+  parsed = urlparse(url)
+  domain = parsed.netloc.lower()
   if not domain or "." not in domain:
     return False
-  return not any(bad in domain for bad in BLOCKED_DOMAINS)
+  if any(bad in domain for bad in BLOCKED_DOMAINS):
+    return False
+  path_lower = parsed.path.lower()
+  if any(
+      ext in path_lower
+      for ext in [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".zip"]
+  ):
+    return False
+  return True
+
+
+def clean_email(raw_email):
+  e = raw_email.strip().strip(".,;:()[]<>\"'").lower()
+  if "@" not in e or len(e) > 80:
+    return ""
+  if any(j in e for j in JUNK_EMAIL_TOKENS):
+    return ""
+  local, _, dom = e.partition("@")
+  if not local or "." not in dom or len(dom.split(".")[-1]) < 2:
+    return ""
+  return e
+
+
+def prioritize_emails(emails_set):
+  def score(e):
+    if any(
+        k in e
+        for k in [
+            "rfq",
+            "sales",
+            "enquiry",
+            "inquiry",
+            "quote",
+            "marketing",
+            "purchase",
+        ]
+    ):
+      return 0
+    if any(k in e for k in ["info", "contact", "admin", "office"]):
+      return 1
+    return 2
+
+  return sorted(list(emails_set), key=score)[:3]
 
 
 def scrape_website_details(url):
   emails_found = set()
   phones_found = set()
   text_chunks = []
+  discovered_links = []
+
   parsed = urlparse(url)
   base = f"{parsed.scheme}://{parsed.netloc}"
-  pages = [
-      url,
-      urljoin(base, "/contact"),
-      urljoin(base, "/contact-us"),
-      urljoin(base, "/about"),
-  ]
+  base_domain = parsed.netloc.lower().replace("www.", "")
 
-  visited = set()
-  for target in pages:
-    if target in visited:
-      continue
-    visited.add(target)
-    try:
-      r = requests.get(
-          target, timeout=8, headers={"User-Agent": "Mozilla/5.0"}
+  session = requests.Session()
+  session.headers.update({
+      "User-Agent": (
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+          " Chrome/124.0 Safari/537.36"
       )
+  })
+
+  def fetch_and_extract(target_url, discover_nav=False):
+    try:
+      r = session.get(target_url, timeout=8, allow_redirects=True)
       if r.status_code != 200 or "text/html" not in r.headers.get(
           "Content-Type", ""
       ):
-        continue
+        return
       soup = BeautifulSoup(r.text, "html.parser")
+
+      # Extract mailto, tel, wa.me and internal relevant links
+      for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        href_low = href.lower()
+        if href_low.startswith("mailto:"):
+          ce = clean_email(href[7:].split("?")[0])
+          if ce:
+            emails_found.add(ce)
+        elif href_low.startswith("tel:") or "wa.me/" in href_low:
+          digits = re.sub(r"\D", "", href)[-10:]
+          if len(digits) == 10 and digits[0] in "6789":
+            phones_found.add("+91" + digits)
+        elif discover_nav:
+          full_link = urljoin(base, href)
+          lp = urlparse(full_link)
+          if lp.netloc.lower().replace("www.", "") == base_domain:
+            if any(
+                kw in lp.path.lower()
+                for kw in [
+                    "contact",
+                    "about",
+                    "product",
+                    "capabilit",
+                    "infra",
+                    "facilit",
+                    "rfq",
+                    "enquir",
+                    "machin",
+                ]
+            ):
+              clean_link = f"{lp.scheme}://{lp.netloc}{lp.path}"
+              if clean_link not in discovered_links:
+                discovered_links.append(clean_link)
+
       for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
+
       page_text = " ".join(soup.get_text(" ").split())
       if page_text:
-        text_chunks.append(page_text[:900])
+        text_chunks.append(page_text[:850])
+
       for m in re.findall(
           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
       ):
-        if not any(
-            x in m.lower()
-            for x in [
-                "example.com",
-                "sentry.io",
-                "wixpress",
-                ".png",
-                ".jpg",
-                ".svg",
-            ]
-        ):
-          emails_found.add(m.lower())
+        ce = clean_email(m)
+        if ce:
+          emails_found.add(ce)
+
       for p in re.findall(r"(?:\+91[\s-]?)?[6-9]\d{9}", page_text):
         digits = re.sub(r"\D", "", p)[-10:]
         if len(digits) == 10:
           phones_found.add("+91" + digits)
     except Exception:
-      continue
+      return
 
+  # 1. Scan homepage first and discover real internal links
+  fetch_and_extract(url, discover_nav=True)
+
+  # 2. Merge discovered internal links + fallback standard paths (cap at 5 subpages)
+  candidate_pages = list(discovered_links)
+  for p in DEEP_PATHS:
+    full_p = urljoin(base, p)
+    if full_p not in candidate_pages:
+      candidate_pages.append(full_p)
+
+  visited = {url.rstrip("/")}
+  scanned_subpages = 0
+  for target in candidate_pages:
+    norm = target.rstrip("/")
+    if norm in visited:
+      continue
+    visited.add(norm)
+    fetch_and_extract(target, discover_nav=False)
+    scanned_subpages += 1
+    if scanned_subpages >= 5:
+      break
+
+  combined_summary = " | ".join(text_chunks)[:2200]
   return {
-      "emails": sorted(list(emails_found))[:3],
+      "emails": prioritize_emails(emails_found),
       "phones": sorted(list(phones_found))[:3],
-      "site_summary": " | ".join(text_chunks)[:1600],
+      "pages_scanned": 1 + scanned_subpages,
+      "site_summary": combined_summary,
   }
 
 
@@ -217,7 +368,7 @@ def collect_candidates(banned_set, learnings_data):
   for q in ordered:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, region="in-en", max_results=15):
+        for r in ddgs.text(q, region="in-en", max_results=16):
           href = (r.get("href") or "").strip()
           title = (r.get("title") or "").strip()
           body = (r.get("body") or "").strip()
@@ -228,6 +379,8 @@ def collect_candidates(banned_set, learnings_data):
             continue
           seen_domains.add(domain)
           site_info = scrape_website_details(href)
+          if not site_info["site_summary"] and not body:
+            continue
           candidates.append({
               "title": title,
               "url": href,
@@ -236,14 +389,15 @@ def collect_candidates(banned_set, learnings_data):
               "query_used": q,
               "emails": site_info["emails"],
               "phones": site_info["phones"],
+              "pages_scanned": site_info["pages_scanned"],
               "site_summary": site_info["site_summary"],
           })
-      if len(candidates) >= 22:
+      if len(candidates) >= 24:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
-  return candidates[:22]
+  return candidates[:24]
 
 
 def extract_json_object(text):
@@ -292,13 +446,102 @@ def build_exact_whatsapp(company_name, what_they_make):
   )
 
 
+def build_followups(company_name, what_they_make):
+  clean_make = what_they_make.strip().rstrip(".")
+  day3_email_subj = f"Re: 1 drawing RFQ for {company_name}"
+  day3_email_body = (
+      f"Hi {company_name} team,\n\n"
+      f"Following up briefly on my note regarding RFQ costing for"
+      f" {clean_make}.\n\n"
+      f"If your estimation team has even 1 pending drawing RFQ this week, send"
+      f" the PDF/STEP + your rate card. Within 24 hours I'll send back the"
+      f" extracted spec sheet, costing sheet on your rates, and buyer reply"
+      f" email (₹1,500, full refund if not useful).\n\n"
+      f"Worth trying on 1 drawing?\n\n"
+      f"Regards,\n"
+      f"Lalit | Orvexa Automation\n"
+      f"8929941676"
+  )
+
+  day7_email_subj = f"Closing the loop — RFQ support for {company_name}"
+  day7_email_body = (
+      f"Hi {company_name} team,\n\n"
+      f"Last quick check-in before I close this thread—if you ever get a"
+      f" backlog of customer drawings for {clean_make} and want a fast 24-hour"
+      f" spec + costing sheet ready for review, feel free to reply here or"
+      f" WhatsApp me on 8929941676.\n\n"
+      f"Wishing you a strong quarter ahead.\n\n"
+      f"Regards,\n"
+      f"Lalit | Orvexa Automation"
+  )
+
+  day3_wa = (
+      f"Hi {company_name} team, quick follow-up—if you have 1 pending customer"
+      f" drawing for {clean_make} this week, send it over with your rates. I'll"
+      f" deliver the full spec sheet + costing + buyer reply email in 24 hrs"
+      f" (₹1,500, full refund if not useful). Should we test 1 drawing? – Lalit"
+      f" (8929941676)"
+  )
+
+  day7_wa = (
+      f"Hi {company_name} team, final check-in—whenever your team has heavy"
+      f" drawing RFQ load for {clean_make}, happy to handle 1 trial RFQ in 24"
+      f" hrs (₹1,500, full refund guarantee). Keep my number handy anytime! –"
+      f" Lalit, Orvexa Automation"
+  )
+
+  return {
+      "followup_day3_email": (
+          f"Subject: {day3_email_subj}\n\n{day3_email_body}"
+      ),
+      "followup_day7_email": (
+          f"Subject: {day7_email_subj}\n\n{day7_email_body}"
+      ),
+      "followup_day3_wa": day3_wa,
+      "followup_day7_wa": day7_wa,
+  }
+
+
+def compute_smart_fit_score(c):
+  text = (
+      f"{c.get('title', '')} {c.get('snippet', '')} {c.get('site_summary', '')}"
+  ).lower()
+  score = 68
+  if any(
+      k in text
+      for k in [
+          "cnc",
+          "vmc",
+          "machining",
+          "sheet metal",
+          "laser cutting",
+          "forging",
+          "casting",
+          "fastener",
+          "fabrication",
+      ]
+  ):
+    score += 10
+  if any(
+      k in text for k in ["iso 9001", "iatf", "export", "oem", "custom", "drawing"]
+  ):
+    score += 6
+  if c.get("emails"):
+    score += 6
+  if c.get("phones"):
+    score += 4
+  if c.get("pages_scanned", 1) >= 3:
+    score += 3
+  return min(score, 97)
+
+
 def fallback_qualify(candidates, gmail_ok):
   companies = []
   for c in candidates[:TARGET_COUNT]:
     raw_title = c["title"].split("|")[0].split("-")[0].strip()
     name = raw_title if len(raw_title) >= 3 else c["domain"]
     text = (c.get("site_summary") or c.get("snippet") or "").lower()
-    if "cnc" in text:
+    if "cnc" in text or "vmc" in text:
       make = "CNC machined and precision turned components"
     elif "sheet metal" in text or "laser" in text:
       make = "custom sheet metal and laser-cut fabricated components"
@@ -320,10 +563,13 @@ def fallback_qualify(candidates, gmail_ok):
         "what_they_make": make,
         "website_link": c["url"],
         "proof_link": c["url"],
-        "buying_trigger": "Active B2B custom manufacturing presence",
+        "buying_trigger": (
+            f"Active B2B custom manufacturing ({c.get('pages_scanned', 1)}"
+            " pages scanned)"
+        ),
         "trigger_link": c["url"],
         "website_gap": gap,
-        "fit_score": 78,
+        "fit_score": compute_smart_fit_score(c),
         "fit_reason": "Custom drawing-based Indian manufacturer",
         "history_check": "NEW" if gmail_ok else "PARTIAL CHECK",
         "contact_email": c["emails"][0] if c.get("emails") else "",
@@ -333,7 +579,7 @@ def fallback_qualify(candidates, gmail_ok):
   return {
       "companies": companies,
       "top_3_summary": top3 or "None",
-      "new_notes": ["Fallback scraper audit completed successfully"],
+      "new_notes": ["Deep multi-page scraper audit completed successfully"],
       "suggested_query": "",
   }
 
@@ -341,7 +587,7 @@ def fallback_qualify(candidates, gmail_ok):
 def call_gemini(prompt):
   if not GEMINI_API_KEY:
     return None
-  for model_id in ["gemini-3.8-flash", "gemini-3.5-flash-lite"]:
+  for model_id in ["gemini-2.5-flash", "gemini-2.0-flash"]:
     try:
       url = f"[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){model_id}:generateContent?key={GEMINI_API_KEY}"
       payload = {
@@ -399,9 +645,9 @@ Past self-learning notes:
 {json.dumps(learnings_data.get("notes", [])[-10:], ensure_ascii=False)}
 
 Rules:
-- Select up to {TARGET_COUNT} genuine independent Indian manufacturers (~15-150 employees) from the candidates.
+- Select up to {TARGET_COUNT} genuine independent Indian manufacturers (~15-150 employees) from the candidates, prioritizing those with verified contact emails/phones and clear custom manufacturing capabilities.
 - Reject directories, marketplaces, traders, non-Indian companies, huge listed groups, and banned items: {banned_list[-120:]}.
-- Analyze each company's website text/snippet to identify 1 concrete website or quoting/RFQ gap.
+- Analyze each company's multi-page website text/snippet to identify 1 concrete website or quoting/RFQ gap.
 - "what_they_make" MUST be a clean lowercase noun phrase that fits naturally after "I saw that [Company] makes ..." (e.g., "precision alloy castings and machined components").
 - Only use emails/phones actually found in the candidate's emails/phones list (or "" if none). Never invent contacts.
 - Also provide 1-2 short "new_notes" and 1 "suggested_query" for future self-learning.
@@ -567,6 +813,7 @@ def main():
 
     subj, body = build_exact_email(name, make)
     wa_msg = build_exact_whatsapp(name, make)
+    followups = build_followups(name, make)
 
     enriched = {
         "index": idx,
@@ -588,6 +835,11 @@ def main():
         "email_subject": subj,
         "email_body": body,
         "whatsapp_msg": wa_msg,
+        "followup_day3_email": followups["followup_day3_email"],
+        "followup_day7_email": followups["followup_day7_email"],
+        "followup_day3_wa": followups["followup_day3_wa"],
+        "followup_day7_wa": followups["followup_day7_wa"],
+        "pipeline_stage": "NEW",
         "email_status": "PENDING APPROVAL",
     }
     final_companies.append(enriched)
