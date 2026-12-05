@@ -1,33 +1,44 @@
 from datetime import datetime
 import email
 from email.header import decode_header
+from email.message import EmailMessage
 import imaplib
 import json
 import os
-from urllib.parse import urlparse
+import re
+import smtplib
+from urllib.parse import urljoin, urlparse
+from bs4 import BeautifulSoup
 from duckduckgo_search import DDGS
 import requests
 
 EXPLABS_API_KEY = os.getenv("EXPLABS_API_KEY", "")
 GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
 GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+
+RUN_MODE = os.getenv("RUN_MODE", "discover").strip().lower()
+APPROVED_NUMBERS = os.getenv("APPROVED_NUMBERS", "").strip()
 
 API_URL = "https://api.experientiallabs.ai/v1/chat/completions"
 MODEL = os.getenv("EXPLABS_MODEL", "gpt-6-luna")
 
 SEEN_FILE = "data/seen_companies.json"
+LEARNINGS_FILE = "data/learnings.json"
+PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 TARGET_COUNT = 15
 
-QUERIES = [
-    "custom CNC machining manufacturer India drawing tolerance",
-    "precision sheet metal fabrication build to print India",
-    "forging casting manufacturer India expansion plant",
-    "fasteners springs precision engineering India export",
-    "heavy fabrication job work India estimator hiring",
-    "precision turned components manufacturer Pune Ahmedabad",
-    "custom sheet metal laser cutting fabrication Chennai Bengaluru",
-    "industrial fasteners springs manufacturer Rajkot Ludhiana",
+BASE_QUERIES = [
+    '"Pvt Ltd" "CNC machining" India custom components',
+    '"precision engineering" "Pune" OR "Ahmedabad" OR "Rajkot" manufacturing',
+    '"sheet metal fabrication" "laser cutting" India custom',
+    '"forging" OR "casting" manufacturer India export expansion',
+    '"fasteners" OR "springs" manufacturer India industrial',
+    '"build to print" OR "custom fabrication" manufacturer India',
+    '"precision turned components" manufacturer India ISO',
+    '"heavy fabrication" GIDC OR MIDC manufacturer India',
 ]
 
 BLOCKED_DOMAINS = [
@@ -48,6 +59,11 @@ BLOCKED_DOMAINS = [
     "tofler",
     "amazon",
     "flipkart",
+    "heavy.com",
+    "hevyapp.com",
+    "naukri.com",
+    "indeed.com",
+    "shine.com",
 ]
 
 
@@ -80,7 +96,6 @@ def check_gmail_banned():
   banned = set()
   if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
     return banned, False
-
   try:
     mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
     mail.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
@@ -89,7 +104,7 @@ def check_gmail_banned():
       if status != "OK":
         continue
       _, data = mail.search(None, "ALL")
-      ids = (data[0] or b"").split()[-150:]
+      ids = (data[0] or b"").split()[-250:]
       for msg_id in ids:
         _, msg_data = mail.fetch(
             msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
@@ -109,13 +124,9 @@ def check_gmail_banned():
                 .split()
             ):
               if "@" in token:
-                domain = token.split("@")[-1].strip()
-                if domain and domain not in {
-                    "gmail.com",
-                    "yahoo.com",
-                    "outlook.com",
-                }:
-                  banned.add(domain)
+                d = token.split("@")[-1].strip()
+                if d and d not in {"gmail.com", "yahoo.com", "outlook.com"}:
+                  banned.add(d)
               elif len(token) > 4:
                 banned.add(token.strip())
     mail.logout()
@@ -134,68 +145,173 @@ def is_valid_site(url):
   return not any(bad in domain for bad in BLOCKED_DOMAINS)
 
 
-def collect_candidates(banned_set):
+def scrape_website_details(url):
+  emails_found = set()
+  phones_found = set()
+  text_chunks = []
+  parsed = urlparse(url)
+  base = f"{parsed.scheme}://{parsed.netloc}"
+  pages = [
+      url,
+      urljoin(base, "/contact"),
+      urljoin(base, "/contact-us"),
+      urljoin(base, "/about"),
+  ]
+
+  visited = set()
+  for target in pages:
+    if target in visited:
+      continue
+    visited.add(target)
+    try:
+      r = requests.get(
+          target, timeout=8, headers={"User-Agent": "Mozilla/5.0"}
+      )
+      if r.status_code != 200 or "text/html" not in r.headers.get(
+          "Content-Type", ""
+      ):
+        continue
+      soup = BeautifulSoup(r.text, "html.parser")
+      for tag in soup(["script", "style", "noscript"]):
+        tag.decompose()
+      page_text = " ".join(soup.get_text(" ").split())
+      if page_text:
+        text_chunks.append(page_text[:1000])
+      for m in re.findall(
+          r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
+      ):
+        if not any(
+            x in m.lower()
+            for x in [
+                "example.com",
+                "sentry.io",
+                "wixpress",
+                ".png",
+                ".jpg",
+                ".svg",
+            ]
+        ):
+          emails_found.add(m.lower())
+      for p in re.findall(r"(?:\+91[\s-]?)?[6-9]\d{9}", page_text):
+        digits = re.sub(r"\D", "", p)[-10:]
+        if len(digits) == 10:
+          phones_found.add("+91" + digits)
+    except Exception:
+      continue
+
+  return {
+      "emails": sorted(list(emails_found))[:3],
+      "phones": sorted(list(phones_found))[:3],
+      "site_summary": " | ".join(text_chunks)[:2000],
+  }
+
+
+def collect_candidates(banned_set, learnings_data):
   candidates = []
   seen_domains = set()
-  day_idx = datetime.now().timetuple().tm_yday % len(QUERIES)
-  ordered = QUERIES[day_idx:] + QUERIES[:day_idx]
+  extra_queries = learnings_data.get("best_queries", [])[-3:]
+  all_queries = extra_queries + BASE_QUERIES
+  day_idx = datetime.now().timetuple().tm_yday % len(all_queries)
+  ordered = all_queries[day_idx:] + all_queries[:day_idx]
 
   for q in ordered:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, max_results=20):
+        for r in ddgs.text(q, region="in-en", max_results=15):
           href = (r.get("href") or "").strip()
           title = (r.get("title") or "").strip()
           body = (r.get("body") or "").strip()
           if not is_valid_site(href):
             continue
           domain = urlparse(href).netloc.lower().replace("www.", "")
-          if (
-              domain in seen_domains
-              or domain in banned_set
-              or any(
-                  t in domain or t in title.lower()
-                  for t in banned_set
-                  if len(t) > 4
-              )
-          ):
+          if domain in seen_domains or domain in banned_set:
             continue
           seen_domains.add(domain)
+          site_info = scrape_website_details(href)
           candidates.append({
               "title": title,
               "url": href,
               "domain": domain,
               "snippet": body,
-              "query": q,
+              "query_used": q,
+              "emails": site_info["emails"],
+              "phones": site_info["phones"],
+              "site_summary": site_info["site_summary"],
           })
-      if len(candidates) >= 40:
+      if len(candidates) >= 24:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
+  return candidates[:24]
 
-  return candidates[:40]
+
+def extract_json_object(text):
+  text = text.strip()
+  if "```" in text:
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    if match:
+      text = match.group(1)
+  start = text.find("{")
+  end = text.rfind("}")
+  if start != -1 and end != -1:
+    text = text[start : end + 1]
+  return json.loads(text)
 
 
-def qualify_with_ai(candidates, banned_list, gmail_ok):
+def build_exact_email(company_name, what_they_make):
+  clean_make = what_they_make.strip().rstrip(".")
+  subject = f"1 drawing RFQ for {company_name}"
+  body = (
+      f"Dear {company_name} team,\n\n"
+      f"I saw that {company_name} makes {clean_make}. "
+      f"I help fabricators and manufacturers price RFQs faster.\n\n"
+      f"Send me one drawing and your rates. In 24 hours you get:\n\n"
+      f"• A spec sheet (material, tolerance, finish)\n"
+      f"• The costing on your rates\n"
+      f"• A reply email for your buyer\n\n"
+      f"₹1,500 per drawing, paid before I start. Full refund if it's not useful.\n\n"
+      f"Can I take one drawing from you this week?\n\n"
+      f"Regards,\n"
+      f"Lalit | Founder, Orvexa Automation\n"
+      f"8929941676 | lalitautomations@gmail.com"
+  )
+  return subject, body
+
+
+def build_exact_whatsapp(company_name, what_they_make):
+  clean_make = what_they_make.strip().rstrip(".")
+  return (
+      f"Hi {company_name} team, saw that {company_name} makes {clean_make}. "
+      f"I help fabricators and manufacturers price RFQs faster. "
+      f"Send me one drawing and your rates—in 24 hours you get a spec sheet"
+      f" (material, tolerance, finish), the costing on your rates, and a reply"
+      f" email for your buyer. ₹1,500 per drawing, paid before I start (full"
+      f" refund if it's not useful). Can I take one drawing from you this week?"
+      f" – Lalit, Orvexa Automation (8929941676)"
+  )
+
+
+def qualify_with_ai(candidates, banned_list, learnings_data, gmail_ok):
   if not EXPLABS_API_KEY or not candidates:
     return {}
 
   prompt = f"""
 You are a B2B prospect researcher for Orvexa Automation.
-Orvexa sells RFQ-to-Quotation Automation: it reads drawing-based RFQs, flags missing material/tolerance/finish/revision/quantity details, and prepares quotation drafts for human review. Orvexa does NOT sell PLC/HMI/panels/machinery.
+Orvexa helps Indian custom/drawing-based manufacturers (CNC machining, precision engineering, sheet metal/fabrication, forging/casting, fasteners/springs) price drawing RFQs faster in 24 hours.
 
-TARGET:
-Independent Indian manufacturers (~15-150 employees): CNC machining, precision engineering, forging/casting, sheet metal/fabrication, fasteners, springs, build-to-print with custom/drawing-based work.
-Reject marketplaces, traders, sourcing agents, non-Indian companies, large listed conglomerates, and anything matching BANNED items: {banned_list[-120:]}.
+Past self-learning notes:
+{json.dumps(learnings_data.get("notes", [])[-10:], ensure_ascii=False)}
 
-RULES:
-- Select up to {TARGET_COUNT} strong fits from the candidates below.
-- Use ONLY real URLs present in the candidates or "not available". Never invent URLs, emails, or phone numbers.
-- Keep each text cell concise (under 12 words).
-- Fit score (/100) = ICP fit 30 + workflow pain 25 + buying trigger 20 + website enquiry gap 15 + urgency 10.
+Rules:
+- Select up to {TARGET_COUNT} genuine independent Indian manufacturers (~15-150 employees) from the candidates.
+- Reject directories, marketplaces, traders, non-Indian companies, huge listed groups, and banned items: {banned_list[-120:]}.
+- Analyze each company's website text/snippet to identify 1 concrete website or quoting/RFQ gap (e.g., "Generic enquiry form; no drawing tolerance/finish spec checklist").
+- "what_they_make" MUST be a clean lowercase noun phrase that fits naturally after "I saw that [Company] makes ..." (e.g., "precision alloy castings and machined components").
+- Only use emails/phones actually found in the candidate's emails/phones list (or "" if none). Never invent contacts.
+- Also provide 1-2 short "new_notes" and 1 "suggested_query" for future self-learning.
 
-Return ONLY valid JSON with this exact structure:
+Return ONLY valid JSON:
 {{
   "companies": [
     {{
@@ -206,13 +322,18 @@ Return ONLY valid JSON with this exact structure:
       "proof_link": "",
       "buying_trigger": "",
       "trigger_link": "",
-      "fit_score": 0,
+      "website_gap": "",
+      "fit_score": 82,
       "fit_reason": "",
-      "history_check": "NEW"
+      "history_check": "{'NEW' if gmail_ok else 'PARTIAL CHECK'}",
+      "contact_email": "",
+      "contact_whatsapp": ""
     }}
   ],
-  "top_3_summary": "Top 3 companies to contact first and why (1-2 lines)",
-  "source_check": "Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot"
+  "top_3_summary": "",
+  "source_check": "Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
+  "new_notes": [],
+  "suggested_query": ""
 }}
 
 Candidates:
@@ -226,95 +347,197 @@ Candidates:
   payload = {
       "model": MODEL,
       "messages": [{"role": "user", "content": prompt}],
-      "temperature": 0.2,
+      "temperature": 0.15,
   }
   try:
-    resp = requests.post(API_URL, headers=headers, json=payload, timeout=60)
+    resp = requests.post(API_URL, headers=headers, json=payload, timeout=120)
     resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"].strip()
-    if content.startswith("```"):
-      parts = content.split("```")
-      content = parts[1] if len(parts) > 1 else content
-      if content.startswith("json"):
-        content = content[4:]
-    return json.loads(content.strip())
+    return extract_json_object(resp.json()["choices"][0]["message"]["content"])
   except Exception as exc:
-    print(f"AI qualification error: {exc}")
+    print(f"AI error: {exc}")
     return {}
 
 
+def send_telegram_digest(companies, today_str):
+  if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID or not companies:
+    return
+  lines = [f"🚀 *Orvexa Daily Prospects ({today_str})*\n"]
+  for idx, c in enumerate(companies[:10], start=1):
+    lines.append(
+        f"*{idx}. {c['company']}* ({c['city_state']})\n"
+        f"• Gap: {c.get('website_gap', 'Custom RFQ quoting')}\n"
+        f"• Email: `{c.get('contact_email') or 'not on site'}` | WA:"
+        f" `{c.get('contact_whatsapp') or 'not on site'}`\n"
+        f"• WA Msg:\n_{c.get('whatsapp_msg', '')}_\n"
+    )
+  text = "\n".join(lines)[:4000]
+  try:
+    requests.post(
+        f"[https://api.telegram.org/bot](https://api.telegram.org/bot){TELEGRAM_BOT_TOKEN}/sendMessage",
+        json={
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": text,
+            "parse_mode": "Markdown",
+        },
+        timeout=15,
+    )
+  except Exception as e:
+    print(f"Telegram notification skipped: {e}")
+
+
+def run_send_approved():
+  pending = load_json(PENDING_FILE, [])
+  if not pending:
+    print("No pending drafts in queue.")
+    return
+  if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+    print("Missing Gmail secrets; cannot send.")
+    return
+
+  raw = APPROVED_NUMBERS.upper()
+  if not raw:
+    print("APPROVED_NUMBERS is empty. No emails sent.")
+    return
+
+  send_all = raw == "ALL"
+  selected_indices = set()
+  if not send_all:
+    for part in raw.split(","):
+      part = part.strip()
+      if part.isdigit():
+        selected_indices.add(int(part))
+
+  sent_count = 0
+  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
+    for item in pending:
+      idx = item.get("index")
+      to_addr = (item.get("contact_email") or "").strip()
+      if item.get("sent"):
+        continue
+      if (send_all or idx in selected_indices) and "@" in to_addr:
+        msg = EmailMessage()
+        msg["From"] = GMAIL_ADDRESS
+        msg["To"] = to_addr
+        msg["Subject"] = item["email_subject"]
+        msg.set_content(item["email_body"])
+        smtp.send_message(msg)
+        item["sent"] = True
+        item["sent_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+        sent_count += 1
+        print(f"Sent approved email #{idx} to {item['company']} ({to_addr})")
+
+  save_json(PENDING_FILE, pending)
+  latest = load_json(OUT_FILE, {})
+  if "companies" in latest:
+    sent_map = {p["index"]: p.get("sent", False) for p in pending}
+    for c in latest["companies"]:
+      if sent_map.get(c.get("index")):
+        c["email_status"] = "SENT"
+    save_json(OUT_FILE, latest)
+  print(f"Total approved emails sent: {sent_count}")
+
+
 def main():
+  if RUN_MODE == "send_approved":
+    run_send_approved()
+    return
+
   seen = set(load_json(SEEN_FILE, []))
+  learnings = load_json(LEARNINGS_FILE, {"notes": [], "best_queries": []})
   gmail_banned, gmail_ok = check_gmail_banned()
   full_banned = seen | gmail_banned
 
-  candidates = collect_candidates(full_banned)
-  print(f"Collected {len(candidates)} raw candidates.")
-
-  result = qualify_with_ai(candidates, sorted(list(full_banned)), gmail_ok)
-  ai_companies = result.get("companies", [])
+  candidates = collect_candidates(full_banned, learnings)
+  result = qualify_with_ai(
+      candidates, sorted(list(full_banned)), learnings, gmail_ok
+  )
+  raw_companies = result.get("companies", [])[:TARGET_COUNT]
 
   final_companies = []
-  for item in ai_companies:
-    if len(final_companies) >= TARGET_COUNT:
-      break
-    site = (item.get("website_link") or "").strip()
-    name = (item.get("company") or "").strip()
+  pending_queue = []
+  for idx, c in enumerate(raw_companies, start=1):
+    name = (c.get("company") or "").strip()
+    make = (
+        c.get("what_they_make") or "custom machined and fabricated components"
+    ).strip()
+    site = (c.get("website_link") or "").strip()
     domain = (
         urlparse(site).netloc.lower().replace("www.", "")
         if site.startswith("http")
         else name.lower()
     )
-    if not domain or domain in full_banned:
+    if not name or not domain or domain in full_banned:
       continue
     seen.add(domain)
     full_banned.add(domain)
-    final_companies.append(item)
 
-  if len(final_companies) < TARGET_COUNT:
-    for c in candidates:
-      if len(final_companies) >= TARGET_COUNT:
-        break
-      domain = c["domain"]
-      if domain in full_banned:
-        continue
-      seen.add(domain)
-      full_banned.add(domain)
-      final_companies.append({
-          "company": c["title"].split("|")[0].split("-")[0].strip()[:60] or domain,
-          "city_state": "India (verify)",
-          "what_they_make": c["snippet"][:75] or "Custom CNC / Precision Manufacturing",
-          "website_link": c["url"],
-          "proof_link": c["url"],
-          "buying_trigger": "Active custom manufacturing capability",
-          "trigger_link": "not available",
-          "fit_score": 72,
-          "fit_reason": "Custom drawing-based manufacturing workflow fit",
-          "history_check": "PARTIAL CHECK",
-      })
+    subj, body = build_exact_email(name, make)
+    wa_msg = build_exact_whatsapp(name, make)
+
+    enriched = {
+        "index": idx,
+        "company": name,
+        "city_state": c.get("city_state", "India"),
+        "what_they_make": make,
+        "website_link": site,
+        "proof_link": c.get("proof_link") or site,
+        "buying_trigger": c.get("buying_trigger", "Active custom manufacturing"),
+        "trigger_link": c.get("trigger_link", "not available"),
+        "website_gap": c.get(
+            "website_gap", "No upfront RFQ drawing/tolerance checklist"
+        ),
+        "fit_score": c.get("fit_score", 80),
+        "fit_reason": c.get("fit_reason", ""),
+        "history_check": c.get("history_check", "PARTIAL CHECK"),
+        "contact_email": (c.get("contact_email") or "").strip(),
+        "contact_whatsapp": (c.get("contact_whatsapp") or "").strip(),
+        "email_subject": subj,
+        "email_body": body,
+        "whatsapp_msg": wa_msg,
+        "email_status": "PENDING APPROVAL",
+    }
+    final_companies.append(enriched)
+    pending_queue.append({
+        "index": idx,
+        "company": name,
+        "contact_email": enriched["contact_email"],
+        "email_subject": subj,
+        "email_body": body,
+        "sent": False,
+    })
+
+  for note in result.get("new_notes", []):
+    if note and note not in learnings["notes"]:
+      learnings["notes"].append(note)
+  sq = (result.get("suggested_query") or "").strip()
+  if sq and sq not in learnings["best_queries"]:
+    learnings["best_queries"].append(sq)
+  learnings["notes"] = learnings["notes"][-40:]
+  learnings["best_queries"] = learnings["best_queries"][-15:]
 
   today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
-  source_line = result.get(
-      "source_check",
-      f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
-  )
-  top_3 = result.get("top_3_summary") or (
-      ", ".join([x["company"] for x in final_companies[:3]])
-      if final_companies
-      else "None"
-  )
-
   save_json(SEEN_FILE, sorted(list(seen)))
+  save_json(LEARNINGS_FILE, learnings)
+  save_json(PENDING_FILE, pending_queue)
   save_json(
       OUT_FILE,
       {
           "updated_at": today_str,
-          "top_3_summary": top_3,
-          "source_check": source_line,
+          "top_3_summary": result.get("top_3_summary", ""),
+          "source_check": result.get(
+              "source_check",
+              f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
+          ),
           "companies": final_companies,
       },
   )
-  print(f"Saved {len(final_companies)} companies to {OUT_FILE} at {today_str}")
+
+  send_telegram_digest(final_companies, today_str)
+  print(
+      f"Saved {len(final_companies)} prospects with exact ₹1,500 drafts at"
+      f" {today_str}"
+  )
 
 
 if __name__ == "__main__":
