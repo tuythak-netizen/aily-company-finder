@@ -74,19 +74,42 @@
           body: JSON.stringify({ pin, emails: items })
         });
         const data = await res.json();
-        if (!res.ok) {
-          sessionStorage.removeItem('orvexa_pin');
-          savedPin = '';
-          alert(data.error || 'Email send failed');
+
+        if (!res.ok || !data.sentCount || data.sentCount === 0) {
+          if (res.status === 401) {
+            sessionStorage.removeItem('orvexa_pin');
+            savedPin = '';
+          }
+          const failDetails = Array.isArray(data.failed) && data.failed.length > 0
+            ? '\nDetails: ' + data.failed.join(' | ')
+            : '';
+          alert((data.error || 'Email send nahi hui.') + failDetails);
           if (btn) { btn.disabled = false; btn.innerText = oldText; }
           return;
         }
-        alert(`Sent ${data.sentCount} email(s) successfully!`);
+
+        let msg = `Sent ${data.sentCount} email(s) successfully!`;
+        if (Array.isArray(data.failed) && data.failed.length > 0) {
+          msg += `\nFailed: ${data.failed.join(' | ')}`;
+        }
+        alert(msg);
+
+        const failedCompanies = new Set(
+          (data.failed || []).map(f => String(f).split(':')[0].trim())
+        );
+
         items.forEach(it => {
-          const found = allCompanies.find(c => c.company === it.company);
-          if (found) found.email_status = 'SENT';
+          if (!failedCompanies.has(it.company)) {
+            const found = allCompanies.find(c => c.company === it.company);
+            if (found) found.email_status = 'SENT';
+          }
         });
+
         renderCards(allCompanies);
+        if (btn && btn.innerText === 'Sending...') {
+          btn.disabled = false;
+          btn.innerText = oldText;
+        }
       } catch (e) {
         alert('Network error: ' + e.message);
         if (btn) { btn.disabled = false; btn.innerText = oldText; }
