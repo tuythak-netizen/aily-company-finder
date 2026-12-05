@@ -35,11 +35,13 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests duckduckgo-search beautifulsoup4
+        run: pip install requests ddgs beautifulsoup4
 
       - name: Run Orvexa Agent
         env:
-          EXPLABS_API_KEY: ${{ secrets.EXPLABS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
