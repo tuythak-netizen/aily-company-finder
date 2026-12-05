@@ -3,51 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily 15 New Companies</title>
+  <title>Orvexa Automation — Daily Prospect Finder</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 1000px; margin: 30px auto; padding: 0 16px; background: #fafafa; }
-    h1 { margin-bottom: 6px; }
-    .meta { color: #555; margin-bottom: 16px; }
-    input { width: 100%; max-width: 380px; padding: 10px; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 6px; }
-    button { padding: 10px 16px; border: none; background: #111; color: #fff; border-radius: 6px; cursor: pointer; margin-left: 8px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { border: 1px solid #e2e2e2; padding: 10px; text-align: left; font-size: 14px; }
-    th { background: #f0f0f0; }
-    a { color: #0066cc; text-decoration: none; }
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f8f9fa; color: #111; }
+    h1 { margin-bottom: 4px; font-size: 22px; }
+    .meta { color: #555; font-size: 13px; margin-bottom: 14px; }
+    .box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    input { padding: 9px 12px; width: 320px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 9px 16px; background: #111; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #ddd; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f3f5; white-space: nowrap; }
+    a { color: #0b57d0; text-decoration: none; }
+    .score { font-weight: bold; }
   </style>
 </head>
 <body>
-  <h1>Daily 15 New Companies</h1>
+  <h1>Orvexa Automation — Daily 15 New Prospects</h1>
   <div class="meta" id="updatedAt">Loading...</div>
-  <div>
-    <input type="text" id="searchInput" placeholder="Search name, city, or specialty..." />
+
+  <div class="box" id="summaryBox" style="display:none;"></div>
+
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search company, city, product, or trigger..." />
     <button id="downloadCsv">Download CSV</button>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Company Name</th>
-        <th>City</th>
-        <th>Specialty</th>
-        <th>Website</th>
-      </tr>
-    </thead>
-    <tbody id="tableBody"></tbody>
-  </table>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Company</th>
+          <th>City, State</th>
+          <th>What they make</th>
+          <th>Website</th>
+          <th>Proof Link</th>
+          <th>Buying Trigger + Link</th>
+          <th>Fit /100</th>
+          <th>Fit Reason</th>
+          <th>History Check</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
 
   <script>
-    let allCompanies = [];
+    let allRows = [];
 
     async function loadData() {
       try {
         const res = await fetch("./companies.json?t=" + Date.now());
         const data = await res.json();
         document.getElementById("updatedAt").textContent = "Last Updated: " + (data.updated_at || "N/A");
-        allCompanies = data.companies || [];
-        renderTable(allCompanies);
+
+        const summaryEl = document.getElementById("summaryBox");
+        if (data.top_3_summary || data.source_check) {
+          summaryEl.style.display = "block";
+          summaryEl.innerHTML = `
+            <div><strong>Top 3 Priority:</strong> ${data.top_3_summary || "N/A"}</div>
+            <div style="margin-top:6px;"><strong>Sources Checked:</strong> ${data.source_check || "N/A"}</div>
+          `;
+        }
+
+        allRows = data.companies || [];
+        renderTable(allRows);
       } catch (e) {
-        document.getElementById("updatedAt").textContent = "Data file not found yet. Run daily workflow once.";
+        document.getElementById("updatedAt").textContent = "Unable to load companies.json.";
       }
     }
 
@@ -55,17 +80,22 @@
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = "";
       if (!rows.length) {
-        tbody.innerHTML = "<tr><td colspan='5'>No companies found.</td></tr>";
+        tbody.innerHTML = "<tr><td colspan='10'>No companies yet. Run the GitHub workflow once to populate.</td></tr>";
         return;
       }
-      rows.forEach(r => {
+      rows.forEach((r, idx) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${r.date || ""}</td>
-          <td>${r.company_name || ""}</td>
-          <td>${r.city || ""}</td>
-          <td>${r.specialty || ""}</td>
-          <td>${r.website ? `<a href="${r.website}" target="_blank">Visit</a>` : ""}</td>
+          <td>${idx + 1}</td>
+          <td><strong>${r.company || ""}</strong></td>
+          <td>${r.city_state || ""}</td>
+          <td>${r.what_they_make || ""}</td>
+          <td>${r.website_link ? `<a href="${r.website_link}" target="_blank">Site</a>` : "not available"}</td>
+          <td>${r.proof_link ? `<a href="${r.proof_link}" target="_blank">Proof</a>` : "not available"}</td>
+          <td>${r.buying_trigger || ""} ${r.trigger_link ? `(<a href="${r.trigger_link}" target="_blank">Link</a>)` : ""}</td>
+          <td class="score">${r.fit_score || ""}</td>
+          <td>${r.fit_reason || ""}</td>
+          <td>${r.history_check || ""}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -73,24 +103,17 @@
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
       const q = e.target.value.toLowerCase();
-      const filtered = allCompanies.filter(r =>
-        Object.values(r).some(v => String(v).toLowerCase().includes(q))
-      );
-      renderTable(filtered);
+      renderTable(allRows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q))));
     });
 
     document.getElementById("downloadCsv").addEventListener("click", () => {
-      if (!allCompanies.length) return;
-      const headers = ["date", "company_name", "city", "specialty", "website"];
-      const csvRows = [headers.join(",")];
-      allCompanies.forEach(r => {
-        csvRows.push(headers.map(h => `"${String(r[h] || "").replace(/"/g, '""')}"`).join(","));
-      });
-      const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
+      if (!allRows.length) return;
+      const keys = ["company", "city_state", "what_they_make", "website_link", "proof_link", "buying_trigger", "trigger_link", "fit_score", "fit_reason", "history_check"];
+      const lines = [keys.join(",")];
+      allRows.forEach(r => lines.push(keys.map(k => `"${String(r[k] || "").replace(/"/g, '""')}"`).join(",")));
       const a = document.createElement("a");
-      a.href = url;
-      a.download = "daily_15_companies.csv";
+      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+      a.download = "orvexa_daily_prospects.csv";
       a.click();
     });
 
