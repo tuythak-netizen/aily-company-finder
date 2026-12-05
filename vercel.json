@@ -1,5 +1,6 @@
 {
   "framework": null,
+  "installCommand": "echo skip",
   "buildCommand": "echo static",
   "outputDirectory": "public"
 }
