@@ -1,8 +1,41 @@
-- name: Commit updated data
+name: Daily Orvexa Prospect Finder
+
+on:
+  schedule:
+    - cron: '30 4 * * *'   # Roz subah 10:00 AM IST (04:30 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests duckduckgo-search
+
+      - name: Run prospect finder
+        env:
+          EXPLABS_API_KEY: ${{ secrets.EXPLABS_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python fetch_daily.py
+
+      - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/companies.json data/seen_companies.json
-          git commit -m "Daily 15 prospects update" || exit 0
-          git pull --rebase origin main
+          git diff --cached --quiet && exit 0
+          git commit -m "Daily 15 prospects update"
+          git pull --rebase -X theirs origin main
           git push
