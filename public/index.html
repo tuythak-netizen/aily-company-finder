@@ -10,7 +10,8 @@
     h1 { font-size: 1.25rem; margin-bottom: 4px; color: #38bdf8; }
     .meta { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
     .summary-box { background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; line-height: 1.45; }
-    .search-bar { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; margin-bottom: 14px; }
+    .top-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .search-bar { flex: 1; min-width: 200px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     .title { font-size: 1.02rem; font-weight: 700; color: #f1f5f9; }
@@ -21,8 +22,10 @@
     .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.84rem; color: #fde68a; border-radius: 4px; }
     .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    button, a.btn { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+    button, a.btn { background: #2563eb; color: #fff; border: none; padding: 9px 13px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
     button.wa { background: #16a34a; }
+    button.approve { background: #ea580c; }
+    button.approve:disabled { background: #475569; cursor: not-allowed; }
     a.wa-direct { background: #15803d; }
     a.sec { background: #475569; }
   </style>
@@ -32,12 +35,24 @@
     <h1>Orvexa Automation — Daily 15 New Prospects</h1>
     <div class="meta" id="meta">Loading...</div>
     <div class="summary-box" id="summary">Loading top priority prospects...</div>
-    <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, product, or gap..." oninput="filterCards()" />
+    <div class="top-bar">
+      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, product, or gap..." oninput="filterCards()" />
+      <button class="approve" onclick="approveAndSendAll()">Approve & Send All Available Emails</button>
+    </div>
     <div id="cards"></div>
   </div>
 
   <script>
     let allCompanies = [];
+    let savedPin = sessionStorage.getItem('orvexa_pin') || '';
+
+    function getPin() {
+      if (!savedPin) {
+        savedPin = prompt('Apna Approval PIN enter karein:') || '';
+        if (savedPin) sessionStorage.setItem('orvexa_pin', savedPin);
+      }
+      return savedPin;
+    }
 
     function copyText(text, btn) {
       navigator.clipboard.writeText(text);
@@ -46,19 +61,83 @@
       setTimeout(() => btn.innerText = old, 1400);
     }
 
+    async function sendBatch(items, btn) {
+      const pin = getPin();
+      if (!pin) return;
+      const oldText = btn ? btn.innerText : '';
+      if (btn) { btn.disabled = true; btn.innerText = 'Sending...'; }
+
+      try {
+        const res = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin, emails: items })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          sessionStorage.removeItem('orvexa_pin');
+          savedPin = '';
+          alert(data.error || 'Email send failed');
+          if (btn) { btn.disabled = false; btn.innerText = oldText; }
+          return;
+        }
+        alert(`Sent ${data.sentCount} email(s) successfully!`);
+        items.forEach(it => {
+          const found = allCompanies.find(c => c.company === it.company);
+          if (found) found.email_status = 'SENT';
+        });
+        renderCards(allCompanies);
+      } catch (e) {
+        alert('Network error: ' + e.message);
+        if (btn) { btn.disabled = false; btn.innerText = oldText; }
+      }
+    }
+
+    function approveSingle(idx, btn) {
+      const c = allCompanies[idx];
+      if (!c || !c.contact_email || !c.contact_email.includes('@')) {
+        alert('Is company ki email website par nahi mili hai.');
+        return;
+      }
+      sendBatch([{
+        company: c.company,
+        to: c.contact_email,
+        subject: c.email_subject,
+        body: c.email_body
+      }], btn);
+    }
+
+    function approveAndSendAll() {
+      const ready = allCompanies
+        .filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT')
+        .map(c => ({
+          company: c.company,
+          to: c.contact_email,
+          subject: c.email_subject,
+          body: c.email_body
+        }));
+      if (ready.length === 0) {
+        alert('Bhejne ke liye koi pending valid email nahi bacha hai.');
+        return;
+      }
+      if (!confirm(`Kya aap ${ready.length} companies ko email approve karke send karna chahte hain?`)) return;
+      sendBatch(ready, null);
+    }
+
     function renderCards(list) {
       const container = document.getElementById('cards');
       container.innerHTML = '';
-      list.forEach((c) => {
+      list.forEach((c, idx) => {
         const card = document.createElement('div');
         card.className = 'card';
         const isSent = c.email_status === 'SENT';
+        const hasEmail = c.contact_email && c.contact_email.includes('@');
         const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
         const waUrl = rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
 
         card.innerHTML = `
           <div class="card-head">
-            <div class="title">#${c.index || ''} ${c.company} — <span style="color:#94a3b8;font-weight:400;">${c.city_state}</span></div>
+            <div class="title">#${c.index || (idx + 1)} ${c.company} — <span style="color:#94a3b8;font-weight:400;">${c.city_state}</span></div>
             <div class="badges">
               <span class="badge">Fit: ${c.fit_score}/100</span>
               <span class="badge ${isSent ? 'sent' : ''}">${c.email_status || 'PENDING APPROVAL'}</span>
@@ -74,6 +153,7 @@
             <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy WhatsApp Msg</button>
             ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
             <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email Draft</button>
+            ${hasEmail ? `<button class="approve" ${isSent ? 'disabled' : ''} onclick="approveSingle(${idx}, this)">${isSent ? 'Email Sent ✓' : 'Approve & Send Email'}</button>` : ''}
           </div>
         `;
         container.appendChild(card);
@@ -86,9 +166,7 @@
         renderCards(allCompanies);
         return;
       }
-      const filtered = allCompanies.filter(c =>
-        JSON.stringify(c).toLowerCase().includes(q)
-      );
+      const filtered = allCompanies.filter(c => JSON.stringify(c).toLowerCase().includes(q));
       renderCards(filtered);
     }
 
