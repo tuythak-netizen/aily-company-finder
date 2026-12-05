@@ -136,6 +136,7 @@ def is_valid_site(url):
 
 def collect_candidates(banned_set):
   candidates = []
+  seen_domains = set()
   day_idx = datetime.now().timetuple().tm_yday % len(QUERIES)
   ordered = QUERIES[day_idx:] + QUERIES[:day_idx]
 
@@ -149,10 +150,17 @@ def collect_candidates(banned_set):
           if not is_valid_site(href):
             continue
           domain = urlparse(href).netloc.lower().replace("www.", "")
-          if domain in banned_set or any(
-              t in domain or t in title.lower() for t in banned_set if len(t) > 4
+          if (
+              domain in seen_domains
+              or domain in banned_set
+              or any(
+                  t in domain or t in title.lower()
+                  for t in banned_set
+                  if len(t) > 4
+              )
           ):
             continue
+          seen_domains.add(domain)
           candidates.append({
               "title": title,
               "url": href,
@@ -252,14 +260,17 @@ def main():
       break
     site = (item.get("website_link") or "").strip()
     name = (item.get("company") or "").strip()
-    domain = urlparse(site).netloc.lower().replace("www.", "") if site.startswith("http") else name.lower()
+    domain = (
+        urlparse(site).netloc.lower().replace("www.", "")
+        if site.startswith("http")
+        else name.lower()
+    )
     if not domain or domain in full_banned:
       continue
     seen.add(domain)
     full_banned.add(domain)
     final_companies.append(item)
 
-  # Fallback: agar AI response kam aaye lekin search candidates maujood hon
   if len(final_companies) < TARGET_COUNT:
     for c in candidates:
       if len(final_companies) >= TARGET_COUNT:
@@ -288,7 +299,9 @@ def main():
       f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
   )
   top_3 = result.get("top_3_summary") or (
-      ", ".join([x["company"] for x in final_companies[:3]]) if final_companies else "None"
+      ", ".join([x["company"] for x in final_companies[:3]])
+      if final_companies
+      else "None"
   )
 
   save_json(SEEN_FILE, sorted(list(seen)))
