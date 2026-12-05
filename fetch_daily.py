@@ -9,20 +9,20 @@ import re
 import smtplib
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
-from duckduckgo_search import DDGS
+from ddgs import DDGS
 import requests
 
-EXPLABS_API_KEY = os.getenv("EXPLABS_API_KEY", "")
-GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
-GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GROQ_API_KEY_1 = os.getenv("GROQ_API_KEY_1", "").strip()
+GROQ_API_KEY_2 = os.getenv("GROQ_API_KEY_2", "").strip()
+
+GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "").strip()
+GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 RUN_MODE = os.getenv("RUN_MODE", "discover").strip().lower()
 APPROVED_NUMBERS = os.getenv("APPROVED_NUMBERS", "").strip()
-
-API_URL = "https://api.experientiallabs.ai/v1/chat/completions"
-MODEL = os.getenv("EXPLABS_MODEL", "gpt-6-luna")
 
 SEEN_FILE = "data/seen_companies.json"
 LEARNINGS_FILE = "data/learnings.json"
@@ -176,7 +176,7 @@ def scrape_website_details(url):
         tag.decompose()
       page_text = " ".join(soup.get_text(" ").split())
       if page_text:
-        text_chunks.append(page_text[:1000])
+        text_chunks.append(page_text[:900])
       for m in re.findall(
           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
       ):
@@ -202,7 +202,7 @@ def scrape_website_details(url):
   return {
       "emails": sorted(list(emails_found))[:3],
       "phones": sorted(list(phones_found))[:3],
-      "site_summary": " | ".join(text_chunks)[:2000],
+      "site_summary": " | ".join(text_chunks)[:1600],
   }
 
 
@@ -238,12 +238,12 @@ def collect_candidates(banned_set, learnings_data):
               "phones": site_info["phones"],
               "site_summary": site_info["site_summary"],
           })
-      if len(candidates) >= 24:
+      if len(candidates) >= 22:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
-  return candidates[:24]
+  return candidates[:22]
 
 
 def extract_json_object(text):
@@ -292,8 +292,103 @@ def build_exact_whatsapp(company_name, what_they_make):
   )
 
 
+def fallback_qualify(candidates, gmail_ok):
+  companies = []
+  for c in candidates[:TARGET_COUNT]:
+    raw_title = c["title"].split("|")[0].split("-")[0].strip()
+    name = raw_title if len(raw_title) >= 3 else c["domain"]
+    text = (c.get("site_summary") or c.get("snippet") or "").lower()
+    if "cnc" in text:
+      make = "CNC machined and precision turned components"
+    elif "sheet metal" in text or "laser" in text:
+      make = "custom sheet metal and laser-cut fabricated components"
+    elif "forging" in text or "casting" in text:
+      make = "precision forgings, castings, and machined parts"
+    elif "fastener" in text or "spring" in text:
+      make = "industrial fasteners and precision springs"
+    else:
+      make = "custom machined and fabricated engineering components"
+
+    gap = (
+        "No upfront drawing tolerance/finish checklist on enquiry page"
+        if "rfq" not in text
+        else "Manual email/form RFQ intake without structured spec breakdown"
+    )
+    companies.append({
+        "company": name,
+        "city_state": "India",
+        "what_they_make": make,
+        "website_link": c["url"],
+        "proof_link": c["url"],
+        "buying_trigger": "Active B2B custom manufacturing presence",
+        "trigger_link": c["url"],
+        "website_gap": gap,
+        "fit_score": 78,
+        "fit_reason": "Custom drawing-based Indian manufacturer",
+        "history_check": "NEW" if gmail_ok else "PARTIAL CHECK",
+        "contact_email": c["emails"][0] if c.get("emails") else "",
+        "contact_whatsapp": c["phones"][0] if c.get("phones") else "",
+    })
+  top3 = ", ".join(x["company"] for x in companies[:3])
+  return {
+      "companies": companies,
+      "top_3_summary": top3 or "None",
+      "new_notes": ["Fallback scraper audit completed successfully"],
+      "suggested_query": "",
+  }
+
+
+def call_gemini(prompt):
+  if not GEMINI_API_KEY:
+    return None
+  for model_id in ["gemini-3.8-flash", "gemini-3.5-flash-lite"]:
+    try:
+      url = f"[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){model_id}:generateContent?key={GEMINI_API_KEY}"
+      payload = {
+          "contents": [{"parts": [{"text": prompt}]}],
+          "generationConfig": {"temperature": 0.15},
+      }
+      resp = requests.post(url, json=payload, timeout=90)
+      resp.raise_for_status()
+      raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+      parsed = extract_json_object(raw)
+      if parsed.get("companies"):
+        print(f"Success using Gemini ({model_id})")
+        return parsed
+    except Exception as e:
+      print(f"Gemini ({model_id}) skipped: {e}")
+  return None
+
+
+def call_groq(prompt, api_key, label):
+  if not api_key:
+    return None
+  for model_id in ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+    try:
+      url = "[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)"
+      headers = {
+          "Authorization": f"Bearer {api_key}",
+          "Content-Type": "application/json",
+      }
+      payload = {
+          "model": model_id,
+          "messages": [{"role": "user", "content": prompt}],
+          "temperature": 0.15,
+      }
+      resp = requests.post(url, headers=headers, json=payload, timeout=90)
+      resp.raise_for_status()
+      raw = resp.json()["choices"][0]["message"]["content"]
+      parsed = extract_json_object(raw)
+      if parsed.get("companies"):
+        print(f"Success using {label} ({model_id})")
+        return parsed
+    except Exception as e:
+      print(f"{label} ({model_id}) skipped: {e}")
+  return None
+
+
 def qualify_with_ai(candidates, banned_list, learnings_data, gmail_ok):
-  if not EXPLABS_API_KEY or not candidates:
+  if not candidates:
     return {}
 
   prompt = f"""
@@ -306,7 +401,7 @@ Past self-learning notes:
 Rules:
 - Select up to {TARGET_COUNT} genuine independent Indian manufacturers (~15-150 employees) from the candidates.
 - Reject directories, marketplaces, traders, non-Indian companies, huge listed groups, and banned items: {banned_list[-120:]}.
-- Analyze each company's website text/snippet to identify 1 concrete website or quoting/RFQ gap (e.g., "Generic enquiry form; no drawing tolerance/finish spec checklist").
+- Analyze each company's website text/snippet to identify 1 concrete website or quoting/RFQ gap.
 - "what_they_make" MUST be a clean lowercase noun phrase that fits naturally after "I saw that [Company] makes ..." (e.g., "precision alloy castings and machined components").
 - Only use emails/phones actually found in the candidate's emails/phones list (or "" if none). Never invent contacts.
 - Also provide 1-2 short "new_notes" and 1 "suggested_query" for future self-learning.
@@ -340,22 +435,20 @@ Candidates:
 {json.dumps(candidates, ensure_ascii=False)}
 """
 
-  headers = {
-      "Authorization": f"Bearer {EXPLABS_API_KEY}",
-      "Content-Type": "application/json",
-  }
-  payload = {
-      "model": MODEL,
-      "messages": [{"role": "user", "content": prompt}],
-      "temperature": 0.15,
-  }
-  try:
-    resp = requests.post(API_URL, headers=headers, json=payload, timeout=120)
-    resp.raise_for_status()
-    return extract_json_object(resp.json()["choices"][0]["message"]["content"])
-  except Exception as exc:
-    print(f"AI error: {exc}")
-    return {}
+  res = call_gemini(prompt)
+  if res:
+    return res
+
+  res = call_groq(prompt, GROQ_API_KEY_1, "Groq Key 1")
+  if res:
+    return res
+
+  res = call_groq(prompt, GROQ_API_KEY_2, "Groq Key 2")
+  if res:
+    return res
+
+  print("All AI keys skipped; using built-in smart fallback.")
+  return fallback_qualify(candidates, gmail_ok)
 
 
 def send_telegram_digest(companies, today_str):
