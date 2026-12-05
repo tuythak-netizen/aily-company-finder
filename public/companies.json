@@ -1,6 +1,6 @@
 {
-  "framework": null,
-  "installCommand": "echo skip",
-  "buildCommand": "echo static",
-  "outputDirectory": "public"
+  "updated_at": "Not run yet",
+  "top_3_summary": "",
+  "source_check": "Pending first run",
+  "companies": []
 }
