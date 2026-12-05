@@ -1,0 +1,4 @@
+{
+  "buildCommand": "echo static build",
+  "outputDirectory": "public"
+}
