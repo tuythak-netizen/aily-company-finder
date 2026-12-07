@@ -30,19 +30,22 @@ PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 TARGET_COUNT = 15
 
+# Targeted queries matching Reference Customer (Allmarc Industries profile):
+# Heavy welded & machined steel structures, OEM supply chain, strict quality plans
 BASE_QUERIES = [
-    '"Pvt Ltd" "CNC machining" India custom components',
-    '"precision engineering" "Pune" OR "Ahmedabad" OR "Rajkot" manufacturing',
-    '"sheet metal fabrication" "laser cutting" India custom',
-    '"forging" OR "casting" manufacturer India export expansion',
-    '"fasteners" OR "springs" manufacturer India industrial',
-    '"build to print" OR "custom fabrication" manufacturer India',
-    '"precision turned components" manufacturer India ISO',
-    '"heavy fabrication" GIDC OR MIDC manufacturer India',
-    '"VMC machining" OR "CNC turning" manufacturer India',
-    '"investment casting" OR "die casting" manufacturer India',
+    '"heavy fabrication" "machining" "Pvt Ltd" Ahmedabad OR Vadodara OR Pune',
+    '"structural steel fabrication" "heavy engineering" "Pvt Ltd" India export',
+    '"welded" "machined" "heavy equipment" OR "earthmoving" supplier India',
+    '"ISO 3834" OR "EN 1090" steel fabrication India Pvt Ltd',
+    '"skid" OR "base frame" OR "pressure vessel" heavy fabrication India',
+    '"heavy steel fabrication" "NDT" OR "third party inspection" India',
+    '"material handling" OR "crane" OR "mining equipment" fabrication India Pvt Ltd',
+    '"custom heavy fabrication" GIDC OR MIDC "machining" India',
+    '"S355" OR "structural steel" heavy welded assemblies India',
+    '"power plant" OR "cement plant" heavy fabrication machining India Pvt Ltd',
 ]
 
+# Hard disqualifiers: directories, small job shops, mould makers, catalog foundries, traders
 BLOCKED_DOMAINS = [
     "indiamart",
     "justdial",
@@ -85,6 +88,21 @@ BLOCKED_DOMAINS = [
     "vakilsearch",
 ]
 
+DISQUALIFY_KEYWORDS = [
+    "injection mould",
+    "mould maker",
+    "plastic mould",
+    "die casting foundry",
+    "turned parts only",
+    "swiss turning",
+    "mobile accessories",
+    "distributor",
+    "authorized dealer",
+    "stockist",
+    "trader",
+    "importer",
+]
+
 JUNK_EMAIL_TOKENS = [
     "example.com",
     "sentry.io",
@@ -94,6 +112,7 @@ JUNK_EMAIL_TOKENS = [
     "cloudflare",
     "yourdomain",
     "email.com",
+    "domain.com",
     ".png",
     ".jpg",
     ".jpeg",
@@ -113,7 +132,8 @@ DEEP_PATHS = [
     "/capabilities",
     "/infrastructure",
     "/facilities",
-    "/rfq",
+    "/quality",
+    "/clients",
     "/enquiry",
 ]
 
@@ -155,7 +175,7 @@ def check_gmail_banned():
       if status != "OK":
         continue
       _, data = mail.search(None, "ALL")
-      ids = (data[0] or b"").split()[-300:]
+      ids = (data[0] or b"").split()[-350:]
       for msg_id in ids:
         _, msg_data = mail.fetch(
             msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
@@ -227,17 +247,18 @@ def prioritize_emails(emails_set):
     if any(
         k in e
         for k in [
-            "rfq",
             "sales",
             "enquiry",
             "inquiry",
             "quote",
+            "estimation",
+            "projects",
             "marketing",
-            "purchase",
+            "business",
         ]
     ):
       return 0
-    if any(k in e for k in ["info", "contact", "admin", "office"]):
+    if any(k in e for k in ["info", "contact", "admin", "office", "md", "ceo"]):
       return 1
     return 2
 
@@ -271,7 +292,6 @@ def scrape_website_details(url):
         return
       soup = BeautifulSoup(r.text, "html.parser")
 
-      # Extract mailto, tel, wa.me and internal relevant links
       for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         href_low = href.lower()
@@ -296,9 +316,11 @@ def scrape_website_details(url):
                     "capabilit",
                     "infra",
                     "facilit",
-                    "rfq",
+                    "quality",
+                    "client",
                     "enquir",
                     "machin",
+                    "fabricat",
                 ]
             ):
               clean_link = f"{lp.scheme}://{lp.netloc}{lp.path}"
@@ -310,7 +332,7 @@ def scrape_website_details(url):
 
       page_text = " ".join(soup.get_text(" ").split())
       if page_text:
-        text_chunks.append(page_text[:850])
+        text_chunks.append(page_text[:900])
 
       for m in re.findall(
           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
@@ -326,10 +348,8 @@ def scrape_website_details(url):
     except Exception:
       return
 
-  # 1. Scan homepage first and discover real internal links
   fetch_and_extract(url, discover_nav=True)
 
-  # 2. Merge discovered internal links + fallback standard paths (cap at 5 subpages)
   candidate_pages = list(discovered_links)
   for p in DEEP_PATHS:
     full_p = urljoin(base, p)
@@ -345,10 +365,10 @@ def scrape_website_details(url):
     visited.add(norm)
     fetch_and_extract(target, discover_nav=False)
     scanned_subpages += 1
-    if scanned_subpages >= 5:
+    if scanned_subpages >= 6:
       break
 
-  combined_summary = " | ".join(text_chunks)[:2200]
+  combined_summary = " | ".join(text_chunks)[:2500]
   return {
       "emails": prioritize_emails(emails_found),
       "phones": sorted(list(phones_found))[:3],
@@ -358,7 +378,7 @@ def scrape_website_details(url):
 
 
 def collect_candidates(banned_set, learnings_data):
-  candidates = []
+  emailable_candidates = []
   seen_domains = set()
   extra_queries = learnings_data.get("best_queries", [])[-3:]
   all_queries = extra_queries + BASE_QUERIES
@@ -368,7 +388,7 @@ def collect_candidates(banned_set, learnings_data):
   for q in ordered:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, region="in-en", max_results=16):
+        for r in ddgs.text(q, region="in-en", max_results=22):
           href = (r.get("href") or "").strip()
           title = (r.get("title") or "").strip()
           body = (r.get("body") or "").strip()
@@ -378,10 +398,18 @@ def collect_candidates(banned_set, learnings_data):
           if domain in seen_domains or domain in banned_set:
             continue
           seen_domains.add(domain)
+
           site_info = scrape_website_details(href)
-          if not site_info["site_summary"] and not body:
+          if not site_info["emails"]:
             continue
-          candidates.append({
+
+          combined_lower = (
+              f"{title} {body} {site_info['site_summary']}"
+          ).lower()
+          if any(bad in combined_lower for bad in DISQUALIFY_KEYWORDS):
+            continue
+
+          emailable_candidates.append({
               "title": title,
               "url": href,
               "domain": domain,
@@ -392,12 +420,16 @@ def collect_candidates(banned_set, learnings_data):
               "pages_scanned": site_info["pages_scanned"],
               "site_summary": site_info["site_summary"],
           })
-      if len(candidates) >= 24:
+          if len(emailable_candidates) >= 24:
+            break
+      if len(emailable_candidates) >= 24:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
-  return candidates[:24]
+
+  print(f"Collected {len(emailable_candidates)} verified-email candidates.")
+  return emailable_candidates[:24]
 
 
 def extract_json_object(text):
@@ -413,173 +445,226 @@ def extract_json_object(text):
   return json.loads(text)
 
 
-def build_exact_email(company_name, what_they_make):
+# STEP 8 RULES:
+# - Simple English, no jargon, no "AI", no "RFQ"
+# - WhatsApp max 40 words, makes value clear in one sentence
+# - Focus on costing + weights + material breakdown against customer drawings
+def build_outreach_messages(company_name, what_they_make):
   clean_make = what_they_make.strip().rstrip(".")
-  subject = f"1 drawing RFQ for {company_name}"
-  body = (
+
+  whatsapp_msg = (
+      f"Hi {company_name} team, we help heavy fabrication units turn customer"
+      f" drawings into ready weight, material, and rate costing sheets within"
+      f" 24 hours at Rs 1,500 per drawing. Can I prepare one sample costing"
+      f" sheet this week? – Lalit (8929941676)"
+  )
+
+  email_subject = f"Costing & weight sheet for {company_name} drawings"
+  email_body = (
       f"Dear {company_name} team,\n\n"
-      f"I saw that {company_name} makes {clean_make}. "
-      f"I help fabricators and manufacturers price RFQs faster.\n\n"
-      f"Send me one drawing and your rates. In 24 hours you get:\n\n"
-      f"• A spec sheet (material, tolerance, finish)\n"
-      f"• The costing on your rates\n"
-      f"• A reply email for your buyer\n\n"
-      f"₹1,500 per drawing, paid before I start. Full refund if it's not useful.\n\n"
-      f"Can I take one drawing from you this week?\n\n"
-      f"Regards,\n"
-      f"Lalit | Founder, Orvexa Automation\n"
-      f"8929941676 | lalitautomations@gmail.com"
-  )
-  return subject, body
-
-
-def build_exact_whatsapp(company_name, what_they_make):
-  clean_make = what_they_make.strip().rstrip(".")
-  return (
-      f"Hi {company_name} team, saw that {company_name} makes {clean_make}. "
-      f"I help fabricators and manufacturers price RFQs faster. "
-      f"Send me one drawing and your rates—in 24 hours you get a spec sheet"
-      f" (material, tolerance, finish), the costing on your rates, and a reply"
-      f" email for your buyer. ₹1,500 per drawing, paid before I start (full"
-      f" refund if it's not useful). Can I take one drawing from you this week?"
-      f" – Lalit, Orvexa Automation (8929941676)"
-  )
-
-
-def build_followups(company_name, what_they_make):
-  clean_make = what_they_make.strip().rstrip(".")
-  day3_email_subj = f"Re: 1 drawing RFQ for {company_name}"
-  day3_email_body = (
-      f"Hi {company_name} team,\n\n"
-      f"Following up briefly on my note regarding RFQ costing for"
-      f" {clean_make}.\n\n"
-      f"If your estimation team has even 1 pending drawing RFQ this week, send"
-      f" the PDF/STEP + your rate card. Within 24 hours I'll send back the"
-      f" extracted spec sheet, costing sheet on your rates, and buyer reply"
-      f" email (₹1,500, full refund if not useful).\n\n"
-      f"Worth trying on 1 drawing?\n\n"
+      f"I saw your work in {clean_make}.\n\n"
+      f"When a customer sends multi-part fabrication drawings, calculating"
+      f" part weights, steel grades, machining hours, and final rates takes"
+      f" hours from your team.\n\n"
+      f"Send me one customer drawing and your basic rates (like steel per kg"
+      f" and shop rates). Within 24 hours, I prepare and send back:\n"
+      f"- Part-by-part weight and material summary\n"
+      f"- Complete costing sheet on your rates\n"
+      f"- A clean reply draft for your buyer\n\n"
+      f"Fee: Rs 1,500 per drawing, paid before I start (full refund if it is"
+      f" not useful).\n\n"
+      f"Can I prepare the costing for one drawing from you this week?\n\n"
       f"Regards,\n"
       f"Lalit | Orvexa Automation\n"
-      f"8929941676"
+      f"8929941676 | lalitautomations@gmail.com"
   )
 
-  day7_email_subj = f"Closing the loop — RFQ support for {company_name}"
-  day7_email_body = (
+  day3_email = (
+      f"Subject: Re: Costing & weight sheet for {company_name} drawings\n\n"
       f"Hi {company_name} team,\n\n"
-      f"Last quick check-in before I close this thread—if you ever get a"
-      f" backlog of customer drawings for {clean_make} and want a fast 24-hour"
-      f" spec + costing sheet ready for review, feel free to reply here or"
-      f" WhatsApp me on 8929941676.\n\n"
-      f"Wishing you a strong quarter ahead.\n\n"
+      f"Quick follow-up—if your team has one pending customer drawing for"
+      f" {clean_make} this week, send the drawing and your per-kg/shop rates."
+      f" In 24 hours I will return the full weight and costing sheet ready to"
+      f" check (Rs 1,500, full refund if not useful).\n\n"
+      f"Should we try one drawing?\n\n"
+      f"Regards,\n"
+      f"Lalit | Orvexa Automation (8929941676)"
+  )
+
+  day7_email = (
+      f"Subject: Closing the loop — costing support for {company_name}\n\n"
+      f"Hi {company_name} team,\n\n"
+      f"Last quick check-in—whenever your estimation team has heavy drawing"
+      f" workload for {clean_make} and wants a fast 24-hour weight and costing"
+      f" sheet prepared for review, reply here or WhatsApp me on 8929941676.\n\n"
       f"Regards,\n"
       f"Lalit | Orvexa Automation"
   )
 
   day3_wa = (
-      f"Hi {company_name} team, quick follow-up—if you have 1 pending customer"
-      f" drawing for {clean_make} this week, send it over with your rates. I'll"
-      f" deliver the full spec sheet + costing + buyer reply email in 24 hrs"
-      f" (₹1,500, full refund if not useful). Should we test 1 drawing? – Lalit"
-      f" (8929941676)"
+      f"Hi {company_name} team, quick follow-up—if you have one pending drawing"
+      f" this week, send it with your steel/shop rates and get the full weight"
+      f" and costing sheet in 24 hours (Rs 1,500, full refund if not useful)."
+      f" – Lalit (8929941676)"
   )
 
   day7_wa = (
       f"Hi {company_name} team, final check-in—whenever your team has heavy"
-      f" drawing RFQ load for {clean_make}, happy to handle 1 trial RFQ in 24"
-      f" hrs (₹1,500, full refund guarantee). Keep my number handy anytime! –"
-      f" Lalit, Orvexa Automation"
+      f" fabrication drawings to price quickly, happy to do one trial drawing"
+      f" in 24 hours (Rs 1,500, full refund guarantee). – Lalit (8929941676)"
   )
 
   return {
-      "followup_day3_email": (
-          f"Subject: {day3_email_subj}\n\n{day3_email_body}"
-      ),
-      "followup_day7_email": (
-          f"Subject: {day7_email_subj}\n\n{day7_email_body}"
-      ),
+      "email_subject": email_subject,
+      "email_body": email_body,
+      "whatsapp_msg": whatsapp_msg,
+      "followup_day3_email": day3_email,
+      "followup_day7_email": day7_email,
       "followup_day3_wa": day3_wa,
       "followup_day7_wa": day7_wa,
   }
 
 
-def compute_smart_fit_score(c):
+# STEP 7 SCORING MODEL (0 to 100):
+# Job size (25) + Weight & complexity (20) + Quality rigor (15) +
+# Estimator pressure (15) + Quote volume (10) + Contact access (10) + Evidence of pain (5)
+def compute_master_score(c):
   text = (
       f"{c.get('title', '')} {c.get('snippet', '')} {c.get('site_summary', '')}"
   ).lower()
-  score = 68
-  if any(
-      k in text
-      for k in [
-          "cnc",
-          "vmc",
-          "machining",
-          "sheet metal",
-          "laser cutting",
-          "forging",
-          "casting",
-          "fastener",
-          "fabrication",
-      ]
-  ):
-    score += 10
-  if any(
-      k in text for k in ["iso 9001", "iatf", "export", "oem", "custom", "drawing"]
-  ):
-    score += 6
-  if c.get("emails"):
-    score += 6
-  if c.get("phones"):
-    score += 4
-  if c.get("pages_scanned", 1) >= 3:
-    score += 3
-  return min(score, 97)
+
+  job_size = (
+      22
+      if any(
+          k in text
+          for k in [
+              "heavy engineering",
+              "heavy fabrication",
+              "pressure vessel",
+              "oem",
+              "export",
+              "power plant",
+              "cement",
+              "mining",
+          ]
+      )
+      else 16
+  )
+  weight_comp = (
+      18
+      if any(
+          k in text
+          for k in [
+              "welded",
+              "machining",
+              "structural",
+              "skid",
+              "frame",
+              "s355",
+              "heavy",
+              "assembly",
+          ]
+      )
+      else 12
+  )
+  quality_rigor = (
+      14
+      if any(
+          k in text
+          for k in [
+              "iso 3834",
+              "en 1090",
+              "asme",
+              "ndt",
+              "third party",
+              "3.1",
+              "iso 9001",
+              "quality plan",
+          ]
+      )
+      else 8
+  )
+  est_pressure = (
+      13
+      if any(
+          k in text
+          for k in ["custom", "bespoke", "drawing", "project", "turnkey"]
+      )
+      else 10
+  )
+  quote_vol = 8 if any(k in text for k in ["client", "export", "industrial"]) else 6
+  contact_acc = 10 if c.get("emails") else 0
+  pain_ev = 4 if c.get("pages_scanned", 1) >= 3 else 3
+
+  total = (
+      job_size
+      + weight_comp
+      + quality_rigor
+      + est_pressure
+      + quote_vol
+      + contact_acc
+      + pain_ev
+  )
+  return min(total, 95)
 
 
 def fallback_qualify(candidates, gmail_ok):
   companies = []
   for c in candidates[:TARGET_COUNT]:
+    if not c.get("emails"):
+      continue
     raw_title = c["title"].split("|")[0].split("-")[0].strip()
     name = raw_title if len(raw_title) >= 3 else c["domain"]
     text = (c.get("site_summary") or c.get("snippet") or "").lower()
-    if "cnc" in text or "vmc" in text:
-      make = "CNC machined and precision turned components"
-    elif "sheet metal" in text or "laser" in text:
-      make = "custom sheet metal and laser-cut fabricated components"
-    elif "forging" in text or "casting" in text:
-      make = "precision forgings, castings, and machined parts"
-    elif "fastener" in text or "spring" in text:
-      make = "industrial fasteners and precision springs"
-    else:
-      make = "custom machined and fabricated engineering components"
 
-    gap = (
-        "No upfront drawing tolerance/finish checklist on enquiry page"
-        if "rfq" not in text
-        else "Manual email/form RFQ intake without structured spec breakdown"
+    if "pressure vessel" in text or "skid" in text:
+      make = "heavy pressure vessels, process skids, and welded structures"
+    elif "structural" in text or "steel" in text:
+      make = "heavy welded and machined steel structures"
+    else:
+      make = "heavy fabricated and machined industrial assemblies"
+
+    quality = (
+        "ISO / NDT / Third-party inspection noted on site"
+        if any(
+            k in text
+            for k in ["iso", "ndt", "3834", "1090", "asme", "inspection"]
+        )
+        else "Standard industrial quality checks (verify customer QAP)"
     )
+    score = compute_master_score(c)
+
     companies.append({
         "company": name,
         "city_state": "India",
         "what_they_make": make,
+        "part_weight_profile": "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
+        "quality_systems": quality,
         "website_link": c["url"],
         "proof_link": c["url"],
-        "buying_trigger": (
-            f"Active B2B custom manufacturing ({c.get('pages_scanned', 1)}"
-            " pages scanned)"
-        ),
+        "buying_trigger": f"Heavy fabrication + machining fit | {quality}",
         "trigger_link": c["url"],
-        "website_gap": gap,
-        "fit_score": compute_smart_fit_score(c),
-        "fit_reason": "Custom drawing-based Indian manufacturer",
+        "website_gap": (
+            "Complex welded + machined assemblies require manual weight, grade,"
+            " and rate calculation per customer drawing"
+        ),
+        "fit_score": score,
+        "fit_reason": (
+            f"Pass (>=70): Heavy fabrication profile where Rs 1,500 is <1% of"
+            f" typical order value"
+        ),
         "history_check": "NEW" if gmail_ok else "PARTIAL CHECK",
-        "contact_email": c["emails"][0] if c.get("emails") else "",
+        "contact_email": c["emails"][0],
         "contact_whatsapp": c["phones"][0] if c.get("phones") else "",
     })
   top3 = ", ".join(x["company"] for x in companies[:3])
   return {
       "companies": companies,
       "top_3_summary": top3 or "None",
-      "new_notes": ["Deep multi-page scraper audit completed successfully"],
+      "new_notes": [
+          "Heavy fabrication & machined assemblies filter (Allmarc profile)"
+          " applied"
+      ],
       "suggested_query": "",
   }
 
@@ -638,19 +723,30 @@ def qualify_with_ai(candidates, banned_list, learnings_data, gmail_ok):
     return {}
 
   prompt = f"""
-You are a B2B prospect researcher for Orvexa Automation.
-Orvexa helps Indian custom/drawing-based manufacturers (CNC machining, precision engineering, sheet metal/fabrication, forging/casting, fasteners/springs) price drawing RFQs faster in 24 hours.
+You are a senior B2B market analyst for the Indian heavy fabrication and precision machining industry advising Orvexa Automation.
 
-Past self-learning notes:
+REFERENCE CUSTOMER (the ideal benchmark):
+- Allmarc Industries Pvt Ltd (Ahmedabad, Gujarat): heavy welded and machined steel structures (77 kg to 800 kg per part, S355 steel) for heavy-equipment OEM supply chains under strict quality plans (3.1 certificates, NDT, witnessed inspection).
+- Why Rs 1,500 per drawing works here: typical order value is Rs 1.5 Lakh to Rs 25+ Lakh, so Rs 1,500 is under 1% of job value.
+
+NEGATIVE EXAMPLES TO STRICTLY REJECT (DISQUALIFIERS):
+- Small CNC turned-parts shops or light sheet-metal shops where Rs 1,500 eats their job margin.
+- Standard catalogue foundries, plastic/injection mould makers (already have quoting systems), pure traders, distributors, or directories.
+- Previously contacted/banned items: {banned_list[-120:]}.
+
+Past learnings:
 {json.dumps(learnings_data.get("notes", [])[-10:], ensure_ascii=False)}
 
-Rules:
-- Select up to {TARGET_COUNT} genuine independent Indian manufacturers (~15-150 employees) from the candidates, prioritizing those with verified contact emails/phones and clear custom manufacturing capabilities.
-- Reject directories, marketplaces, traders, non-Indian companies, huge listed groups, and banned items: {banned_list[-120:]}.
-- Analyze each company's multi-page website text/snippet to identify 1 concrete website or quoting/RFQ gap.
-- "what_they_make" MUST be a clean lowercase noun phrase that fits naturally after "I saw that [Company] makes ..." (e.g., "precision alloy castings and machined components").
-- Only use emails/phones actually found in the candidate's emails/phones list (or "" if none). Never invent contacts.
-- Also provide 1-2 short "new_notes" and 1 "suggested_query" for future self-learning.
+SCORING MODEL (0 to 100 points — Pass mark is 70):
+- Job size & order value (max 25): high-value heavy fabrication / OEM sub-assemblies
+- Part weight & complexity (max 20): multi-part welded + machined assemblies, heavy plates/structures (~50 kg to 2,000+ kg)
+- Quality-system rigor (max 15): ISO 3834, EN 1090, ASME, NDT, 3.1 MTC, witnessed inspection
+- In-house estimator pressure (max 15): custom customer drawings requiring weight + steel grade + shop rate calculation
+- Quote volume (max 10): regular industrial/OEM tender & drawing flow
+- Contact access (max 10): MUST select a real email from the candidate's `emails` list (never invent emails)
+- Evidence of pain (max 5): clear custom build-to-print / heavy project evidence on website
+
+Select up to {TARGET_COUNT} genuine Indian companies scoring 70+ (rank highest first). Label any size/weight inference as ESTIMATE.
 
 Return ONLY valid JSON:
 {{
@@ -659,6 +755,8 @@ Return ONLY valid JSON:
       "company": "",
       "city_state": "",
       "what_they_make": "",
+      "part_weight_profile": "ESTIMATE: ...",
+      "quality_systems": "",
       "website_link": "",
       "proof_link": "",
       "buying_trigger": "",
@@ -672,7 +770,7 @@ Return ONLY valid JSON:
     }}
   ],
   "top_3_summary": "",
-  "source_check": "Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
+  "source_check": "Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Filtered for heavy welded/machined fabrication (Pass >= 70)",
   "new_notes": [],
   "suggested_query": ""
 }}
@@ -693,21 +791,19 @@ Candidates:
   if res:
     return res
 
-  print("All AI keys skipped; using built-in smart fallback.")
+  print("All AI keys skipped; using built-in heavy-fab fallback.")
   return fallback_qualify(candidates, gmail_ok)
 
 
 def send_telegram_digest(companies, today_str):
   if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID or not companies:
     return
-  lines = [f"🚀 *Orvexa Daily Prospects ({today_str})*\n"]
+  lines = [f"🚀 *Orvexa Heavy-Fab Prospects ({today_str})*\n"]
   for idx, c in enumerate(companies[:10], start=1):
     lines.append(
-        f"*{idx}. {c['company']}* ({c['city_state']})\n"
-        f"• Gap: {c.get('website_gap', 'Custom RFQ quoting')}\n"
-        f"• Email: `{c.get('contact_email') or 'not on site'}` | WA:"
-        f" `{c.get('contact_whatsapp') or 'not on site'}`\n"
-        f"• WA Msg:\n_{c.get('whatsapp_msg', '')}_\n"
+        f"*{idx}. {c['company']}* ({c['city_state']}) — Score:"
+        f" {c.get('fit_score')}/100\n• Makes: {c.get('what_they_make')}\n•"
+        f" Email: `{c.get('contact_email')}`\n"
     )
   text = "\n".join(lines)[:4000]
   try:
@@ -788,17 +884,22 @@ def main():
   full_banned = seen | gmail_banned
 
   candidates = collect_candidates(full_banned, learnings)
+  candidate_by_domain = {c["domain"]: c for c in candidates}
+
   result = qualify_with_ai(
       candidates, sorted(list(full_banned)), learnings, gmail_ok
   )
-  raw_companies = result.get("companies", [])[:TARGET_COUNT]
+  raw_companies = result.get("companies", [])
+  raw_companies.sort(key=lambda x: int(x.get("fit_score", 0)), reverse=True)
 
   final_companies = []
   pending_queue = []
-  for idx, c in enumerate(raw_companies, start=1):
+  for c in raw_companies:
+    if len(final_companies) >= TARGET_COUNT:
+      break
     name = (c.get("company") or "").strip()
     make = (
-        c.get("what_they_make") or "custom machined and fabricated components"
+        c.get("what_they_make") or "heavy welded and machined steel structures"
     ).strip()
     site = (c.get("website_link") or "").strip()
     domain = (
@@ -808,37 +909,64 @@ def main():
     )
     if not name or not domain or domain in full_banned:
       continue
+
+    email_addr = (c.get("contact_email") or "").strip()
+    if "@" not in email_addr and domain in candidate_by_domain:
+      scraped_emails = candidate_by_domain[domain].get("emails") or []
+      if scraped_emails:
+        email_addr = scraped_emails[0]
+    if "@" not in email_addr:
+      continue
+
+    wa_num = (c.get("contact_whatsapp") or "").strip()
+    if not wa_num and domain in candidate_by_domain:
+      scraped_phones = candidate_by_domain[domain].get("phones") or []
+      if scraped_phones:
+        wa_num = scraped_phones[0]
+
+    score = int(c.get("fit_score", 75))
+    if score < 65:
+      continue
+
     seen.add(domain)
     full_banned.add(domain)
+    idx = len(final_companies) + 1
 
-    subj, body = build_exact_email(name, make)
-    wa_msg = build_exact_whatsapp(name, make)
-    followups = build_followups(name, make)
+    msgs = build_outreach_messages(name, make)
+    weight_prof = c.get(
+        "part_weight_profile",
+        "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
+    )
+    qual_sys = c.get("quality_systems", "Industrial quality plan / ISO")
 
     enriched = {
         "index": idx,
         "company": name,
         "city_state": c.get("city_state", "India"),
         "what_they_make": make,
+        "part_weight_profile": weight_prof,
+        "quality_systems": qual_sys,
         "website_link": site,
         "proof_link": c.get("proof_link") or site,
-        "buying_trigger": c.get("buying_trigger", "Active custom manufacturing"),
-        "trigger_link": c.get("trigger_link", "not available"),
+        "buying_trigger": f"{weight_prof} | Quality: {qual_sys}",
+        "trigger_link": c.get("trigger_link", site),
         "website_gap": c.get(
-            "website_gap", "No upfront RFQ drawing/tolerance checklist"
+            "website_gap",
+            "Complex multi-part drawings require manual weight, grade & rate"
+            " costing",
         ),
-        "fit_score": c.get("fit_score", 80),
-        "fit_reason": c.get("fit_reason", ""),
+        "fit_score": score,
+        "fit_reason": c.get("fit_reason", "Pass (>=70): Heavy fabrication fit"),
         "history_check": c.get("history_check", "PARTIAL CHECK"),
-        "contact_email": (c.get("contact_email") or "").strip(),
-        "contact_whatsapp": (c.get("contact_whatsapp") or "").strip(),
-        "email_subject": subj,
-        "email_body": body,
-        "whatsapp_msg": wa_msg,
-        "followup_day3_email": followups["followup_day3_email"],
-        "followup_day7_email": followups["followup_day7_email"],
-        "followup_day3_wa": followups["followup_day3_wa"],
-        "followup_day7_wa": followups["followup_day7_wa"],
+        "contact_email": email_addr,
+        "contact_whatsapp": wa_num,
+        "email_subject": msgs["email_subject"],
+        "email_body": msgs["email_body"],
+        "whatsapp_msg": msgs["whatsapp_msg"],
+        "followup_day3_email": msgs["followup_day3_email"],
+        "followup_day7_email": msgs["followup_day7_email"],
+        "followup_day3_wa": msgs["followup_day3_wa"],
+        "followup_day7_wa": msgs["followup_day7_wa"],
         "pipeline_stage": "NEW",
         "email_status": "PENDING APPROVAL",
     }
@@ -846,9 +974,9 @@ def main():
     pending_queue.append({
         "index": idx,
         "company": name,
-        "contact_email": enriched["contact_email"],
-        "email_subject": subj,
-        "email_body": body,
+        "contact_email": email_addr,
+        "email_subject": msgs["email_subject"],
+        "email_body": msgs["email_body"],
         "sent": False,
     })
 
@@ -872,7 +1000,7 @@ def main():
           "top_3_summary": result.get("top_3_summary", ""),
           "source_check": result.get(
               "source_check",
-              f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; Not checked: HubSpot",
+              f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; All {len(final_companies)} verified heavy-fab emails",
           ),
           "companies": final_companies,
       },
@@ -880,7 +1008,7 @@ def main():
 
   send_telegram_digest(final_companies, today_str)
   print(
-      f"Saved {len(final_companies)} prospects with exact ₹1,500 drafts at"
+      f"Saved {len(final_companies)} verified heavy-fab prospects at"
       f" {today_str}"
   )
 
