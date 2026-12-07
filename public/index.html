@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orvexa Automation — Daily Prospects & Pipeline</title>
+  <title>Orvexa Automation — Heavy Fabrication & Machining Prospects</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
     .container { max-width: 1100px; margin: auto; }
@@ -41,21 +41,20 @@
 </head>
 <body>
   <div class="container">
-    <h1>Orvexa Automation — Daily Prospects & Pipeline</h1>
+    <h1>Orvexa Automation — Heavy Fabrication & Machining Prospects</h1>
     <div class="meta" id="meta">Loading...</div>
-    <div class="summary-box" id="summary">Loading top priority prospects...</div>
+    <div class="summary-box" id="summary">Loading top heavy-fabrication prospects...</div>
     <div class="stats-row" id="statsRow"></div>
 
     <div class="top-bar">
-      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, product, or gap..." oninput="applyFilters()" />
+      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, quality system, or part..." oninput="applyFilters()" />
       <button class="approve" onclick="approveAndSendAll()">Approve & Send All Available Emails</button>
     </div>
 
     <div class="filter-bar">
       <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All</button>
-      <button class="chip" data-filter="HAS_EMAIL" onclick="setFilter('HAS_EMAIL', this)">Has Email</button>
       <button class="chip" data-filter="PENDING" onclick="setFilter('PENDING', this)">Pending Email</button>
-      <button class="chip" data-filter="HIGH_FIT" onclick="setFilter('HIGH_FIT', this)">Fit 80+</button>
+      <button class="chip" data-filter="PASS_70" onclick="setFilter('PASS_70', this)">Pass (70+)</button>
       <button class="chip" data-filter="ACTIVE_PIPELINE" onclick="setFilter('ACTIVE_PIPELINE', this)">Replied / Paid / Won</button>
     </div>
 
@@ -66,7 +65,7 @@
     let allCompanies = [];
     let currentFilter = 'ALL';
     let savedPin = sessionStorage.getItem('orvexa_pin') || '';
-    const STAGES = ['NEW', 'WA SENT', 'EMAIL SENT', 'REPLIED', '₹1,500 RFQ PAID', 'PILOT WON'];
+    const STAGES = ['NEW', 'WA SENT', 'EMAIL SENT', 'REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'];
 
     function getPin() {
       if (!savedPin) {
@@ -95,12 +94,14 @@
       const total = allCompanies.length;
       const withEmail = allCompanies.filter(c => c.contact_email && c.contact_email.includes('@')).length;
       const sent = allCompanies.filter(c => c.email_status === 'SENT').length;
-      const replied = allCompanies.filter(c => ['REPLIED', '₹1,500 RFQ PAID', 'PILOT WON'].includes(c.pipeline_stage)).length;
+      const replied = allCompanies.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
+      const paid = allCompanies.filter(c => ['₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
       document.getElementById('statsRow').innerHTML = `
-        <div class="stat-pill">Total Leads: <strong>${total}</strong></div>
-        <div class="stat-pill">With Email: <strong>${withEmail}</strong></div>
-        <div class="stat-pill">Emails Sent: <strong>${sent}</strong></div>
-        <div class="stat-pill">Replied / Active: <strong>${replied}</strong></div>
+        <div class="stat-pill">Prospects: <strong>${total}</strong></div>
+        <div class="stat-pill">Verified Email: <strong>${withEmail}</strong></div>
+        <div class="stat-pill">Sent: <strong>${sent}</strong></div>
+        <div class="stat-pill">Replied: <strong>${replied}</strong></div>
+        <div class="stat-pill">Paid Drawings: <strong>${paid}</strong></div>
       `;
     }
 
@@ -237,14 +238,12 @@
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       let list = [...allCompanies];
 
-      if (currentFilter === 'HAS_EMAIL') {
-        list = list.filter(c => c.contact_email && c.contact_email.includes('@'));
-      } else if (currentFilter === 'PENDING') {
+      if (currentFilter === 'PENDING') {
         list = list.filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT');
-      } else if (currentFilter === 'HIGH_FIT') {
-        list = list.filter(c => Number(c.fit_score || 0) >= 80);
+      } else if (currentFilter === 'PASS_70') {
+        list = list.filter(c => Number(c.fit_score || 0) >= 70);
       } else if (currentFilter === 'ACTIVE_PIPELINE') {
-        list = list.filter(c => ['REPLIED', '₹1,500 RFQ PAID', 'PILOT WON'].includes(c.pipeline_stage));
+        list = list.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage));
       }
 
       if (q) {
@@ -268,7 +267,7 @@
         const isSent = c.email_status === 'SENT';
         const hasEmail = c.contact_email && c.contact_email.includes('@');
         const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
-        const waUrl = rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
+        const waUrl = rawPhone ? `[https://wa.me/$](https://wa.me/$){rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
         const currentStage = c.pipeline_stage || (isSent ? 'EMAIL SENT' : 'NEW');
         const fuId = `fu-box-${idx}`;
 
@@ -276,24 +275,25 @@
           `<option value="${st}" ${st === currentStage ? 'selected' : ''}>${st}</option>`
         ).join('');
 
-        const d3Email = c.followup_day3_email || `Subject: Re: 1 drawing RFQ for ${c.company}\n\nHi ${c.company} team, following up briefly on my note regarding 1 trial drawing RFQ costing in 24 hrs (₹1,500, full refund if not useful). Worth trying on 1 drawing? – Lalit (8929941676)`;
-        const d7Email = c.followup_day7_email || `Subject: Closing the loop — RFQ support for ${c.company}\n\nHi ${c.company} team, last quick check-in—whenever your team has pending drawing RFQs, feel free to reply or WhatsApp me on 8929941676. – Lalit, Orvexa Automation`;
-        const d3Wa = c.followup_day3_wa || `Hi ${c.company} team, quick follow-up—if you have 1 pending drawing RFQ this week, send it with your rates for a 24-hr spec + costing sheet (₹1,500, full refund if not useful). – Lalit (8929941676)`;
-        const d7Wa = c.followup_day7_wa || `Hi ${c.company} team, final check-in—whenever you have heavy drawing RFQ load, happy to do 1 trial RFQ in 24 hrs (₹1,500, full refund guarantee). – Lalit, Orvexa Automation`;
+        const d3Email = c.followup_day3_email || '';
+        const d7Email = c.followup_day7_email || '';
+        const d3Wa = c.followup_day3_wa || '';
+        const d7Wa = c.followup_day7_wa || '';
 
         card.innerHTML = `
           <div class="card-head">
             <div class="title">#${c.index || (idx + 1)} ${c.company} — <span style="color:#94a3b8;font-weight:400;">${c.city_state}</span></div>
             <div class="badges">
-              <span class="badge">Fit: ${c.fit_score}/100</span>
+              <span class="badge">Score: ${c.fit_score}/100</span>
               <span class="badge ${isSent ? 'sent' : ''}">${c.email_status || 'PENDING APPROVAL'}</span>
               <select class="stage-select" onchange='changeStage(${JSON.stringify(c.company)}, this)'>${stageOptions}</select>
             </div>
           </div>
           <div class="row"><strong>Makes:</strong> ${c.what_they_make}</div>
-          <div class="row"><strong>Trigger:</strong> ${c.buying_trigger}</div>
-          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found on site'} | <strong>WhatsApp/Phone:</strong> ${c.contact_whatsapp || 'Not found on site'}</div>
-          <div class="gap"><strong>Website / RFQ Gap:</strong> ${c.website_gap}</div>
+          <div class="row"><strong>Weight / Scope:</strong> ${c.part_weight_profile || 'ESTIMATE: Medium-to-heavy welded/machined parts'}</div>
+          <div class="row"><strong>Quality Rigor:</strong> ${c.quality_systems || 'Industrial quality plan'}</div>
+          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found'} | <strong>WhatsApp/Phone:</strong> ${c.contact_whatsapp || 'Not found'}</div>
+          <div class="gap"><strong>Costing Pain:</strong> ${c.website_gap}</div>
           <div class="draft-box"><strong>Subject:</strong> ${c.email_subject}\n\n${c.email_body}</div>
           <div class="followup-box" id="${fuId}"><strong>Day 3 Email:</strong>\n${d3Email}\n\n<strong>Day 7 Email:</strong>\n${d7Email}\n\n<strong>Day 3 WhatsApp:</strong> ${d3Wa}\n\n<strong>Day 7 WhatsApp:</strong> ${d7Wa}</div>
           <div class="actions">
@@ -301,9 +301,9 @@
             <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy WA Msg</button>
             ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
             <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email</button>
-            <button class="fu" onclick='copyText(${JSON.stringify(d3Wa)}, this)'>Copy Day 3 WA</button>
-            <button class="fu" onclick='copyText(${JSON.stringify(d3Email)}, this)'>Copy Day 3 Email</button>
-            <button class="fu" onclick="toggleFollowups('${fuId}', this)">View Day 3 & 7 Follow-ups</button>
+            ${d3Wa ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Wa)}, this)'>Copy Day 3 WA</button>` : ''}
+            ${d3Email ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Email)}, this)'>Copy Day 3 Email</button>` : ''}
+            ${(d3Email || d7Email) ? `<button class="fu" onclick="toggleFollowups('${fuId}', this)">View Day 3 & 7 Follow-ups</button>` : ''}
             ${hasEmail ? `<button class="approve" ${isSent ? 'disabled' : ''} onclick='approveSingle(${JSON.stringify(c.company)}, this)'>${isSent ? 'Email Sent ✓' : 'Approve & Send Email'}</button>` : ''}
           </div>
         `;
@@ -315,7 +315,7 @@
       const res = await fetch('./companies.json?t=' + Date.now());
       const data = await res.json();
       document.getElementById('meta').innerText = `Last Updated: ${data.updated_at || '-'} | ${data.source_check || ''}`;
-      document.getElementById('summary').innerHTML = `<strong>Top 3 Priority:</strong> ${data.top_3_summary || 'None'}`;
+      document.getElementById('summary').innerHTML = `<strong>Top 3 Heavy-Fab Prospects:</strong> ${data.top_3_summary || 'None'}`;
       allCompanies = data.companies || [];
       updateStats();
       applyFilters();
