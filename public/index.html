@@ -1,326 +1,751 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orvexa Automation — Heavy Fabrication & Machining Prospects</title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>Orvexa Automation — Prospect Research Dashboard</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
-    .container { max-width: 1100px; margin: auto; }
-    h1 { font-size: 1.25rem; margin-bottom: 4px; color: #38bdf8; }
-    .meta { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
-    .summary-box { background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; line-height: 1.45; }
-    .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .stat-pill { background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; color: #cbd5e1; }
-    .stat-pill strong { color: #38bdf8; }
-    .top-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .search-bar { flex: 1; min-width: 200px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
-    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
-    .chip { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; cursor: pointer; }
-    .chip.active { background: #0284c7; color: #fff; border-color: #0284c7; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-    .title { font-size: 1.02rem; font-weight: 700; color: #f1f5f9; }
-    .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .badge { background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
-    .badge.sent { background: #16a34a; }
-    .stage-select { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 999px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
-    .row { font-size: 0.86rem; color: #cbd5e1; margin-top: 6px; line-height: 1.4; }
-    .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.84rem; color: #fde68a; border-radius: 4px; }
-    .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
-    .followup-box { background: #0b1120; border: 1px dashed #475569; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; white-space: pre-wrap; color: #cbd5e1; line-height: 1.45; display: none; }
-    .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
-    button, a.btn { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
-    button.wa { background: #16a34a; }
-    button.fu { background: #0d9488; }
-    button.approve { background: #ea580c; }
-    button.approve:disabled { background: #475569; cursor: not-allowed; }
-    a.wa-direct { background: #15803d; }
-    a.sec { background: #475569; }
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:16px; }
+    .container { max-width:1180px; margin:auto; }
+    h1 { font-size:1.3rem; margin:0 0 5px; color:#38bdf8; }
+    h2 { font-size:1rem; margin:0 0 9px; }
+    h3 { font-size:.9rem; margin:12px 0 5px; color:#bae6fd; }
+    .meta,.muted { color:#94a3b8; font-size:.8rem; line-height:1.5; }
+    .summary-box { background:#1e293b; border-left:4px solid #38bdf8; padding:11px 13px; border-radius:7px; margin:13px 0; font-size:.87rem; line-height:1.5; }
+    .warning { border-left-color:#f59e0b; color:#fde68a; }
+    .stats-row,.top-bar,.filter-bar,.actions,.badges { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .stats-row { margin:12px 0; }
+    .stat-pill { background:#1e293b; border:1px solid #334155; padding:7px 10px; border-radius:8px; font-size:.8rem; color:#cbd5e1; }
+    .stat-pill strong { color:#38bdf8; }
+    .top-bar { margin:12px 0 10px; }
+    .search-bar { flex:1; min-width:210px; padding:10px 12px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:.9rem; }
+    .filter-bar { margin:12px 0 16px; }
+    button,a.btn,select { font:inherit; }
+    button,a.btn { background:#2563eb; color:#fff; border:0; padding:8px 11px; border-radius:7px; font-size:.79rem; font-weight:650; cursor:pointer; text-decoration:none; display:inline-block; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    button.secondary,a.secondary { background:#475569; }
+    button.wa,a.wa { background:#15803d; }
+    button.follow { background:#0f766e; }
+    button.approve { background:#c2410c; }
+    .chip { background:#1e293b; color:#cbd5e1; border:1px solid #334155; padding:7px 11px; border-radius:999px; font-size:.78rem; cursor:pointer; }
+    .chip.active { background:#0284c7; color:white; border-color:#0284c7; }
+    .card { background:#1e293b; border:1px solid #334155; border-radius:11px; padding:14px; margin-bottom:14px; }
+    .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:9px; flex-wrap:wrap; }
+    .title { font-size:1rem; font-weight:750; }
+    .badge { background:#075985; color:#e0f2fe; padding:4px 8px; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .badge.sent { background:#166534; color:#dcfce7; }
+    .badge.warn { background:#854d0e; color:#fef3c7; }
+    .stage-select { background:#0f172a; color:#f8fafc; border:1px solid #475569; border-radius:999px; padding:5px 8px; font-size:.75rem; }
+    .row { font-size:.84rem; color:#cbd5e1; margin-top:7px; line-height:1.5; overflow-wrap:anywhere; }
+    .panel { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px; margin-top:9px; }
+    .panel summary { color:#7dd3fc; cursor:pointer; font-size:.83rem; font-weight:650; }
+    .draft-box { white-space:pre-wrap; color:#e2e8f0; font-size:.82rem; line-height:1.5; overflow-wrap:anywhere; }
+    .evidence-list { margin:6px 0 0; padding-left:18px; font-size:.8rem; color:#cbd5e1; }
+    .evidence-list li { margin:4px 0; }
+    a.source { color:#7dd3fc; overflow-wrap:anywhere; }
+    .empty { padding:22px; text-align:center; color:#94a3b8; background:#1e293b; border-radius:9px; }
+    .small { font-size:.75rem; }
+    @media(max-width:600px) {
+      body { padding:10px; }
+      .card { padding:11px; }
+      .title { font-size:.94rem; }
+      .top-bar button { width:100%; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Orvexa Automation — Heavy Fabrication & Machining Prospects</h1>
-    <div class="meta" id="meta">Loading...</div>
-    <div class="summary-box" id="summary">Loading top heavy-fabrication prospects...</div>
-    <div class="stats-row" id="statsRow"></div>
+<div class="container">
+  <h1>Orvexa Automation — Prospect Research</h1>
+  <div class="meta" id="meta">Loading prospect data…</div>
+  <div class="summary-box" id="summary">Loading evidence-qualified prospects…</div>
 
-    <div class="top-bar">
-      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, quality system, or part..." oninput="applyFilters()" />
-      <button class="approve" onclick="approveAndSendAll()">Approve & Send All Available Emails</button>
-    </div>
-
-    <div class="filter-bar">
-      <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All</button>
-      <button class="chip" data-filter="PENDING" onclick="setFilter('PENDING', this)">Pending Email</button>
-      <button class="chip" data-filter="PASS_70" onclick="setFilter('PASS_70', this)">Pass (70+)</button>
-      <button class="chip" data-filter="ACTIVE_PIPELINE" onclick="setFilter('ACTIVE_PIPELINE', this)">Replied / Paid / Won</button>
-    </div>
-
-    <div id="cards"></div>
+  <div class="summary-box warning">
+    <strong>Approval safety:</strong>
+    Drafts are never sent automatically. Approve emails one company at a time.
+    Website-found email addresses are not mailbox-verified. Check the contact source before approving.
   </div>
 
-  <script>
-    let allCompanies = [];
-    let currentFilter = 'ALL';
-    let savedPin = sessionStorage.getItem('orvexa_pin') || '';
-    const STAGES = ['NEW', 'WA SENT', 'EMAIL SENT', 'REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'];
+  <div class="stats-row" id="statsRow"></div>
 
-    function getPin() {
-      if (!savedPin) {
-        savedPin = prompt('Apna Approval PIN enter karein:') || '';
-        if (savedPin) sessionStorage.setItem('orvexa_pin', savedPin);
+  <div class="top-bar">
+    <input
+      class="search-bar"
+      id="searchInput"
+      type="search"
+      placeholder="Search company, location, turnover, capability, industry…"
+    />
+    <button class="secondary" id="refreshBtn" type="button">Refresh data</button>
+  </div>
+
+  <div class="filter-bar" id="filters">
+    <button class="chip active" data-filter="ALL">All prospects</button>
+    <button class="chip" data-filter="PENDING">Pending approval</button>
+    <button class="chip" data-filter="PASS_70">Fit 70+</button>
+    <button class="chip" data-filter="HIGH_RFQ">RFQ 70+</button>
+    <button class="chip" data-filter="ACTIVE_PIPELINE">Active pipeline</button>
+    <button class="chip" data-filter="SENT">Email sent</button>
+  </div>
+
+  <div id="cards"></div>
+</div>
+
+<script>
+'use strict';
+
+let allCompanies = [];
+let currentFilter = 'ALL';
+let savedPin = sessionStorage.getItem('orvexa_pin') || '';
+
+const STAGES = [
+  'NEW',
+  'EMAIL SENT',
+  'REPLIED',
+  'INTERESTED',
+  'DRAWING RECEIVED',
+  'PAID',
+  'WON',
+  'LOST',
+  'DO NOT CONTACT',
+  'BOUNCED'
+];
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[ch]));
+}
+
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    return ['http:','https:'].includes(url.protocol) ? url.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function getPin() {
+  if (!savedPin) {
+    savedPin = window.prompt('Dashboard approval PIN enter karein:') || '';
+    if (savedPin) {
+      sessionStorage.setItem('orvexa_pin', savedPin);
+    }
+  }
+  return savedPin;
+}
+
+async function copyText(value, button) {
+  try {
+    await navigator.clipboard.writeText(String(value || ''));
+
+    const old = button.textContent;
+    button.textContent = 'Copied';
+
+    setTimeout(() => {
+      button.textContent = old;
+    }, 1300);
+
+  } catch (_) {
+    alert('Copy nahi hua. Text select karke manually copy karein.');
+  }
+}
+
+function listHtml(items) {
+  if (!Array.isArray(items) || !items.length) {
+    return '<span class="muted">Not found in available sources</span>';
+  }
+
+  return '<ul class="evidence-list">' +
+    items.map(x =>
+      `<li>${esc(typeof x === 'string' ? x : JSON.stringify(x))}</li>`
+    ).join('') +
+    '</ul>';
+}
+
+function linksHtml(items) {
+  if (!Array.isArray(items) || !items.length) {
+    return '<span class="muted">No source URL recorded</span>';
+  }
+
+  return '<ul class="evidence-list">' +
+    items.map(u => {
+      const safe = safeUrl(u);
+
+      return safe
+        ? `<li><a class="source" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(safe)}</a></li>`
+        : '';
+    }).join('') +
+    '</ul>';
+}
+
+function updateStats() {
+  const total = allCompanies.length;
+
+  const pending = allCompanies.filter(c =>
+    c.email_status !== 'SENT' &&
+    c.contact_email &&
+    !c.do_not_contact &&
+    !c.bounced
+  ).length;
+
+  const sent = allCompanies.filter(c =>
+    c.email_status === 'SENT'
+  ).length;
+
+  const replied = allCompanies.filter(c =>
+    ['REPLIED','INTERESTED','DRAWING RECEIVED','PAID','WON']
+      .includes(c.pipeline_stage)
+  ).length;
+
+  const paid = allCompanies.filter(c =>
+    ['PAID','WON'].includes(c.pipeline_stage)
+  ).length;
+
+  const highRfq = allCompanies.filter(c =>
+    Number(c.rfq_score || 0) >= 70
+  ).length;
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-pill">Prospects: <strong>${total}</strong></div>
+    <div class="stat-pill">Pending: <strong>${pending}</strong></div>
+    <div class="stat-pill">Sent: <strong>${sent}</strong></div>
+    <div class="stat-pill">Replies / interest: <strong>${replied}</strong></div>
+    <div class="stat-pill">Paid / won: <strong>${paid}</strong></div>
+    <div class="stat-pill">RFQ 70+: <strong>${highRfq}</strong></div>
+  `;
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+  let rows = [...allCompanies];
+
+  if (currentFilter === 'PENDING') {
+    rows = rows.filter(c =>
+      c.email_status !== 'SENT' &&
+      c.contact_email &&
+      !c.do_not_contact &&
+      !c.bounced
+    );
+  }
+
+  if (currentFilter === 'PASS_70') {
+    rows = rows.filter(c => Number(c.fit_score || 0) >= 70);
+  }
+
+  if (currentFilter === 'HIGH_RFQ') {
+    rows = rows.filter(c => Number(c.rfq_score || 0) >= 70);
+  }
+
+  if (currentFilter === 'ACTIVE_PIPELINE') {
+    rows = rows.filter(c =>
+      ['REPLIED','INTERESTED','DRAWING RECEIVED','PAID','WON']
+        .includes(c.pipeline_stage)
+    );
+  }
+
+  if (currentFilter === 'SENT') {
+    rows = rows.filter(c => c.email_status === 'SENT');
+  }
+
+  if (q) {
+    rows = rows.filter(c =>
+      JSON.stringify(c).toLowerCase().includes(q)
+    );
+  }
+
+  renderCards(rows);
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+
+  document.querySelectorAll('.chip').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === filter);
+  });
+
+  applyFilters();
+}
+
+async function changeStage(companyName, select) {
+  const pin = getPin();
+
+  if (!pin) {
+    applyFilters();
+    return;
+  }
+
+  const previous =
+    allCompanies.find(c => c.company === companyName)?.pipeline_stage || 'NEW';
+
+  select.disabled = true;
+
+  try {
+    const response = await fetch('/api/update-status', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        pin,
+        company:companyName,
+        stage:select.value
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        sessionStorage.removeItem('orvexa_pin');
+        savedPin = '';
       }
-      return savedPin;
+
+      throw new Error(data.error || 'Stage update failed');
     }
 
-    function copyText(text, btn) {
-      navigator.clipboard.writeText(text);
-      const old = btn.innerText;
-      btn.innerText = "Copied!";
-      setTimeout(() => btn.innerText = old, 1400);
-    }
+    const company = allCompanies.find(c => c.company === companyName);
 
-    function toggleFollowups(id, btn) {
-      const box = document.getElementById(id);
-      if (!box) return;
-      const isHidden = box.style.display === 'none' || !box.style.display;
-      box.style.display = isHidden ? 'block' : 'none';
-      btn.innerText = isHidden ? 'Hide Follow-ups' : 'View Day 3 & 7 Follow-ups';
-    }
+    if (company) {
+      company.pipeline_stage = select.value;
 
-    function updateStats() {
-      const total = allCompanies.length;
-      const withEmail = allCompanies.filter(c => c.contact_email && c.contact_email.includes('@')).length;
-      const sent = allCompanies.filter(c => c.email_status === 'SENT').length;
-      const replied = allCompanies.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
-      const paid = allCompanies.filter(c => ['₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
-      document.getElementById('statsRow').innerHTML = `
-        <div class="stat-pill">Prospects: <strong>${total}</strong></div>
-        <div class="stat-pill">Verified Email: <strong>${withEmail}</strong></div>
-        <div class="stat-pill">Sent: <strong>${sent}</strong></div>
-        <div class="stat-pill">Replied: <strong>${replied}</strong></div>
-        <div class="stat-pill">Paid Drawings: <strong>${paid}</strong></div>
-      `;
-    }
-
-    async function changeStage(companyName, selectEl) {
-      const newStage = selectEl.value;
-      const pin = getPin();
-      if (!pin) {
-        applyFilters();
-        return;
+      if (select.value === 'DO NOT CONTACT') {
+        company.do_not_contact = true;
       }
-      selectEl.disabled = true;
-      try {
-        const res = await fetch('/api/update-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin, company: companyName, stage: newStage })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          if (res.status === 401) {
-            sessionStorage.removeItem('orvexa_pin');
-            savedPin = '';
-          }
-          alert(data.error || 'Stage update fail hua');
-          applyFilters();
-          return;
-        }
-        const target = allCompanies.find(c => c.company === companyName);
-        if (target) target.pipeline_stage = newStage;
-        updateStats();
-      } catch (e) {
-        alert('Network error: ' + e.message);
-      } finally {
-        selectEl.disabled = false;
+
+      if (select.value === 'BOUNCED') {
+        company.bounced = true;
       }
     }
 
-    async function sendBatch(items, btn) {
-      const pin = getPin();
-      if (!pin) return;
-      const oldText = btn ? btn.innerText : '';
-      if (btn) { btn.disabled = true; btn.innerText = 'Sending...'; }
+    updateStats();
+    applyFilters();
 
-      try {
-        const res = await fetch('/api/send-email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin, emails: items })
-        });
-        const data = await res.json();
+  } catch (error) {
+    alert(error.message);
+    select.value = previous;
 
-        if (!res.ok || !data.sentCount || data.sentCount === 0) {
-          if (res.status === 401) {
-            sessionStorage.removeItem('orvexa_pin');
-            savedPin = '';
-          }
-          const failDetails = Array.isArray(data.failed) && data.failed.length > 0
-            ? '\nDetails: ' + data.failed.join(' | ')
-            : '';
-          alert((data.error || 'Email send nahi hui.') + failDetails);
-          if (btn) { btn.disabled = false; btn.innerText = oldText; }
-          return;
-        }
+  } finally {
+    select.disabled = false;
+  }
+}
 
-        let msg = `Sent ${data.sentCount} email(s) successfully!`;
-        if (Array.isArray(data.failed) && data.failed.length > 0) {
-          msg += `\nFailed: ${data.failed.join(' | ')}`;
-        }
-        alert(msg);
+async function approveSingle(companyName, button) {
+  const company = allCompanies.find(c => c.company === companyName);
 
-        const failedCompanies = new Set(
-          (data.failed || []).map(f => String(f).split(':')[0].trim())
-        );
+  if (!company || !company.contact_email) {
+    return alert('Official website par email nahi mili.');
+  }
 
-        items.forEach(it => {
-          if (!failedCompanies.has(it.company)) {
-            const found = allCompanies.find(c => c.company === it.company);
-            if (found) {
-              found.email_status = 'SENT';
-              if (!found.pipeline_stage || found.pipeline_stage === 'NEW') {
-                found.pipeline_stage = 'EMAIL SENT';
-              }
-            }
-          }
-        });
+  if (
+    company.do_not_contact ||
+    company.bounced ||
+    ['DO NOT CONTACT','BOUNCED'].includes(company.pipeline_stage)
+  ) {
+    return alert('This contact is suppressed. Email send nahi hogi.');
+  }
 
-        updateStats();
-        applyFilters();
-      } catch (e) {
-        alert('Network error: ' + e.message);
-        if (btn) { btn.disabled = false; btn.innerText = oldText; }
+  if (company.email_status === 'SENT') {
+    return alert('Email already marked as sent.');
+  }
+
+  const source = company.contact_email_source || 'Source URL unavailable';
+
+  const confirmText =
+    `Only this one email will be sent.\n\n` +
+    `Company: ${company.company}\n` +
+    `To: ${company.contact_email}\n` +
+    `Email source: ${source}\n\n` +
+    `Website-found email mailbox-verified nahi hai. ` +
+    `Kya aap is exact email ko approve karte hain?`;
+
+  if (!window.confirm(confirmText)) {
+    return;
+  }
+
+  const pin = getPin();
+
+  if (!pin) {
+    return;
+  }
+
+  button.disabled = true;
+
+  const oldText = button.textContent;
+  button.textContent = 'Sending…';
+
+  try {
+    const response = await fetch('/api/send-email', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        pin,
+        emails:[{
+          company:company.company,
+          to:company.contact_email,
+          subject:company.email_subject,
+          body:company.email_body
+        }]
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || Number(data.sentCount || 0) !== 1) {
+      if (response.status === 401) {
+        sessionStorage.removeItem('orvexa_pin');
+        savedPin = '';
       }
+
+      throw new Error(
+        data.error ||
+        (Array.isArray(data.failed)
+          ? data.failed.join(' | ')
+          : 'Email was not confirmed as sent.')
+      );
     }
 
-    function approveSingle(companyName, btn) {
-      const c = allCompanies.find(x => x.company === companyName);
-      if (!c || !c.contact_email || !c.contact_email.includes('@')) {
-        alert('Is company ki email website par nahi mili hai.');
-        return;
-      }
-      sendBatch([{
-        company: c.company,
-        to: c.contact_email,
-        subject: c.email_subject,
-        body: c.email_body
-      }], btn);
+    company.email_status = 'SENT';
+
+    if (!company.pipeline_stage || company.pipeline_stage === 'NEW') {
+      company.pipeline_stage = 'EMAIL SENT';
     }
 
-    function approveAndSendAll() {
-      const ready = allCompanies
-        .filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT')
-        .map(c => ({
-          company: c.company,
-          to: c.contact_email,
-          subject: c.email_subject,
-          body: c.email_body
-        }));
-      if (ready.length === 0) {
-        alert('Bhejne ke liye koi pending valid email nahi bacha hai.');
-        return;
-      }
-      if (!confirm(`Kya aap ${ready.length} companies ko email approve karke send karna chahte hain?`)) return;
-      sendBatch(ready, null);
-    }
+    updateStats();
+    applyFilters();
 
-    function setFilter(filterKey, chipBtn) {
-      currentFilter = filterKey;
-      document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
-      if (chipBtn) chipBtn.classList.add('active');
-      applyFilters();
-    }
+    alert('One approved email sent successfully.');
 
-    function applyFilters() {
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      let list = [...allCompanies];
+  } catch (error) {
+    alert(error.message);
+    button.disabled = false;
+    button.textContent = oldText;
+  }
+}
 
-      if (currentFilter === 'PENDING') {
-        list = list.filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT');
-      } else if (currentFilter === 'PASS_70') {
-        list = list.filter(c => Number(c.fit_score || 0) >= 70);
-      } else if (currentFilter === 'ACTIVE_PIPELINE') {
-        list = list.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage));
-      }
+function renderCards(rows) {
+  const root = document.getElementById('cards');
+  root.innerHTML = '';
 
-      if (q) {
-        list = list.filter(c => JSON.stringify(c).toLowerCase().includes(q));
-      }
+  if (!rows.length) {
+    root.innerHTML =
+      '<div class="empty">Is filter mein koi prospect nahi mila.</div>';
+    return;
+  }
 
-      renderCards(list);
-    }
+  rows.forEach((c) => {
+    const card = document.createElement('article');
+    card.className = 'card';
 
-    function renderCards(list) {
-      const container = document.getElementById('cards');
-      container.innerHTML = '';
-      if (list.length === 0) {
-        container.innerHTML = '<div class="summary-box">Is filter mein koi company nahi mili.</div>';
-        return;
-      }
+    const financials = c.financials || {};
+    const caps = c.manufacturing_capabilities || {};
+    const rfq = c.rfq_opportunity || {};
 
-      list.forEach((c, idx) => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        const isSent = c.email_status === 'SENT';
-        const hasEmail = c.contact_email && c.contact_email.includes('@');
-        const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
-        const waUrl = rawPhone ? `[https://wa.me/$](https://wa.me/$){rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
-        const currentStage = c.pipeline_stage || (isSent ? 'EMAIL SENT' : 'NEW');
-        const fuId = `fu-box-${idx}`;
+    const stage = c.pipeline_stage || 'NEW';
+    const sent = c.email_status === 'SENT';
 
-        const stageOptions = STAGES.map(st =>
-          `<option value="${st}" ${st === currentStage ? 'selected' : ''}>${st}</option>`
-        ).join('');
+    const blocked =
+      c.do_not_contact ||
+      c.bounced ||
+      ['DO NOT CONTACT','BOUNCED'].includes(stage);
 
-        const d3Email = c.followup_day3_email || '';
-        const d7Email = c.followup_day7_email || '';
-        const d3Wa = c.followup_day3_wa || '';
-        const d7Wa = c.followup_day7_wa || '';
+    const website = safeUrl(c.website_link);
+    const emailSource = safeUrl(c.contact_email_source);
 
-        card.innerHTML = `
-          <div class="card-head">
-            <div class="title">#${c.index || (idx + 1)} ${c.company} — <span style="color:#94a3b8;font-weight:400;">${c.city_state}</span></div>
-            <div class="badges">
-              <span class="badge">Score: ${c.fit_score}/100</span>
-              <span class="badge ${isSent ? 'sent' : ''}">${c.email_status || 'PENDING APPROVAL'}</span>
-              <select class="stage-select" onchange='changeStage(${JSON.stringify(c.company)}, this)'>${stageOptions}</select>
-            </div>
+    const waNumber = String(c.contact_whatsapp || '').replace(/\D/g,'');
+
+    const waUrl = waNumber.length >= 10
+      ? `https://wa.me/${waNumber}?text=${encodeURIComponent(c.whatsapp_msg || '')}`
+      : '';
+
+    const emailText =
+      `Subject: ${c.email_subject || ''}\n\n${c.email_body || ''}`;
+
+    const options = STAGES.map(s =>
+      `<option value="${esc(s)}" ${s === stage ? 'selected' : ''}>${esc(s)}</option>`
+    ).join('');
+
+    const followup = c.followup_48h_email || '';
+
+    const sourceList =
+      Array.isArray(c.source_urls) ? c.source_urls : [];
+
+    const financeSources =
+      Array.isArray(financials.source_urls) ? financials.source_urls : [];
+
+    const capabilitySources =
+      Array.isArray(caps.evidence_urls) ? caps.evidence_urls : [];
+
+    const rfqSources =
+      Array.isArray(rfq.evidence_urls) ? rfq.evidence_urls : [];
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <div class="title">
+            #${esc(c.index)} ${esc(c.company)}
+            <span class="muted">— ${esc(c.city_state || 'Location unknown')}</span>
           </div>
-          <div class="row"><strong>Makes:</strong> ${c.what_they_make}</div>
-          <div class="row"><strong>Weight / Scope:</strong> ${c.part_weight_profile || 'ESTIMATE: Medium-to-heavy welded/machined parts'}</div>
-          <div class="row"><strong>Quality Rigor:</strong> ${c.quality_systems || 'Industrial quality plan'}</div>
-          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found'} | <strong>WhatsApp/Phone:</strong> ${c.contact_whatsapp || 'Not found'}</div>
-          <div class="gap"><strong>Costing Pain:</strong> ${c.website_gap}</div>
-          <div class="draft-box"><strong>Subject:</strong> ${c.email_subject}\n\n${c.email_body}</div>
-          <div class="followup-box" id="${fuId}"><strong>Day 3 Email:</strong>\n${d3Email}\n\n<strong>Day 7 Email:</strong>\n${d7Email}\n\n<strong>Day 3 WhatsApp:</strong> ${d3Wa}\n\n<strong>Day 7 WhatsApp:</strong> ${d7Wa}</div>
-          <div class="actions">
-            <a class="btn sec" href="${c.website_link}" target="_blank">Open Site</a>
-            <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy WA Msg</button>
-            ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
-            <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email</button>
-            ${d3Wa ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Wa)}, this)'>Copy Day 3 WA</button>` : ''}
-            ${d3Email ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Email)}, this)'>Copy Day 3 Email</button>` : ''}
-            ${(d3Email || d7Email) ? `<button class="fu" onclick="toggleFollowups('${fuId}', this)">View Day 3 & 7 Follow-ups</button>` : ''}
-            ${hasEmail ? `<button class="approve" ${isSent ? 'disabled' : ''} onclick='approveSingle(${JSON.stringify(c.company)}, this)'>${isSent ? 'Email Sent ✓' : 'Approve & Send Email'}</button>` : ''}
+
+          <div class="meta">
+            ${esc(c.research_quality || 'Research quality not rated')}
+            · ${esc(c.contact_status || 'Contact status unknown')}
           </div>
-        `;
-        container.appendChild(card);
+        </div>
+
+        <div class="badges">
+          <span class="badge">Fit ${esc(c.fit_score ?? '—')}/100</span>
+          <span class="badge">RFQ ${esc(c.rfq_score ?? rfq.score ?? '—')}/100</span>
+          <span class="badge ${sent ? 'sent' : (blocked ? 'warn' : '')}">
+            ${esc(blocked ? 'SUPPRESSED' : (c.email_status || 'PENDING'))}
+          </span>
+          <select class="stage-select" aria-label="Pipeline stage">
+            ${options}
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <strong>What they make:</strong>
+        ${esc(c.what_they_make || 'Not verified')}
+      </div>
+
+      <div class="row">
+        <strong>Manufacturing:</strong>
+        Heavy fabrication: ${esc(caps.heavy_fabrication || 'Unknown')}
+        · Large-part machining: ${esc(caps.large_part_machining || 'Unknown')}
+        · Max component size: ${esc(caps.max_component_size || 'Unknown')}
+      </div>
+
+      <div class="row">
+        <strong>Materials:</strong>
+        ${esc((caps.materials || []).join(', ') || 'Unknown')}
+        · <strong>Industries:</strong>
+        ${esc((caps.industries || []).join(', ') || 'Unknown')}
+      </div>
+
+      <div class="row">
+        <strong>Turnover:</strong>
+        ${esc(financials.turnover || 'Unknown')}
+        <span class="muted">
+          (${esc(financials.turnover_type || 'unknown')};
+          FY ${esc(financials.financial_year || 'unknown')})
+        </span>
+        · <strong>Employees:</strong>
+        ${esc(financials.employee_count || 'Unknown')}
+        · <strong>Size:</strong>
+        ${esc(financials.size_band || 'Unknown')}
+      </div>
+
+      <div class="row">
+        <strong>Parent:</strong>
+        ${esc(financials.parent_company || 'Unknown')}
+        · <strong>Locations:</strong>
+        ${esc((financials.locations || []).join(', ') || c.city_state || 'Unknown')}
+      </div>
+
+      <div class="row">
+        <strong>Quality:</strong>
+        ${esc(c.quality_systems || 'Not verified')}
+      </div>
+
+      <div class="row">
+        <strong>RFQ opportunity:</strong>
+        ${esc(rfq.rating || 'Unconfirmed')}
+        — ${esc((rfq.evidence || []).join('; ') || 'No specific evidence recorded')}
+      </div>
+
+      <div class="row">
+        <strong>Buying trigger / gap:</strong>
+        ${esc(c.buying_trigger || 'Not verified')}
+        · ${esc(c.website_gap || 'Not established')}
+      </div>
+
+      <div class="row">
+        <strong>Email:</strong>
+        ${esc(c.contact_email || 'Not found')}
+        ${
+          emailSource
+            ? `· <a class="source" href="${esc(emailSource)}" target="_blank" rel="noopener noreferrer">Email source</a>`
+            : '<span class="muted">· source URL unavailable</span>'
+        }
+      </div>
+
+      <div class="row">
+        <strong>Phone:</strong>
+        ${esc(c.contact_whatsapp || 'Not found')}
+      </div>
+
+      ${
+        Array.isArray(c.manual_review_flags) && c.manual_review_flags.length
+          ? `<div class="summary-box warning">
+               <strong>Manual review:</strong>
+               ${esc(c.manual_review_flags.join(' · '))}
+             </div>`
+          : ''
+      }
+
+      <details class="panel">
+        <summary>Research evidence & source links</summary>
+
+        <h3>Company / capability sources</h3>
+        ${linksHtml(sourceList)}
+
+        <h3>Financial sources</h3>
+        ${linksHtml(financeSources)}
+
+        <h3>Manufacturing capability sources</h3>
+        ${linksHtml(capabilitySources)}
+
+        <h3>RFQ evidence sources</h3>
+        ${linksHtml(rfqSources)}
+
+        <h3>Score reasoning</h3>
+        <div class="draft-box">
+          ${esc(JSON.stringify(c.score_breakdown || {}, null, 2))}
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>Review email draft</summary>
+        <div class="draft-box">${esc(emailText)}</div>
+      </details>
+
+      ${
+        followup
+          ? `<details class="panel">
+               <summary>Single 48-hour follow-up draft</summary>
+               <div class="draft-box">${esc(followup)}</div>
+               <div class="actions">
+                 <button class="follow" data-action="copy-followup">
+                   Copy 48h follow-up
+                 </button>
+               </div>
+             </details>`
+          : ''
+      }
+
+      <div class="actions">
+        ${
+          website
+            ? `<a class="btn secondary" href="${esc(website)}" target="_blank" rel="noopener noreferrer">Open official site</a>`
+            : ''
+        }
+
+        <button class="secondary" data-action="copy-email">
+          Copy email
+        </button>
+
+        ${
+          c.whatsapp_msg
+            ? '<button class="wa" data-action="copy-wa">Copy WhatsApp message</button>'
+            : ''
+        }
+
+        ${
+          waUrl
+            ? `<a class="btn wa" href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>`
+            : ''
+        }
+
+        <button
+          class="approve"
+          data-action="approve"
+          ${sent || blocked || !c.contact_email ? 'disabled' : ''}
+        >
+          ${sent ? 'Email sent ✓' : (blocked ? 'Suppressed' : 'Approve & send this email')}
+        </button>
+      </div>
+    `;
+
+    card.querySelector('.stage-select').addEventListener('change', e => {
+      changeStage(c.company, e.target);
+    });
+
+    card.querySelector('[data-action="copy-email"]').addEventListener('click', e => {
+      copyText(emailText, e.currentTarget);
+    });
+
+    const waCopy = card.querySelector('[data-action="copy-wa"]');
+
+    if (waCopy) {
+      waCopy.addEventListener('click', e => {
+        copyText(c.whatsapp_msg, e.currentTarget);
       });
     }
 
-    async function loadData() {
-      const res = await fetch('./companies.json?t=' + Date.now());
-      const data = await res.json();
-      document.getElementById('meta').innerText = `Last Updated: ${data.updated_at || '-'} | ${data.source_check || ''}`;
-      document.getElementById('summary').innerHTML = `<strong>Top 3 Heavy-Fab Prospects:</strong> ${data.top_3_summary || 'None'}`;
-      allCompanies = data.companies || [];
-      updateStats();
-      applyFilters();
+    const followCopy = card.querySelector('[data-action="copy-followup"]');
+
+    if (followCopy) {
+      followCopy.addEventListener('click', e => {
+        copyText(followup, e.currentTarget);
+      });
     }
-    loadData();
-  </script>
+
+    card.querySelector('[data-action="approve"]').addEventListener('click', e => {
+      approveSingle(c.company, e.currentTarget);
+    });
+
+    root.appendChild(card);
+  });
+}
+
+async function loadData() {
+  const meta = document.getElementById('meta');
+
+  try {
+    const response = await fetch(
+      './companies.json?t=' + Date.now(),
+      {cache:'no-store'}
+    );
+
+    if (!response.ok) {
+      throw new Error(`companies.json returned ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    meta.textContent =
+      `Last updated: ${data.updated_at || 'Unknown'} · ${data.source_check || ''}`;
+
+    document.getElementById('summary').textContent =
+      `Top prospects: ${data.top_3_summary || 'No summary available'} · Research candidates checked: ${data.research_count ?? '—'}`;
+
+    allCompanies = Array.isArray(data.companies)
+      ? data.companies
+      : [];
+
+    updateStats();
+    applyFilters();
+
+  } catch (error) {
+    meta.textContent = 'Could not load prospect data.';
+
+    document.getElementById('cards').innerHTML =
+      `<div class="empty">
+        ${esc(error.message)}.
+        Check that public/companies.json is deployed.
+      </div>`;
+  }
+}
+
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+document.getElementById('refreshBtn').addEventListener('click', loadData);
+
+document.querySelectorAll('.chip').forEach(button => {
+  button.addEventListener('click', () => {
+    setFilter(button.dataset.filter);
+  });
+});
+
+loadData();
+</script>
 </body>
 </html>
