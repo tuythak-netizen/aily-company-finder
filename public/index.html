@@ -33,7 +33,8 @@
     .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
     .followup-box { background: #0b1120; border: 1px dashed #475569; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; white-space: pre-wrap; color: #cbd5e1; line-height: 1.45; display: none; }
     .report-panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-top: 18px; }
-    .report-panel h2 { font-size: 1rem; margin: 0 0 8px 0; color: #38bdf8; }
+    .report-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .report-panel h2 { font-size: 1rem; margin: 0 0 6px 0; color: #38bdf8; }
     .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
     .report-field { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-size: 0.8rem; }
     .report-field label { display: block; color: #94a3b8; font-size: 0.74rem; margin-bottom: 3px; }
@@ -72,7 +73,10 @@
     <div id="cards"></div>
 
     <div class="report-panel">
-      <h2>Final Business Report — 100-Message Test Tracker</h2>
+      <div class="report-header">
+        <h2>Final Business Report — 100-Message Test Tracker</h2>
+        <button class="sec" type="button" onclick="clearReportLocal()">Clear Report</button>
+      </div>
       <div class="meta" style="margin-bottom:8px;">100 मैसेज टेस्ट पूरा होने पर अपने असली आँकड़े भरें और निर्णय चुनें: CONTINUE / CHANGE TARGET SEGMENT / CHANGE OFFER / STOP</div>
       <div class="report-grid">
         <div class="report-field"><label>Total Messages Actually Sent</label><input id="r_sent" type="number" min="0" placeholder="0" oninput="saveReportLocal()" /></div>
@@ -114,6 +118,15 @@
         dec: document.getElementById('r_dec').value
       };
       localStorage.setItem('orvexa_100_report', JSON.stringify(rep));
+    }
+
+    function clearReportLocal() {
+      if (!confirm('Kya aap 100-message report ke saved fields clear karna chahte hain?')) return;
+      localStorage.removeItem('orvexa_100_report');
+      ['r_sent', 'r_deliv', 'r_rep', 'r_paid', 'r_rev', 'r_seg', 'r_obj'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('r_dec').value = 'PENDING';
     }
 
     function loadReportLocal() {
@@ -368,7 +381,8 @@
             </div>
           </div>
           <div class="row"><strong>Makes:</strong> ${c.what_they_make}</div>
-          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found'} | <strong>WhatsApp/Phone:</strong> ${c.contact_whatsapp || 'Not found'}</div>
+          <div class="row"><strong>Fit Note:</strong> ${c.fit_reason || '-'}</div>
+          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not found'}</div>
 
           <div class="bi-grid">
             <div class="bi-box">
@@ -416,13 +430,22 @@
 
     async function loadData() {
       loadReportLocal();
-      const res = await fetch('./companies.json?t=' + Date.now());
-      const data = await res.json();
-      document.getElementById('meta').innerText = `Last Updated: ${data.updated_at || '-'} | ${data.source_check || ''}`;
-      document.getElementById('summary').innerHTML = `<strong>Top 3 Heavy-Fab Prospects:</strong> ${data.top_3_summary || 'None'}`;
-      allCompanies = data.companies || [];
-      updateStats();
-      applyFilters();
+      try {
+        const res = await fetch('./companies.json?t=' + Date.now());
+        if (!res.ok) throw new Error('companies.json load nahi hui');
+        const data = await res.json();
+        document.getElementById('meta').innerText = `Last Updated: ${data.updated_at || '-'} | ${data.source_check || ''}`;
+        document.getElementById('summary').innerHTML = `<strong>Top 3 Heavy-Fab Prospects:</strong> ${data.top_3_summary || 'None'}`;
+        allCompanies = data.companies || [];
+        updateStats();
+        applyFilters();
+      } catch (err) {
+        document.getElementById('meta').innerText = 'Data load error';
+        document.getElementById('summary').innerHTML = `<strong>Note:</strong> ${err.message}. Pehle GitHub Action run karke companies.json generate karein.`;
+        allCompanies = [];
+        updateStats();
+        renderCards([]);
+      }
     }
     loadData();
   </script>
