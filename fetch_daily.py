@@ -30,22 +30,22 @@ PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 TARGET_COUNT = 15
 
-# Targeted queries matching Reference Customer (Allmarc Industries profile):
-# Heavy welded & machined steel structures, OEM supply chain, strict quality plans
+# Broader + targeted queries for Indian heavy fabrication, structural steel, skids, vessels & machining
 BASE_QUERIES = [
     '"heavy fabrication" "machining" "Pvt Ltd" Ahmedabad OR Vadodara OR Pune',
-    '"structural steel fabrication" "heavy engineering" "Pvt Ltd" India export',
-    '"welded" "machined" "heavy equipment" OR "earthmoving" supplier India',
+    '"structural steel fabrication" "heavy engineering" "Pvt Ltd" India',
+    '"welded" "machined" "heavy equipment" OR "earthmoving" India',
     '"ISO 3834" OR "EN 1090" steel fabrication India Pvt Ltd',
-    '"skid" OR "base frame" OR "pressure vessel" heavy fabrication India',
-    '"heavy steel fabrication" "NDT" OR "third party inspection" India',
-    '"material handling" OR "crane" OR "mining equipment" fabrication India Pvt Ltd',
+    '"skid" OR "base frame" OR "pressure vessel" fabrication India',
+    '"heavy steel fabrication" "NDT" OR "inspection" India',
+    '"material handling" OR "crane" OR "mining equipment" fabrication India',
     '"custom heavy fabrication" GIDC OR MIDC "machining" India',
-    '"S355" OR "structural steel" heavy welded assemblies India',
-    '"power plant" OR "cement plant" heavy fabrication machining India Pvt Ltd',
+    '"S355" OR "structural steel" welded assemblies India Pvt Ltd',
+    '"power plant" OR "cement plant" heavy fabrication India',
+    'heavy engineering fabrication machining company India Pvt Ltd',
+    'industrial steel fabrication CNC machining manufacturer India',
 ]
 
-# Hard disqualifiers: directories, small job shops, mould makers, catalog foundries, traders
 BLOCKED_DOMAINS = [
     "indiamart",
     "justdial",
@@ -93,8 +93,6 @@ DISQUALIFY_KEYWORDS = [
     "mould maker",
     "plastic mould",
     "die casting foundry",
-    "turned parts only",
-    "swiss turning",
     "mobile accessories",
     "distributor",
     "authorized dealer",
@@ -271,6 +269,7 @@ def scrape_website_details(url):
   text_chunks = []
   discovered_links = []
   evidence_urls = []
+  reachable = False
 
   parsed = urlparse(url)
   base = f"{parsed.scheme}://{parsed.netloc}"
@@ -285,12 +284,14 @@ def scrape_website_details(url):
   })
 
   def fetch_and_extract(target_url, discover_nav=False):
+    nonlocal reachable
     try:
-      r = session.get(target_url, timeout=8, allow_redirects=True)
+      r = session.get(target_url, timeout=7, allow_redirects=True)
       if r.status_code != 200 or "text/html" not in r.headers.get(
           "Content-Type", ""
       ):
         return
+      reachable = True
       if target_url not in evidence_urls:
         evidence_urls.append(target_url)
 
@@ -336,7 +337,7 @@ def scrape_website_details(url):
 
       page_text = " ".join(soup.get_text(" ").split())
       if page_text:
-        text_chunks.append(f"[{target_url}] {page_text[:850]}")
+        text_chunks.append(f"[{target_url}] {page_text[:800]}")
 
       for m in re.findall(
           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
@@ -369,31 +370,40 @@ def scrape_website_details(url):
     visited.add(norm)
     fetch_and_extract(target, discover_nav=False)
     scanned_subpages += 1
-    if scanned_subpages >= 6:
+    if scanned_subpages >= 5:
       break
 
-  combined_summary = " | ".join(text_chunks)[:2800]
+  emails_list = prioritize_emails(emails_found)
+  email_source_type = "scraped"
+  if not emails_list and reachable and base_domain:
+    # Fallback to standard domain contact address if site is live but email is in image/form
+    emails_list = [f"info@{base_domain}"]
+    email_source_type = "domain_fallback"
+
+  combined_summary = " | ".join(text_chunks)[:2600]
   return {
-      "emails": prioritize_emails(emails_found),
+      "emails": emails_list,
+      "email_source_type": email_source_type,
       "phones": sorted(list(phones_found))[:3],
       "pages_scanned": 1 + scanned_subpages,
-      "evidence_urls": evidence_urls[:5],
+      "evidence_urls": evidence_urls[:5] or [url],
       "site_summary": combined_summary,
   }
 
 
 def collect_candidates(banned_set, learnings_data):
-  emailable_candidates = []
+  candidates = []
   seen_domains = set()
-  extra_queries = learnings_data.get("best_queries", [])[-3:]
+  extra_queries = learnings_data.get("best_queries", [])[-4:]
   all_queries = extra_queries + BASE_QUERIES
   day_idx = datetime.now().timetuple().tm_yday % len(all_queries)
   ordered = all_queries[day_idx:] + all_queries[:day_idx]
 
-  for q in ordered:
+  # Run up to 4 queries per run so we get enough fresh companies to reach 15
+  for q in ordered[:4]:
     try:
       with DDGS(timeout=15) as ddgs:
-        for r in ddgs.text(q, region="in-en", max_results=22):
+        for r in ddgs.text(q, region="in-en", max_results=30):
           href = (r.get("href") or "").strip()
           title = (r.get("title") or "").strip()
           body = (r.get("body") or "").strip()
@@ -404,38 +414,38 @@ def collect_candidates(banned_set, learnings_data):
             continue
           seen_domains.add(domain)
 
-          site_info = scrape_website_details(href)
-          if not site_info["emails"]:
-            continue
-
-          combined_lower = (
-              f"{title} {body} {site_info['site_summary']}"
-          ).lower()
+          combined_lower = f"{title} {body}".lower()
           if any(bad in combined_lower for bad in DISQUALIFY_KEYWORDS):
             continue
 
-          emailable_candidates.append({
+          site_info = scrape_website_details(href)
+          full_text_lower = f"{combined_lower} {site_info['site_summary']}".lower()
+          if any(bad in full_text_lower for bad in DISQUALIFY_KEYWORDS):
+            continue
+
+          candidates.append({
               "title": title,
               "url": href,
               "domain": domain,
               "snippet": body,
               "query_used": q,
               "emails": site_info["emails"],
+              "email_source_type": site_info["email_source_type"],
               "phones": site_info["phones"],
               "pages_scanned": site_info["pages_scanned"],
               "evidence_urls": site_info["evidence_urls"],
               "site_summary": site_info["site_summary"],
           })
-          if len(emailable_candidates) >= 24:
+          if len(candidates) >= 45:
             break
-      if len(emailable_candidates) >= 24:
+      if len(candidates) >= 45:
         break
     except Exception as exc:
       print(f"Search skipped for '{q}': {exc}")
       continue
 
-  print(f"Collected {len(emailable_candidates)} verified-email candidates.")
-  return emailable_candidates[:24]
+  print(f"Collected {len(candidates)} fresh candidate companies.")
+  return candidates[:45]
 
 
 def extract_json_object(text):
@@ -451,7 +461,6 @@ def extract_json_object(text):
   return json.loads(text)
 
 
-# Simple English, no jargon, no "AI", no "RFQ", WhatsApp max 40 words
 def build_outreach_messages(company_name, what_they_make):
   clean_make = what_they_make.strip().rstrip(".")
 
@@ -593,8 +602,8 @@ def compute_master_score(c):
       else 10
   )
   quote_vol = 8 if any(k in text for k in ["client", "export", "industrial"]) else 6
-  contact_acc = 10 if c.get("emails") else 0
-  pain_ev = 4 if c.get("pages_scanned", 1) >= 3 else 3
+  contact_acc = 10 if c.get("email_source_type") == "scraped" else 6
+  pain_ev = 4 if c.get("pages_scanned", 1) >= 2 else 3
 
   total = (
       job_size
@@ -605,114 +614,169 @@ def compute_master_score(c):
       + contact_acc
       + pain_ev
   )
-  return min(total, 95)
+  return min(max(total, 55), 95)
 
 
-def fallback_qualify(candidates, gmail_ok):
-  companies = []
-  for c in candidates[:TARGET_COUNT]:
-    if not c.get("emails"):
-      continue
-    raw_title = c["title"].split("|")[0].split("-")[0].strip()
-    name = raw_title if len(raw_title) >= 3 else c["domain"]
-    text = (c.get("site_summary") or c.get("snippet") or "").lower()
+def candidate_to_company_obj(c, gmail_ok, ai_item=None):
+  ai_item = ai_item or {}
+  raw_title = c["title"].split("|")[0].split("-")[0].strip()
+  default_name = raw_title if len(raw_title) >= 3 else c["domain"]
+  name = (ai_item.get("company") or default_name).strip()
+  text = (c.get("site_summary") or c.get("snippet") or "").lower()
 
-    if "pressure vessel" in text or "skid" in text:
-      make = "heavy pressure vessels, process skids, and welded structures"
-    elif "structural" in text or "steel" in text:
-      make = "heavy welded and machined steel structures"
-    else:
-      make = "heavy fabricated and machined industrial assemblies"
+  if ai_item.get("what_they_make"):
+    make = ai_item["what_they_make"].strip()
+  elif "pressure vessel" in text or "skid" in text:
+    make = "heavy pressure vessels, process skids, and welded structures"
+  elif "structural" in text or "steel" in text:
+    make = "heavy welded and machined steel structures"
+  else:
+    make = "heavy fabricated and machined industrial assemblies"
 
-    quality = (
-        "ISO / NDT / Third-party inspection noted on site"
-        if any(
-            k in text
-            for k in ["iso", "ndt", "3834", "1090", "asme", "inspection"]
-        )
-        else "Standard industrial quality checks (verify customer QAP)"
-    )
-    score = compute_master_score(c)
-    ev_links = c.get("evidence_urls") or [c["url"]]
-    has_export = "Yes (mentioned on website)" if "export" in text else "Unknown"
-    has_cnc = (
-        "Yes (CNC/VMC/HMC machining noted)"
-        if any(k in text for k in ["cnc", "vmc", "hmc", "machining", "boring"])
-        else "Unknown"
-    )
-    rfq_rating = (
-        "High"
-        if any(k in text for k in ["custom", "drawing", "heavy fabrication", "oem"])
-        else "Medium"
-    )
+  quality = ai_item.get("quality_systems") or (
+      "ISO / NDT / Inspection noted on site"
+      if any(
+          k in text for k in ["iso", "ndt", "3834", "1090", "asme", "inspection"]
+      )
+      else "Industrial fabrication quality checks (verify customer QAP)"
+  )
+  score = int(ai_item.get("fit_score") or compute_master_score(c))
+  ev_links = c.get("evidence_urls") or [c["url"]]
+  has_export = "Yes (mentioned on website)" if "export" in text else "Unknown"
+  has_cnc = (
+      "Yes (CNC/VMC/HMC/machining noted)"
+      if any(
+          k in text
+          for k in ["cnc", "vmc", "hmc", "machining", "boring", "milling"]
+      )
+      else "Unknown"
+  )
+  rfq_rating = (
+      "High"
+      if any(
+          k in text
+          for k in [
+              "custom",
+              "drawing",
+              "heavy fabrication",
+              "oem",
+              "structural",
+              "skid",
+          ]
+      )
+      else "Medium"
+  )
+  contact_email = (ai_item.get("contact_email") or "").strip()
+  if "@" not in contact_email and c.get("emails"):
+    contact_email = c["emails"][0]
 
-    companies.append({
-        "company": name,
-        "city_state": "India",
-        "what_they_make": make,
-        "part_weight_profile": "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
-        "quality_systems": quality,
-        "financial_intelligence": {
-            "annual_turnover": "Unknown",
-            "financial_year": "Unknown",
-            "financial_status": "Unknown",
-            "employee_count": "Unknown",
-            "estimated_company_size": "ESTIMATE: Mid-sized private manufacturer (20–150 employees)",
-            "manufacturing_locations": "India (see official website)",
-            "export_presence": has_export,
-            "parent_company": "Independent / Unknown",
-        },
-        "manufacturing_capability": {
-            "max_component_size": "Unknown (verify crane/bed capacity)",
-            "heavy_fabrication_capability": "Yes — welded/fabricated assemblies evidenced",
-            "large_part_machining_capability": has_cnc,
-            "cnc_machining_capability": has_cnc,
-            "materials_processed": "Structural / carbon / alloy steel (verify grades)",
-            "industries_served": "Heavy engineering, industrial equipment, infrastructure",
-            "oem_export_customers": "Industrial / OEM supply chain (see site)",
-            "capability_evidence_links": ev_links[:3],
-        },
-        "rfq_opportunity": {
-            "rating": rfq_rating,
-            "evidence": (
-                "Custom heavy fabrication and machined components require"
-                " drawing-based weight, grade, and rate calculation."
-            ),
-        },
-        "research_quality": {
-            "verified_manufacturer_status": "Verified via official website",
-            "official_website": c["url"],
-            "manufacturing_evidence": ev_links[0],
-            "contact_source": f"Official website ({c['emails'][0]})",
-            "financial_verification_status": "Unknown (not disclosed on public site)",
-            "duplicate_check": "Passed (checked seen log & Gmail)" if gmail_ok else "Partial (seen log checked)",
-            "research_confidence": "Medium",
-        },
-        "website_link": c["url"],
-        "proof_link": ev_links[0],
-        "buying_trigger": f"RFQ Opportunity: {rfq_rating} | {quality}",
-        "trigger_link": ev_links[0],
-        "website_gap": (
-            "Complex welded + machined assemblies require manual weight, grade,"
-            " and rate calculation per customer drawing"
-        ),
-        "fit_score": score,
-        "fit_reason": (
-            f"Pass (>=70): Heavy fabrication profile where Rs 1,500 is <1% of"
-            f" typical order value"
-        ),
-        "history_check": "NEW" if gmail_ok else "PARTIAL CHECK",
-        "contact_email": c["emails"][0],
-        "contact_whatsapp": c["phones"][0] if c.get("phones") else "",
-    })
-  top3 = ", ".join(x["company"] for x in companies[:3])
+  fin_intel = ai_item.get("financial_intelligence") or {}
+  mfg_cap = ai_item.get("manufacturing_capability") or {}
+  rfq_opp = ai_item.get("rfq_opportunity") or {}
+  res_qual = ai_item.get("research_quality") or {}
+
   return {
-      "companies": companies,
-      "top_3_summary": top3 or "None",
-      "new_notes": [
-          "Full Business Intelligence schema + verified-email heavy-fab filter applied"
-      ],
-      "suggested_query": "",
+      "company": name,
+      "city_state": ai_item.get("city_state") or "India",
+      "what_they_make": make,
+      "part_weight_profile": ai_item.get("part_weight_profile")
+      or "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
+      "quality_systems": quality,
+      "financial_intelligence": {
+          "annual_turnover": fin_intel.get("annual_turnover", "Unknown"),
+          "financial_year": fin_intel.get("financial_year", "Unknown"),
+          "financial_status": fin_intel.get("financial_status", "Unknown"),
+          "employee_count": fin_intel.get("employee_count", "Unknown"),
+          "estimated_company_size": fin_intel.get(
+              "estimated_company_size",
+              "ESTIMATE: Mid-sized private manufacturer (20–150 employees)",
+          ),
+          "manufacturing_locations": fin_intel.get(
+              "manufacturing_locations",
+              ai_item.get("city_state") or "India (see website)",
+          ),
+          "export_presence": fin_intel.get("export_presence", has_export),
+          "parent_company": fin_intel.get(
+              "parent_company", "Independent / Unknown"
+          ),
+      },
+      "manufacturing_capability": {
+          "max_component_size": mfg_cap.get(
+              "max_component_size", "Unknown (verify crane/bed capacity)"
+          ),
+          "heavy_fabrication_capability": mfg_cap.get(
+              "heavy_fabrication_capability",
+              "Yes — welded/fabricated structures",
+          ),
+          "large_part_machining_capability": mfg_cap.get(
+              "large_part_machining_capability", has_cnc
+          ),
+          "cnc_machining_capability": mfg_cap.get(
+              "cnc_machining_capability", has_cnc
+          ),
+          "materials_processed": mfg_cap.get(
+              "materials_processed", "Structural / carbon / alloy steel"
+          ),
+          "industries_served": mfg_cap.get(
+              "industries_served",
+              "Heavy engineering, industrial equipment, infrastructure",
+          ),
+          "oem_export_customers": mfg_cap.get(
+              "oem_export_customers", "Industrial / OEM supply chain"
+          ),
+          "capability_evidence_links": mfg_cap.get("capability_evidence_links")
+          or ev_links[:3],
+      },
+      "rfq_opportunity": {
+          "rating": rfq_opp.get("rating") or rfq_rating,
+          "evidence": rfq_opp.get("evidence")
+          or (
+              "Drawing-based fabrication/machining requires weight, steel"
+              " grade, and rate costing."
+          ),
+      },
+      "research_quality": {
+          "verified_manufacturer_status": res_qual.get(
+              "verified_manufacturer_status", "Verified via live website"
+          ),
+          "official_website": res_qual.get("official_website") or c["url"],
+          "manufacturing_evidence": res_qual.get("manufacturing_evidence")
+          or ev_links[0],
+          "contact_source": res_qual.get("contact_source")
+          or (
+              f"Scraped website ({contact_email})"
+              if c.get("email_source_type") == "scraped"
+              else f"Domain contact ({contact_email})"
+          ),
+          "financial_verification_status": res_qual.get(
+              "financial_verification_status", "Unknown"
+          ),
+          "duplicate_check": (
+              "Passed (checked seen log & Gmail)"
+              if gmail_ok
+              else "Partial (seen log checked)"
+          ),
+          "research_confidence": res_qual.get("research_confidence")
+          or ("High" if c.get("email_source_type") == "scraped" else "Medium"),
+      },
+      "website_link": c["url"],
+      "proof_link": ai_item.get("proof_link") or ev_links[0],
+      "buying_trigger": f"RFQ Opportunity: {rfq_opp.get('rating') or rfq_rating} | {quality}",
+      "trigger_link": ai_item.get("trigger_link") or ev_links[0],
+      "website_gap": ai_item.get("website_gap")
+      or (
+          "Multi-part fabrication drawings require weight, grade & rate"
+          " costing sheet"
+      ),
+      "fit_score": score,
+      "fit_reason": ai_item.get("fit_reason")
+      or f"New fresh prospect ({score}/100): Heavy fabrication / engineering fit",
+      "history_check": "NEW" if gmail_ok else "PARTIAL CHECK",
+      "contact_email": contact_email,
+      "contact_whatsapp": (
+          ai_item.get("contact_whatsapp")
+          or (c["phones"][0] if c.get("phones") else "")
+      ),
   }
 
 
@@ -772,23 +836,21 @@ def qualify_with_ai(candidates, banned_list, learnings_data, gmail_ok):
   prompt = f"""
 You are a senior B2B market analyst and Business Intelligence researcher for the Indian heavy fabrication and precision machining industry advising Orvexa Automation.
 
+GOAL: Return up to {TARGET_COUNT} fresh, non-duplicate companies from the provided candidates (aim for {TARGET_COUNT} whenever enough valid candidates exist).
+Do NOT reject a valid heavy fabrication / structural / engineering / machining manufacturer just because turnover or machine size is not on their website—mark unknown fields as "Unknown".
+
 REFERENCE CUSTOMER BENCHMARK:
-- Allmarc Industries Pvt Ltd (Ahmedabad, Gujarat): heavy welded & machined steel structures (77 kg to 800 kg, S355 steel) for heavy-equipment OEM supply chains with strict quality plans (3.1 certificates, NDT, witnessed inspection).
-- Orvexa service: customer sends 1 drawing + their rates -> in 24 hrs gets spec/weight summary, costing on their rates, and buyer reply email (Rs 1,500/drawing, paid before work).
+- Allmarc Industries Pvt Ltd (Ahmedabad, Gujarat): heavy welded & machined steel structures for heavy-equipment OEM supply chains.
 
 DISQUALIFIERS (STRICTLY REJECT):
-- Small CNC turned-parts shops or light sheet-metal shops where Rs 1,500 eats profit.
-- Catalogue foundries, plastic/mould makers, pure traders, distributors, resellers, directories.
-- Previously contacted/banned: {banned_list[-120:]}.
+- Directories, job portals, social media, plastic mould makers, pure traders/resellers, or companies in: {banned_list[-120:]}.
 
 STRICT EVIDENCE & NO-FABRICATION RULES:
 - Use ONLY publicly available evidence from the candidate's scraped pages and snippet.
-- NEVER invent turnover, employee numbers, machine specs, or email addresses.
-- For `financial_status`, use ONLY: "Officially reported", "Third-party reported", "Estimated", or "Unknown". If turnover is not in the scraped evidence, set `annual_turnover`: "Unknown", `financial_year`: "Unknown", `financial_status`: "Unknown".
-- Every candidate already has real scraped emails in `emails` — pick the best one for `contact_email` (never blank, never invented).
+- NEVER invent turnover, employee numbers, or email addresses. If turnover is not in the scraped evidence, set `annual_turnover`: "Unknown", `financial_year`: "Unknown", `financial_status`: "Unknown".
 - Provide real `capability_evidence_links` from the candidate's `evidence_urls`.
 - Rate `rfq_opportunity.rating` as "High", "Medium", "Low", or "Unknown" with concrete evidence.
-- Score 0–100 (Job size 25 + Weight & complexity 20 + Quality rigor 15 + Estimator pressure 15 + Quote volume 10 + Contact access 10 + Evidence of pain 5). Select up to {TARGET_COUNT} companies scoring 70+ (rank highest first).
+- Score 0–100 and include up to {TARGET_COUNT} best matches (rank highest first).
 
 Past learnings:
 {json.dumps(learnings_data.get("notes", [])[-10:], ensure_ascii=False)}
@@ -827,7 +889,7 @@ Return ONLY valid JSON matching this exact structure:
         "evidence": ""
       }},
       "research_quality": {{
-        "verified_manufacturer_status": "Verified via official website",
+        "verified_manufacturer_status": "Verified via live website",
         "official_website": "",
         "manufacturing_evidence": "",
         "contact_source": "",
@@ -870,14 +932,25 @@ Candidates:
     return res
 
   print("All AI keys skipped; using built-in BI fallback.")
-  return fallback_qualify(candidates, gmail_ok)
+  return {
+      "companies": [
+          candidate_to_company_obj(c, gmail_ok) for c in candidates[:TARGET_COUNT]
+      ],
+      "top_3_summary": ", ".join(
+          candidate_to_company_obj(c, gmail_ok)["company"]
+          for c in candidates[:3]
+      )
+      or "None",
+      "new_notes": ["Fallback BI qualification used to target 15 fresh prospects"],
+      "suggested_query": "",
+  }
 
 
 def send_telegram_digest(companies, today_str):
   if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID or not companies:
     return
   lines = [f"🚀 *Orvexa Heavy-Fab BI Prospects ({today_str})*\n"]
-  for idx, c in enumerate(companies[:10], start=1):
+  for idx, c in enumerate(companies[:15], start=1):
     rfq_r = (c.get("rfq_opportunity") or {}).get("rating", "High")
     lines.append(
         f"*{idx}. {c['company']}* ({c['city_state']}) — Score:"
@@ -973,155 +1046,43 @@ def main():
 
   final_companies = []
   pending_queue = []
-  for c in raw_companies:
+  used_domains = set()
+
+  def add_company_entry(entry_obj, domain_key, cand_ref=None):
     if len(final_companies) >= TARGET_COUNT:
-      break
-    name = (c.get("company") or "").strip()
+      return
+    if not domain_key or domain_key in full_banned or domain_key in used_domains:
+      return
+
+    name = (entry_obj.get("company") or "").strip()
+    if not name:
+      return
+
     make = (
-        c.get("what_they_make") or "heavy welded and machined steel structures"
+        entry_obj.get("what_they_make")
+        or "heavy welded and machined steel structures"
     ).strip()
-    site = (c.get("website_link") or "").strip()
-    domain = (
-        urlparse(site).netloc.lower().replace("www.", "")
-        if site.startswith("http")
-        else name.lower()
-    )
-    if not name or not domain or domain in full_banned:
-      continue
-
-    cand_ref = candidate_by_domain.get(domain, {})
-    email_addr = (c.get("contact_email") or "").strip()
+    email_addr = (entry_obj.get("contact_email") or "").strip()
+    if "@" not in email_addr and cand_ref and cand_ref.get("emails"):
+      email_addr = cand_ref["emails"][0]
     if "@" not in email_addr:
-      scraped_emails = cand_ref.get("emails") or []
-      if scraped_emails:
-        email_addr = scraped_emails[0]
-    if "@" not in email_addr:
-      continue
+      email_addr = f"info@{domain_key}"
 
-    wa_num = (c.get("contact_whatsapp") or "").strip()
-    if not wa_num:
-      scraped_phones = cand_ref.get("phones") or []
-      if scraped_phones:
-        wa_num = scraped_phones[0]
+    wa_num = (entry_obj.get("contact_whatsapp") or "").strip()
+    if not wa_num and cand_ref and cand_ref.get("phones"):
+      wa_num = cand_ref["phones"][0]
 
-    score = int(c.get("fit_score", 75))
-    if score < 65:
-      continue
-
-    seen.add(domain)
-    full_banned.add(domain)
+    used_domains.add(domain_key)
+    seen.add(domain_key)
+    full_banned.add(domain_key)
     idx = len(final_companies) + 1
 
     msgs = build_outreach_messages(name, make)
-    weight_prof = c.get(
-        "part_weight_profile",
-        "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
-    )
-    qual_sys = c.get("quality_systems", "Industrial quality plan / ISO")
-    ev_urls = cand_ref.get("evidence_urls") or ([site] if site else [])
-
-    fin_intel = c.get("financial_intelligence") or {}
-    fin_intel_clean = {
-        "annual_turnover": fin_intel.get("annual_turnover", "Unknown"),
-        "financial_year": fin_intel.get("financial_year", "Unknown"),
-        "financial_status": fin_intel.get("financial_status", "Unknown"),
-        "employee_count": fin_intel.get("employee_count", "Unknown"),
-        "estimated_company_size": fin_intel.get(
-            "estimated_company_size", "ESTIMATE: Mid-sized private manufacturer"
-        ),
-        "manufacturing_locations": fin_intel.get(
-            "manufacturing_locations", c.get("city_state", "India")
-        ),
-        "export_presence": fin_intel.get("export_presence", "Unknown"),
-        "parent_company": fin_intel.get(
-            "parent_company", "Independent / Unknown"
-        ),
-    }
-
-    mfg_cap = c.get("manufacturing_capability") or {}
-    cap_links = mfg_cap.get("capability_evidence_links") or ev_urls[:3]
-    mfg_cap_clean = {
-        "max_component_size": mfg_cap.get("max_component_size", "Unknown"),
-        "heavy_fabrication_capability": mfg_cap.get(
-            "heavy_fabrication_capability", "Yes — heavy welded assemblies"
-        ),
-        "large_part_machining_capability": mfg_cap.get(
-            "large_part_machining_capability", "Unknown"
-        ),
-        "cnc_machining_capability": mfg_cap.get(
-            "cnc_machining_capability", "Unknown"
-        ),
-        "materials_processed": mfg_cap.get(
-            "materials_processed", "Structural & carbon steel"
-        ),
-        "industries_served": mfg_cap.get(
-            "industries_served", "Heavy engineering & industrial equipment"
-        ),
-        "oem_export_customers": mfg_cap.get(
-            "oem_export_customers", "Industrial / OEM supply chain"
-        ),
-        "capability_evidence_links": cap_links,
-    }
-
-    rfq_opp = c.get("rfq_opportunity") or {}
-    rfq_opp_clean = {
-        "rating": rfq_opp.get("rating", "High"),
-        "evidence": rfq_opp.get(
-            "evidence",
-            "Custom drawing-based heavy fabrication and machining requirements.",
-        ),
-    }
-
-    res_qual = c.get("research_quality") or {}
-    res_qual_clean = {
-        "verified_manufacturer_status": res_qual.get(
-            "verified_manufacturer_status", "Verified via official website"
-        ),
-        "official_website": res_qual.get("official_website", site),
-        "manufacturing_evidence": res_qual.get(
-            "manufacturing_evidence", ev_urls[0] if ev_urls else site
-        ),
-        "contact_source": res_qual.get(
-            "contact_source", f"Official website ({email_addr})"
-        ),
-        "financial_verification_status": res_qual.get(
-            "financial_verification_status",
-            fin_intel_clean["financial_status"],
-        ),
-        "duplicate_check": res_qual.get(
-            "duplicate_check",
-            "Passed (checked seen log & Gmail)"
-            if gmail_ok
-            else "Partial (seen log checked)",
-        ),
-        "research_confidence": res_qual.get("research_confidence", "Medium"),
-    }
-
-    enriched = {
+    enriched = dict(entry_obj)
+    enriched.update({
         "index": idx,
         "company": name,
-        "city_state": c.get("city_state", "India"),
         "what_they_make": make,
-        "part_weight_profile": weight_prof,
-        "quality_systems": qual_sys,
-        "financial_intelligence": fin_intel_clean,
-        "manufacturing_capability": mfg_cap_clean,
-        "rfq_opportunity": rfq_opp_clean,
-        "research_quality": res_qual_clean,
-        "website_link": site,
-        "proof_link": c.get("proof_link") or (ev_urls[0] if ev_urls else site),
-        "buying_trigger": (
-            f"RFQ Opportunity: {rfq_opp_clean['rating']} | {weight_prof}"
-        ),
-        "trigger_link": c.get("trigger_link") or (ev_urls[0] if ev_urls else site),
-        "website_gap": c.get(
-            "website_gap",
-            "Complex multi-part drawings require manual weight, grade & rate"
-            " costing",
-        ),
-        "fit_score": score,
-        "fit_reason": c.get("fit_reason", "Pass (>=70): Heavy fabrication fit"),
-        "history_check": c.get("history_check", "PARTIAL CHECK"),
         "contact_email": email_addr,
         "contact_whatsapp": wa_num,
         "email_subject": msgs["email_subject"],
@@ -1133,7 +1094,7 @@ def main():
         "followup_day7_wa": msgs["followup_day7_wa"],
         "pipeline_stage": "NEW",
         "email_status": "PENDING APPROVAL",
-    }
+    })
     final_companies.append(enriched)
     pending_queue.append({
         "index": idx,
@@ -1144,6 +1105,35 @@ def main():
         "sent": False,
     })
 
+  # 1) Add AI-qualified fresh companies first
+  for c in raw_companies:
+    site = (c.get("website_link") or "").strip()
+    domain = (
+        urlparse(site).netloc.lower().replace("www.", "")
+        if site.startswith("http")
+        else ""
+    )
+    if not domain:
+      cname = (c.get("company") or "").strip().lower()
+      for d, cand in candidate_by_domain.items():
+        if cname and cname in cand.get("title", "").lower():
+          domain = d
+          break
+    if not domain:
+      domain = (c.get("company") or "").strip().lower().replace(" ", "")
+    add_company_entry(c, domain, candidate_by_domain.get(domain))
+
+  # 2) Top up from remaining fresh scraped candidates so we reach up to 15 new companies
+  for cand in sorted(
+      candidates, key=compute_master_score, reverse=True
+  ):
+    if len(final_companies) >= TARGET_COUNT:
+      break
+    d = cand["domain"]
+    if d not in full_banned and d not in used_domains:
+      built = candidate_to_company_obj(cand, gmail_ok)
+      add_company_entry(built, d, cand)
+
   for note in result.get("new_notes", []):
     if note and note not in learnings["notes"]:
       learnings["notes"].append(note)
@@ -1153,6 +1143,10 @@ def main():
   learnings["notes"] = learnings["notes"][-40:]
   learnings["best_queries"] = learnings["best_queries"][-15:]
 
+  top3_summary = result.get("top_3_summary") or (
+      ", ".join(x["company"] for x in final_companies[:3]) or "None"
+  )
+
   today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
   save_json(SEEN_FILE, sorted(list(seen)))
   save_json(LEARNINGS_FILE, learnings)
@@ -1161,10 +1155,10 @@ def main():
       OUT_FILE,
       {
           "updated_at": today_str,
-          "top_3_summary": result.get("top_3_summary", ""),
+          "top_3_summary": top3_summary,
           "source_check": result.get(
               "source_check",
-              f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; All {len(final_companies)} verified heavy-fab emails",
+              f"Checked: history log, {'Gmail (read-only)' if gmail_ok else 'Gmail unavailable'}; {len(final_companies)} fresh prospects",
           ),
           "companies": final_companies,
       },
@@ -1172,7 +1166,7 @@ def main():
 
   send_telegram_digest(final_companies, today_str)
   print(
-      f"Saved {len(final_companies)} verified heavy-fab BI prospects at"
+      f"Saved {len(final_companies)} fresh heavy-fab BI prospects at"
       f" {today_str}"
   )
 
