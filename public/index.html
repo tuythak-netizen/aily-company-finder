@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orvexa Automation — Heavy Fabrication & Machining BI</title>
+  <title>Orvexa Automation — CNC & RFQ Lead Research Agent</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
-    .container { max-width: 1120px; margin: auto; }
+    .container { max-width: 1140px; margin: auto; }
     h1 { font-size: 1.25rem; margin-bottom: 4px; color: #38bdf8; }
     .meta { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
-    .summary-box { background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; line-height: 1.45; }
+    .summary-box { background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.86rem; line-height: 1.5; }
     .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .stat-pill { background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; color: #cbd5e1; }
     .stat-pill strong { color: #38bdf8; }
     .top-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .search-bar { flex: 1; min-width: 200px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
+    .search-bar { flex: 1; min-width: 220px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
     .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .chip { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; cursor: pointer; }
     .chip.active { background: #0284c7; color: #fff; border-color: #0284c7; }
@@ -22,74 +22,65 @@
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     .title { font-size: 1.02rem; font-weight: 700; color: #f1f5f9; }
     .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .badge { background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
-    .badge.sent { background: #16a34a; }
-    .row { font-size: 0.86rem; color: #cbd5e1; margin-top: 6px; line-height: 1.4; }
+    .badge { background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge.green { background: #16a34a; }
+    .badge.purple { background: #7c3aed; }
+    .row { font-size: 0.85rem; color: #cbd5e1; margin-top: 6px; line-height: 1.45; }
     .bi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
-    .bi-box { background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 9px 10px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.4; }
-    .bi-box strong { color: #7dd3fc; display: block; margin-bottom: 3px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .bi-box { background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 9px 10px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.45; }
+    .bi-box strong { color: #7dd3fc; display: block; margin-bottom: 3px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.03em; }
     .bi-box a { color: #38bdf8; word-break: break-all; }
-    .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.84rem; color: #fde68a; border-radius: 4px; }
+    .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.83rem; color: #fde68a; border-radius: 4px; }
+    .qa-box { background: #0b1120; border: 1px solid #334155; padding: 9px 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5; }
     .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
     .followup-box { background: #0b1120; border: 1px dashed #475569; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; white-space: pre-wrap; color: #cbd5e1; line-height: 1.45; display: none; }
     .report-panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-top: 18px; }
-    .report-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .report-panel h2 { font-size: 1rem; margin: 0 0 8px 0; color: #38bdf8; }
     .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
     .report-field { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-size: 0.8rem; }
     .report-field label { display: block; color: #94a3b8; font-size: 0.74rem; margin-bottom: 3px; }
     .report-field input, .report-field select { width: 100%; box-sizing: border-box; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 5px 6px; font-size: 0.8rem; }
-    .stage-select { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 999px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
     .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
     button, a.btn { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
     button.wa { background: #16a34a; }
     button.fu { background: #0d9488; }
-    button.approve { background: #ea580c; }
-    button.approve:disabled { background: #475569; cursor: not-allowed; }
     a.wa-direct { background: #15803d; }
     a.sec { background: #475569; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Orvexa Automation — Heavy Fabrication & Machining BI</h1>
+    <h1>Orvexa Automation — Customer Discovery & ₹1,500 RFQ Test Research</h1>
     <div class="meta" id="meta">Loading...</div>
-    <div class="summary-box" id="summary">Loading top heavy-fabrication prospects...</div>
+    <div class="summary-box" id="dailyReportBox">Loading daily research report...</div>
     <div class="stats-row" id="statsRow"></div>
 
     <div class="top-bar">
-      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, turnover status, capability, or RFQ rating..." oninput="applyFilters()" />
-      <button class="approve" onclick="approveAndSendAll()">Approve & Send All Available Emails</button>
+      <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, CNC process (VMC/HMC/Turning), decision maker, or score..." oninput="applyFilters()" />
     </div>
 
     <div class="filter-bar">
-      <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All</button>
-      <button class="chip" data-filter="PENDING" onclick="setFilter('PENDING', this)">Pending Email</button>
-      <button class="chip" data-filter="PASS_70" onclick="setFilter('PASS_70', this)">Pass (70+)</button>
-      <button class="chip" data-filter="HIGH_RFQ" onclick="setFilter('HIGH_RFQ', this)">High RFQ</button>
-      <button class="chip" data-filter="ACTIVE_PIPELINE" onclick="setFilter('ACTIVE_PIPELINE', this)">Replied / Paid / Repeat</button>
+      <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All Qualified (70+)</button>
+      <button class="chip" data-filter="EXCELLENT_80" onclick="setFilter('EXCELLENT_80', this)">Excellent (80+)</button>
+      <button class="chip" data-filter="HIGH_1500" onclick="setFilter('HIGH_1500', this)">High ₹1,500 Test</button>
+      <button class="chip" data-filter="HIGH_39K" onclick="setFilter('HIGH_39K', this)">High ₹39k Pilot</button>
+      <button class="chip" data-filter="VERIFIED_EMAIL" onclick="setFilter('VERIFIED_EMAIL', this)">Verified Email</button>
     </div>
 
     <div id="cards"></div>
 
     <div class="report-panel">
-      <div class="report-header">
-        <h2>Final Business Report — 100-Message Test Tracker</h2>
-        <button class="sec" type="button" onclick="clearReportLocal()">Clear Report</button>
-      </div>
-      <div class="meta" style="margin-bottom:8px;">100 मैसेज टेस्ट पूरा होने पर अपने असली आँकड़े भरें और निर्णय चुनें: CONTINUE / CHANGE TARGET SEGMENT / CHANGE OFFER / STOP</div>
+      <h2>100-Message Validation Tracker (Manual Outreach Log)</h2>
+      <div class="meta" style="margin-bottom:8px;">Research agent sirf leads nikaalta hai — outreach ke baad yahan apne real numbers log karein:</div>
       <div class="report-grid">
-        <div class="report-field"><label>Total Messages Actually Sent</label><input id="r_sent" type="number" min="0" placeholder="0" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Delivered / Bounced</label><input id="r_deliv" type="text" placeholder="e.g. 96 delivered, 4 bounced" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Total Replies / Positive Replies</label><input id="r_rep" type="text" placeholder="e.g. 12 replies / 5 positive" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Drawing Requests / Paid Customers</label><input id="r_paid" type="text" placeholder="e.g. 3 drawings / 2 paid" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Revenue Generated (₹)</label><input id="r_rev" type="text" placeholder="e.g. ₹3,000" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Best Industry & Company Size</label><input id="r_seg" type="text" placeholder="e.g. Heavy fab, 20-150 staff" oninput="saveReportLocal()" /></div>
-        <div class="report-field"><label>Main Objections & Failure Reasons</label><input id="r_obj" type="text" placeholder="e.g. No reply / rate/weight pushback" oninput="saveReportLocal()" /></div>
+        <div class="report-field"><label>Total Messages Sent</label><input id="r_sent" type="number" min="0" placeholder="0" oninput="saveReportLocal()" /></div>
+        <div class="report-field"><label>Replies / Positive Replies</label><input id="r_rep" type="text" placeholder="e.g. 10 replies / 4 positive" oninput="saveReportLocal()" /></div>
+        <div class="report-field"><label>Drawings Shared / Paid ₹1,500</label><input id="r_paid" type="text" placeholder="e.g. 3 drawings / 2 paid" oninput="saveReportLocal()" /></div>
+        <div class="report-field"><label>₹39,000 Pilot Pipeline</label><input id="r_rev" type="text" placeholder="e.g. 1 demo scheduled" oninput="saveReportLocal()" /></div>
         <div class="report-field">
-          <label>Decision Recommendation</label>
+          <label>Next Decision</label>
           <select id="r_dec" onchange="saveReportLocal()">
-            <option value="PENDING">Pending 100-Message Results</option>
+            <option value="PENDING">Pending Validation</option>
             <option value="CONTINUE">CONTINUE</option>
             <option value="CHANGE TARGET SEGMENT">CHANGE TARGET SEGMENT</option>
             <option value="CHANGE OFFER">CHANGE OFFER</option>
@@ -103,30 +94,16 @@
   <script>
     let allCompanies = [];
     let currentFilter = 'ALL';
-    let savedPin = sessionStorage.getItem('orvexa_pin') || '';
-    const STAGES = ['NEW', 'WA SENT', 'EMAIL SENT', 'REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'];
 
     function saveReportLocal() {
       const rep = {
         sent: document.getElementById('r_sent').value,
-        deliv: document.getElementById('r_deliv').value,
         rep: document.getElementById('r_rep').value,
         paid: document.getElementById('r_paid').value,
         rev: document.getElementById('r_rev').value,
-        seg: document.getElementById('r_seg').value,
-        obj: document.getElementById('r_obj').value,
         dec: document.getElementById('r_dec').value
       };
       localStorage.setItem('orvexa_100_report', JSON.stringify(rep));
-    }
-
-    function clearReportLocal() {
-      if (!confirm('Kya aap 100-message report ke saved fields clear karna chahte hain?')) return;
-      localStorage.removeItem('orvexa_100_report');
-      ['r_sent', 'r_deliv', 'r_rep', 'r_paid', 'r_rev', 'r_seg', 'r_obj'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-      document.getElementById('r_dec').value = 'PENDING';
     }
 
     function loadReportLocal() {
@@ -135,22 +112,11 @@
         if (!raw) return;
         const rep = JSON.parse(raw);
         if (rep.sent !== undefined) document.getElementById('r_sent').value = rep.sent;
-        if (rep.deliv !== undefined) document.getElementById('r_deliv').value = rep.deliv;
         if (rep.rep !== undefined) document.getElementById('r_rep').value = rep.rep;
         if (rep.paid !== undefined) document.getElementById('r_paid').value = rep.paid;
         if (rep.rev !== undefined) document.getElementById('r_rev').value = rep.rev;
-        if (rep.seg !== undefined) document.getElementById('r_seg').value = rep.seg;
-        if (rep.obj !== undefined) document.getElementById('r_obj').value = rep.obj;
         if (rep.dec !== undefined) document.getElementById('r_dec').value = rep.dec;
       } catch (e) {}
-    }
-
-    function getPin() {
-      if (!savedPin) {
-        savedPin = prompt('Apna Approval PIN enter karein:') || '';
-        if (savedPin) sessionStorage.setItem('orvexa_pin', savedPin);
-      }
-      return savedPin;
     }
 
     function copyText(text, btn) {
@@ -160,149 +126,30 @@
       setTimeout(() => btn.innerText = old, 1400);
     }
 
-    function toggleFollowups(id, btn) {
+    function toggleBlock(id, btn, showLabel, hideLabel) {
       const box = document.getElementById(id);
       if (!box) return;
       const isHidden = box.style.display === 'none' || !box.style.display;
       box.style.display = isHidden ? 'block' : 'none';
-      btn.innerText = isHidden ? 'Hide Follow-ups' : 'View Day 3 & 7 Follow-ups';
+      btn.innerText = isHidden ? hideLabel : showLabel;
     }
 
-    function updateStats() {
+    function updateStats(rep) {
+      const r = rep || {};
       const total = allCompanies.length;
       const withEmail = allCompanies.filter(c => c.contact_email && c.contact_email.includes('@')).length;
-      const sent = allCompanies.filter(c => c.email_status === 'SENT').length;
-      const replied = allCompanies.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
-      const paid = allCompanies.filter(c => ['₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage)).length;
+      const high1500 = allCompanies.filter(c => (c.test_1500_potential || '').toLowerCase() === 'high').length;
+      const high39k = allCompanies.filter(c => (c.future_39000_pilot_potential || '').toLowerCase() === 'high').length;
+
       document.getElementById('statsRow').innerHTML = `
-        <div class="stat-pill">Prospects: <strong>${total}</strong></div>
-        <div class="stat-pill">Verified Email: <strong>${withEmail}</strong></div>
-        <div class="stat-pill">Sent: <strong>${sent}</strong></div>
-        <div class="stat-pill">Replied: <strong>${replied}</strong></div>
-        <div class="stat-pill">Paid Drawings: <strong>${paid}</strong></div>
+        <div class="stat-pill">Researched: <strong>${r.total_researched ?? total}</strong></div>
+        <div class="stat-pill">Qualified (70+): <strong>${total}</strong></div>
+        <div class="stat-pill">Rejected: <strong>${r.total_rejected ?? 0}</strong></div>
+        <div class="stat-pill">Duplicates: <strong>${r.duplicates_detected ?? 0}</strong></div>
+        <div class="stat-pill">Verified Emails: <strong>${withEmail}</strong></div>
+        <div class="stat-pill">High ₹1,500 Test: <strong>${high1500}</strong></div>
+        <div class="stat-pill">High ₹39k Pilot: <strong>${high39k}</strong></div>
       `;
-    }
-
-    async function changeStage(companyName, selectEl) {
-      const newStage = selectEl.value;
-      const pin = getPin();
-      if (!pin) {
-        applyFilters();
-        return;
-      }
-      selectEl.disabled = true;
-      try {
-        const res = await fetch('/api/update-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin, company: companyName, stage: newStage })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          if (res.status === 401) {
-            sessionStorage.removeItem('orvexa_pin');
-            savedPin = '';
-          }
-          alert(data.error || 'Stage update fail hua');
-          applyFilters();
-          return;
-        }
-        const target = allCompanies.find(c => c.company === companyName);
-        if (target) target.pipeline_stage = newStage;
-        updateStats();
-      } catch (e) {
-        alert('Network error: ' + e.message);
-      } finally {
-        selectEl.disabled = false;
-      }
-    }
-
-    async function sendBatch(items, btn) {
-      const pin = getPin();
-      if (!pin) return;
-      const oldText = btn ? btn.innerText : '';
-      if (btn) { btn.disabled = true; btn.innerText = 'Sending...'; }
-
-      try {
-        const res = await fetch('/api/send-email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin, emails: items })
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.sentCount || data.sentCount === 0) {
-          if (res.status === 401) {
-            sessionStorage.removeItem('orvexa_pin');
-            savedPin = '';
-          }
-          const failDetails = Array.isArray(data.failed) && data.failed.length > 0
-            ? '\nDetails: ' + data.failed.join(' | ')
-            : '';
-          alert((data.error || 'Email send nahi hui.') + failDetails);
-          if (btn) { btn.disabled = false; btn.innerText = oldText; }
-          return;
-        }
-
-        let msg = `Sent ${data.sentCount} email(s) successfully!`;
-        if (Array.isArray(data.failed) && data.failed.length > 0) {
-          msg += `\nFailed: ${data.failed.join(' | ')}`;
-        }
-        alert(msg);
-
-        const failedCompanies = new Set(
-          (data.failed || []).map(f => String(f).split(':')[0].trim())
-        );
-
-        items.forEach(it => {
-          if (!failedCompanies.has(it.company)) {
-            const found = allCompanies.find(c => c.company === it.company);
-            if (found) {
-              found.email_status = 'SENT';
-              if (!found.pipeline_stage || found.pipeline_stage === 'NEW') {
-                found.pipeline_stage = 'EMAIL SENT';
-              }
-            }
-          }
-        });
-
-        updateStats();
-        applyFilters();
-      } catch (e) {
-        alert('Network error: ' + e.message);
-        if (btn) { btn.disabled = false; btn.innerText = oldText; }
-      }
-    }
-
-    function approveSingle(companyName, btn) {
-      const c = allCompanies.find(x => x.company === companyName);
-      if (!c || !c.contact_email || !c.contact_email.includes('@')) {
-        alert('Is company ki email website par nahi mili hai.');
-        return;
-      }
-      sendBatch([{
-        company: c.company,
-        to: c.contact_email,
-        subject: c.email_subject,
-        body: c.email_body
-      }], btn);
-    }
-
-    function approveAndSendAll() {
-      const ready = allCompanies
-        .filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT')
-        .map(c => ({
-          company: c.company,
-          to: c.contact_email,
-          subject: c.email_subject,
-          body: c.email_body
-        }));
-      if (ready.length === 0) {
-        alert('Bhejne ke liye koi pending valid email nahi bacha hai.');
-        return;
-      }
-      if (!confirm(`Kya aap ${ready.length} companies ko email approve karke send karna chahte hain?`)) return;
-      sendBatch(ready, null);
     }
 
     function setFilter(filterKey, chipBtn) {
@@ -316,20 +163,19 @@
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       let list = [...allCompanies];
 
-      if (currentFilter === 'PENDING') {
-        list = list.filter(c => c.contact_email && c.contact_email.includes('@') && c.email_status !== 'SENT');
-      } else if (currentFilter === 'PASS_70') {
-        list = list.filter(c => Number(c.fit_score || 0) >= 70);
-      } else if (currentFilter === 'HIGH_RFQ') {
-        list = list.filter(c => ((c.rfq_opportunity && c.rfq_opportunity.rating) || '').toLowerCase() === 'high');
-      } else if (currentFilter === 'ACTIVE_PIPELINE') {
-        list = list.filter(c => ['REPLIED', '₹1,500 DRAWING PAID', 'REPEAT CLIENT'].includes(c.pipeline_stage));
+      if (currentFilter === 'EXCELLENT_80') {
+        list = list.filter(c => Number(c.fit_score || 0) >= 80);
+      } else if (currentFilter === 'HIGH_1500') {
+        list = list.filter(c => (c.test_1500_potential || '').toLowerCase() === 'high');
+      } else if (currentFilter === 'HIGH_39K') {
+        list = list.filter(c => (c.future_39000_pilot_potential || '').toLowerCase() === 'high');
+      } else if (currentFilter === 'VERIFIED_EMAIL') {
+        list = list.filter(c => c.contact_email && c.contact_email.includes('@'));
       }
 
       if (q) {
         list = list.filter(c => JSON.stringify(c).toLowerCase().includes(q));
       }
-
       renderCards(list);
     }
 
@@ -337,37 +183,20 @@
       const container = document.getElementById('cards');
       container.innerHTML = '';
       if (list.length === 0) {
-        container.innerHTML = '<div class="summary-box">Is filter mein koi company nahi mili.</div>';
+        container.innerHTML = '<div class="summary-box">Is filter mein koi 70+ qualified company nahi mili.</div>';
         return;
       }
 
       list.forEach((c, idx) => {
         const card = document.createElement('div');
         card.className = 'card';
-        const isSent = c.email_status === 'SENT';
-        const hasEmail = c.contact_email && c.contact_email.includes('@');
         const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
-        const waUrl = rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
-        const currentStage = c.pipeline_stage || (isSent ? 'EMAIL SENT' : 'NEW');
+        const waUrl = rawPhone ? `[https://wa.me/$](https://wa.me/$){rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
         const fuId = `fu-box-${idx}`;
-
-        const fin = c.financial_intelligence || {};
-        const cap = c.manufacturing_capability || {};
-        const rfq = c.rfq_opportunity || {};
-        const rq = c.research_quality || {};
-        const evLinks = Array.isArray(cap.capability_evidence_links) ? cap.capability_evidence_links : [];
-
-        const stageOptions = STAGES.map(st =>
-          `<option value="${st}" ${st === currentStage ? 'selected' : ''}>${st}</option>`
-        ).join('');
-
-        const d3Email = c.followup_day3_email || '';
-        const d7Email = c.followup_day7_email || '';
-        const d3Wa = c.followup_day3_wa || '';
-        const d7Wa = c.followup_day7_wa || '';
-
-        const linksHtml = evLinks.length > 0
-          ? evLinks.map(u => `<a href="${u}" target="_blank">${u}</a>`).join('<br/>')
+        const qaId = `qa-box-${idx}`;
+        const sources = Array.isArray(c.sources) ? c.sources : [];
+        const linksHtml = sources.length > 0
+          ? sources.map(u => `<a href="${u}" target="_blank">${u}</a>`).join('<br/>')
           : `<a href="${c.website_link}" target="_blank">${c.website_link || '-'}</a>`;
 
         card.innerHTML = `
@@ -375,53 +204,51 @@
             <div class="title">#${c.index || (idx + 1)} ${c.company} — <span style="color:#94a3b8;font-weight:400;">${c.city_state}</span></div>
             <div class="badges">
               <span class="badge">Score: ${c.fit_score}/100</span>
-              <span class="badge">RFQ: ${rfq.rating || 'High'}</span>
-              <span class="badge ${isSent ? 'sent' : ''}">${c.email_status || 'PENDING APPROVAL'}</span>
-              <select class="stage-select" onchange='changeStage(${JSON.stringify(c.company)}, this)'>${stageOptions}</select>
+              <span class="badge green">₹1,500 Test: ${c.test_1500_potential || 'Medium'}</span>
+              <span class="badge purple">₹39k Pilot: ${c.future_39000_pilot_potential || 'Medium'}</span>
             </div>
           </div>
-          <div class="row"><strong>Makes:</strong> ${c.what_they_make}</div>
-          <div class="row"><strong>Fit Note:</strong> ${c.fit_reason || '-'}</div>
-          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not found'} | <strong>WhatsApp/Phone:</strong> ${c.contact_whatsapp || 'Not found'}</div>
+          <div class="row"><strong>Industry & CNC:</strong> ${c.industry || 'CNC Machining'} — ${c.cnc_processes || c.what_they_make}</div>
+          <div class="row"><strong>Decision Maker:</strong> ${c.decision_maker || 'Not verified'} | <strong>LinkedIn:</strong> ${c.linkedin && c.linkedin.startsWith('http') ? `<a href="${c.linkedin}" target="_blank" style="color:#38bdf8;">Profile</a>` : (c.linkedin || 'Not verified')}</div>
+          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
 
           <div class="bi-grid">
             <div class="bi-box">
-              <strong>Financial Intelligence</strong>
-              Turnover: ${fin.annual_turnover || 'Unknown'} (FY: ${fin.financial_year || 'Unknown'})<br/>
-              Status: ${fin.financial_status || 'Unknown'}<br/>
-              Size: ${fin.estimated_company_size || 'Unknown'} (Staff: ${fin.employee_count || 'Unknown'})<br/>
-              Locations: ${fin.manufacturing_locations || c.city_state || 'Unknown'}<br/>
-              Export / Parent: ${fin.export_presence || 'Unknown'} | ${fin.parent_company || 'Unknown'}
+              <strong>Drawing & RFQ Evidence</strong>
+              Drawing Work: ${c.drawing_based_work || 'Not verified'}<br/>
+              RFQ Activity: ${c.rfq_activity || 'Not verified'}<br/>
+              Costing Workflow: ${c.costing_workflow || 'Not verified'}
             </div>
             <div class="bi-box">
-              <strong>Manufacturing Capability</strong>
-              Max Size: ${cap.max_component_size || 'Unknown'}<br/>
-              Heavy Fab: ${cap.heavy_fabrication_capability || '-'}<br/>
-              Large/CNC Machining: ${cap.large_part_machining_capability || '-'} / ${cap.cnc_machining_capability || '-'}<br/>
-              Materials: ${cap.materials_processed || '-'}<br/>
-              Industries / OEMs: ${cap.industries_served || '-'} | ${cap.oem_export_customers || '-'}
+              <strong>Qualification & Personalization</strong>
+              Buying Reason: ${c.buying_reason || '-'}<br/>
+              Personalization: ${c.personalization || '-'}<br/>
+              Duplicate Check: ${c.duplicate_status || 'Verified New'}
             </div>
             <div class="bi-box">
-              <strong>RFQ Opportunity & Research Quality</strong>
-              RFQ Rating: ${rfq.rating || 'High'} — ${rfq.evidence || ''}<br/>
-              Confidence: ${rq.research_confidence || 'Medium'} (${rq.verified_manufacturer_status || 'Verified'})<br/>
-              Contact Source: ${rq.contact_source || c.contact_email || '-'}<br/>
-              Evidence Links:<br/>${linksHtml}
+              <strong>Supporting Sources</strong>
+              ${linksHtml}
             </div>
           </div>
 
-          <div class="gap"><strong>Costing Pain:</strong> ${c.website_gap}</div>
-          <div class="draft-box"><strong>Subject:</strong> ${c.email_subject}\n\n${c.email_body}</div>
-          <div class="followup-box" id="${fuId}"><strong>Day 3 Email:</strong>\n${d3Email}\n\n<strong>Day 7 Email:</strong>\n${d7Email}\n\n<strong>Day 3 WhatsApp:</strong> ${d3Wa}\n\n<strong>Day 7 WhatsApp:</strong> ${d7Wa}</div>
+          <div class="qa-box" id="${qaId}" style="display:none;">
+            <strong>1. Why share one drawing?</strong> ${c.q1_why_share_drawing || '-'}<br/>
+            <strong>2. Why pay ₹1,500?</strong> ${c.q2_why_pay_1500 || '-'}<br/>
+            <strong>3. Who to approach?</strong> ${c.q3_who_to_approach || '-'}<br/>
+            <strong>4. Supporting evidence:</strong> ${c.q4_supporting_evidence || '-'}<br/>
+            <strong>5. Still unknown:</strong> ${c.q5_unknown_info || '-'}
+          </div>
+
+          <div class="draft-box"><strong>Test Offer Pitch (Copy-Only — No Auto Send):</strong>\n${c.whatsapp_msg}</div>
+          <div class="followup-box" id="${fuId}"><strong>Email Subject:</strong> ${c.email_subject}\n\n${c.email_body}\n\n<strong>Day 3 Follow-up:</strong>\n${c.followup_day3_email}\n\n<strong>Day 7 Follow-up:</strong>\n${c.followup_day7_email}</div>
+
           <div class="actions">
-            <a class="btn sec" href="${c.website_link}" target="_blank">Open Site</a>
-            <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy WA Msg</button>
+            <a class="btn sec" href="${c.website_link}" target="_blank">Open Website</a>
+            <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy ₹1,500 Pitch</button>
             ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
-            <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email</button>
-            ${d3Wa ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Wa)}, this)'>Copy Day 3 WA</button>` : ''}
-            ${d3Email ? `<button class="fu" onclick='copyText(${JSON.stringify(d3Email)}, this)'>Copy Day 3 Email</button>` : ''}
-            ${(d3Email || d7Email) ? `<button class="fu" onclick="toggleFollowups('${fuId}', this)">View Day 3 & 7 Follow-ups</button>` : ''}
-            ${hasEmail ? `<button class="approve" ${isSent ? 'disabled' : ''} onclick='approveSingle(${JSON.stringify(c.company)}, this)'>${isSent ? 'Email Sent ✓' : 'Approve & Send Email'}</button>` : ''}
+            <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email Draft</button>
+            <button class="fu" onclick="toggleBlock('${qaId}', this, 'View 5 Qualification Answers', 'Hide Qualification Answers')">View 5 Qualification Answers</button>
+            <button class="fu" onclick="toggleBlock('${fuId}', this, 'View Email & Follow-ups', 'Hide Email & Follow-ups')">View Email & Follow-ups</button>
           </div>
         `;
         container.appendChild(card);
@@ -435,15 +262,27 @@
         if (!res.ok) throw new Error('companies.json load nahi hui');
         const data = await res.json();
         document.getElementById('meta').innerText = `Last Updated: ${data.updated_at || '-'} | ${data.source_check || ''}`;
-        document.getElementById('summary').innerHTML = `<strong>Top 3 Heavy-Fab Prospects:</strong> ${data.top_3_summary || 'None'}`;
+        const rep = data.daily_report || {};
+        document.getElementById('dailyReportBox').innerHTML = `
+          <strong>Daily Research Report:</strong>
+          Researched: <b>${rep.total_researched ?? 0}</b> |
+          Qualified (70+): <b>${rep.total_qualified ?? 0}</b> |
+          Rejected: <b>${rep.total_rejected ?? 0}</b> |
+          Duplicates: <b>${rep.duplicates_detected ?? 0}</b> |
+          Verified DMs: <b>${rep.verified_decision_makers ?? 0}</b> |
+          Verified Emails: <b>${rep.verified_business_emails ?? 0}</b><br/>
+          <strong>Top 5 to Approach First:</strong> ${(rep.top_5_prospects || []).join(', ') || 'None'}<br/>
+          <strong>Strong ₹39,000 Pilot Potential:</strong> ${(rep.strong_39000_pilot_companies || []).join(', ') || 'None'}<br/>
+          <span style="color:#94a3b8;font-size:0.78rem;">${rep.missing_info_and_limitations || ''}</span>
+        `;
         allCompanies = data.companies || [];
-        updateStats();
+        updateStats(rep);
         applyFilters();
       } catch (err) {
         document.getElementById('meta').innerText = 'Data load error';
-        document.getElementById('summary').innerHTML = `<strong>Note:</strong> ${err.message}. Pehle workflow run karke companies.json generate karein.`;
+        document.getElementById('dailyReportBox').innerHTML = `<strong>Note:</strong> ${err.message}. Pehle GitHub Action run karke companies.json generate karein.`;
         allCompanies = [];
-        updateStats();
+        updateStats({});
         renderCards([]);
       }
     }
