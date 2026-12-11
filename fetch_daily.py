@@ -29,12 +29,6 @@ CANDIDATE_POOL_TARGET = 100
 MAX_DAILY_QUALIFIED = 15
 MIN_QUALIFY_SCORE = 70
 
-EXACT_WHATSAPP_OFFER = (
-    "Hi Sir, I saw your company makes CNC machined parts. I help fabricators"
-    " price RFQs faster. Send me one drawing and your rates, and you get the"
-    " costing in 24 hours. ₹1,500, refund if not useful. Can I take one?"
-)
-
 # Tier 1 & Tier 2 CNC / Build-to-Print / Precision Machining Queries across Indian Industrial Clusters
 SEARCH_QUERIES = [
     '"CNC machining" "customer drawings" OR "as per drawing" India Pvt Ltd',
@@ -60,21 +54,6 @@ BLOCKED_DOMAINS = [
     "tracxn", "pitchbook", "fundoodata", "companycheck", "allindiafacts",
     "quickcompany", "falconebiz", "cleartax", "vakilsearch", "duckduckgo.com",
     "google.com", "foundit.in", "timesjobs.com",
-    # Excluded large listed corporations so focus stays on 15-150 staff SME CNC manufacturers
-    "bharatforge.com",
-    "elecon.com",
-    "isgec.com",
-    "praj.net",
-    "pennarindustries.com",
-    "anupengg.com",
-    "shanthigears.com",
-    "walchand.com",
-    "mukand.com",
-    "hitechgears.com",
-    "vedantalimited.com",
-    "nesco.in",
-    "tilindia.in",
-    "patelairtemp.com",
 ]
 
 DISQUALIFY_KEYWORDS = [
@@ -459,12 +438,23 @@ def extract_json_object(text):
 
 
 def build_exact_outreach_drafts(company_name, what_they_make):
-  whatsapp_msg = EXACT_WHATSAPP_OFFER
+  # Exact test offer specified by Orvexa Automation
+  whatsapp_msg = (
+      "Hi Sir, I saw your company makes CNC machined parts. I help"
+      " fabricators price RFQs faster. Send me one drawing and your rates,"
+      " and you get the costing in 24 hours. ₹1,500, refund if not useful. Can"
+      " I take one?"
+  )
+
   email_subject = f"One drawing RFQ costing in 24 hours — {company_name}"
   email_body = (
       f"Hi Sir,\n\n"
-      f"{EXACT_WHATSAPP_OFFER}\n\n"
-      f"Work scope: {what_they_make}.\n\n"
+      f"I saw your company makes CNC machined parts ({what_they_make}). I help"
+      f" fabricators price RFQs faster.\n\n"
+      f"Send me one customer drawing and your costing rates, and you get the"
+      f" complete costing in 24 hours.\n"
+      f"- Fee: ₹1,500 before work begins (full refund if not useful).\n\n"
+      f"Can I take one drawing this week?\n\n"
       f"Regards,\n"
       f"Lalit | Orvexa Automation"
   )
@@ -472,7 +462,10 @@ def build_exact_outreach_drafts(company_name, what_they_make):
   day3_email = (
       f"Subject: Re: One drawing RFQ costing in 24 hours — {company_name}\n\n"
       f"Hi Sir,\n\n"
-      f"{EXACT_WHATSAPP_OFFER}\n\n"
+      f"Quick follow-up — if your team has one pending customer drawing this"
+      f" week, send the drawing and your rates. You will get the costing in 24"
+      f" hours (₹1,500, full refund if not useful).\n\n"
+      f"Can I take one?\n\n"
       f"Regards,\n"
       f"Lalit | Orvexa Automation"
   )
@@ -480,13 +473,23 @@ def build_exact_outreach_drafts(company_name, what_they_make):
   day7_email = (
       f"Subject: Closing the loop — ₹1,500 RFQ costing test for {company_name}\n\n"
       f"Hi Sir,\n\n"
-      f"Quick check-in — {EXACT_WHATSAPP_OFFER}\n\n"
+      f"Last quick check-in — whenever your team wants to test 24-hour drawing"
+      f" costing on your own rates (₹1,500, refund if not useful), just reply"
+      f" with one drawing.\n\n"
       f"Regards,\n"
       f"Lalit | Orvexa Automation"
   )
 
-  day3_wa = EXACT_WHATSAPP_OFFER
-  day7_wa = EXACT_WHATSAPP_OFFER
+  day3_wa = (
+      "Hi Sir, quick follow-up — if you have one pending customer drawing this"
+      " week, send it with your rates and get the costing in 24 hours. ₹1,500,"
+      " refund if not useful. Can I take one?"
+  )
+
+  day7_wa = (
+      "Hi Sir, final check-in — whenever you want to try one drawing costing"
+      " in 24 hours on your rates (₹1,500, refund if not useful), let me know."
+  )
 
   return {
       "email_subject": email_subject,
@@ -549,6 +552,7 @@ def call_groq(prompt, api_key, label):
 
 
 def deterministic_strict_qualify(candidates):
+  # Strict scoring without inflating weak companies
   qualified = []
   rejected = 0
   for c in candidates:
@@ -780,6 +784,7 @@ def send_telegram_digest(companies, report, today_str):
 
 
 def main():
+  # Strictly research and qualification only — no outbound emails/calls/CRM writes
   seen = set(load_json(SEEN_FILE, []))
   learnings = load_json(LEARNINGS_FILE, {"notes": [], "best_queries": []})
 
