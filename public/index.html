@@ -3,328 +3,520 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orvexa Lead & Outreach Dashboard</title>
+  <title>Orvexa Daily Lead Research & Outreach</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
       margin: 0;
-      padding: 20px;
+      padding: 18px;
+      line-height: 1.5;
     }
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .panel {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
       padding: 16px;
       margin-bottom: 16px;
     }
-    .btn {
+    .report-line { font-size: 14px; color: #cbd5e1; margin: 4px 0; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-card {
       background: #0f172a;
-      color: #ffffff;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    .stat-lbl { font-size: 12px; color: #94a3b8; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button, .btn-link {
       border: none;
       border-radius: 8px;
-      padding: 10px 16px;
+      padding: 9px 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      margin-right: 8px;
-      margin-top: 6px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .btn.primary {
-      background: #2563eb;
-    }
-    .btn.success {
-      background: #059669;
-    }
-    .banner {
+    .btn-email { background: #2563eb; color: #fff; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-copy { background: #334155; color: #f8fafc; }
+    .btn-filter { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-filter.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    .status-banner {
       display: none;
+      margin-top: 12px;
       padding: 12px 14px;
       border-radius: 8px;
       font-weight: 600;
-      margin-top: 12px;
+      font-size: 14px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 14px;
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+      margin-bottom: 10px;
     }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 14px;
+    .lead-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .lead-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
     }
     .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
-      background: #fef3c7;
-      color: #92400e;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #334155;
+      color: #f8fafc;
     }
-    .badge.sent {
-      background: #d1fae5;
-      color: #065f46;
+    .badge.sent { background: #16a34a; color: #fff; }
+    .badge.score { background: #0284c7; color: #fff; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
     }
-    input[type="text"] {
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
+    details {
+      margin-top: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
       border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    summary { cursor: pointer; font-weight: 600; color: #38bdf8; }
+    pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      background: #1e293b;
+      padding: 10px;
+      border-radius: 6px;
+      color: #e2e8f0;
+      margin: 6px 0;
+    }
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .tracker-grid input {
       width: 100%;
-      max-width: 360px;
-      box-sizing: border-box;
-      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      margin-top: 4px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="panel">
-      <h2 style="margin: 0 0 6px 0;">Orvexa Daily Lead Research & Outreach</h2>
-      <div id="reportSummary" style="font-size: 14px; color: #334155;">Loading report...</div>
-
-      <div style="margin-top: 12px;">
-        <button class="btn primary" onclick="triggerDiscover()">Find 15 New Companies</button>
-        <button class="btn success" onclick="sendAllEmailsWithPin()">Send All Emails (PIN)</button>
-        <button class="btn" onclick="copyAllVerifiedEmails()">Copy All Verified Emails</button>
-        <button class="btn" onclick="loadCompanies()">Refresh Data</button>
+  <div class="wrap">
+    <!-- Daily Research Report -->
+    <div class="box">
+      <div id="topReportLine" class="report-line" style="font-weight:700; color:#f8fafc;">
+        Daily Research Report: Loading...
+      </div>
+      <div id="top5Line" class="report-line">Top 5 to Approach First: None</div>
+      <div id="pilot39kLine" class="report-line">Strong ₹39,000 Pilot Potential: None</div>
+      <div id="limitationsLine" class="report-line" style="color:#94a3b8;">
+        Gmail deep check: Loading... | HubSpot read-only: Loading...
       </div>
 
-      <div id="webStatusBanner" class="banner"></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div id="stResearched" class="stat-num">0</div><div class="stat-lbl">Researched</div></div>
+        <div class="stat-card"><div id="stQualified" class="stat-num">0</div><div class="stat-lbl">Qualified (70+)</div></div>
+        <div class="stat-card"><div id="stRejected" class="stat-num">0</div><div class="stat-lbl">Rejected</div></div>
+        <div class="stat-card"><div id="stDuplicates" class="stat-num">0</div><div class="stat-lbl">Duplicates</div></div>
+        <div class="stat-card"><div id="stEmails" class="stat-num">0</div><div class="stat-lbl">Verified Emails</div></div>
+        <div class="stat-card"><div id="stHigh1500" class="stat-num">0</div><div class="stat-lbl">High ₹1,500 Test</div></div>
+        <div class="stat-card"><div id="stHigh39k" class="stat-num">0</div><div class="stat-lbl">High ₹39k Pilot</div></div>
+      </div>
+
+      <div style="margin-top:14px; font-weight:700; font-size:14px;">1-Click Bulk Outreach:</div>
+      <div class="btn-row">
+        <button class="btn-email" onclick="sendAllEmailsWithPin()">Send All Emails (PIN)</button>
+        <button class="btn-wa" onclick="openAllWhatsApp()">Send All via WhatsApp (Open All)</button>
+        <button class="btn-copy" onclick="copyAllVerifiedEmails()">Copy All Verified Emails</button>
+        <button class="btn-copy" onclick="loadData()">Refresh Data</button>
+      </div>
+
+      <!-- Web Send Confirmation Banner -->
+      <div id="webOutreachBanner" class="status-banner"></div>
     </div>
 
-    <div class="panel">
-      <strong>Search & Filter</strong><br />
-      <input id="searchInput" type="text" placeholder="Search company, city, CNC process, email..." oninput="renderFiltered()" />
+    <!-- Search & Filters -->
+    <div class="box">
+      <input
+        id="searchBox"
+        class="search-input"
+        type="text"
+        placeholder="Search company, city, CNC process (VMC/HMC/Turning), decision maker, or score..."
+        oninput="renderCompanies()"
+      />
+      <div class="btn-row" id="filterBar">
+        <button class="btn-filter active" data-filter="all" onclick="setFilter('all', this)">All Qualified (70+)</button>
+        <button class="btn-filter" data-filter="80plus" onclick="setFilter('80plus', this)">Excellent (80+)</button>
+        <button class="btn-filter" data-filter="high1500" onclick="setFilter('high1500', this)">High ₹1,500 Test</button>
+        <button class="btn-filter" data-filter="high39k" onclick="setFilter('high39k', this)">High ₹39k Pilot</button>
+        <button class="btn-filter" data-filter="email" onclick="setFilter('email', this)">Verified Email</button>
+      </div>
     </div>
 
-    <div id="companiesGrid" class="grid"></div>
+    <!-- Companies List -->
+    <div id="companiesContainer"></div>
+
+    <!-- 100-Message Validation Tracker -->
+    <div class="box">
+      <div style="font-weight:700; font-size:15px;">100-Message Validation Tracker (Manual Outreach Log)</div>
+      <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Outreach ke baad apne real numbers yahan track karein:</div>
+      <div class="tracker-grid">
+        <div>
+          <label style="font-size:12px;">Total Messages Sent</label>
+          <input id="trkSent" type="text" placeholder="0" oninput="saveTracker()" />
+        </div>
+        <div>
+          <label style="font-size:12px;">Replies / Positive Replies</label>
+          <input id="trkReplies" type="text" placeholder="e.g. 10 replies / 4 positive" oninput="saveTracker()" />
+        </div>
+        <div>
+          <label style="font-size:12px;">Drawings Shared / Paid ₹1,500</label>
+          <input id="trkPaid" type="text" placeholder="e.g. 3 drawings / 2 paid" oninput="saveTracker()" />
+        </div>
+        <div>
+          <label style="font-size:12px;">₹39,000 Pilot Pipeline</label>
+          <input id="trkPilot" type="text" placeholder="e.g. 1 demo scheduled" oninput="saveTracker()" />
+        </div>
+        <div>
+          <label style="font-size:12px;">Next Decision</label>
+          <input id="trkDecision" type="text" placeholder="Pending Validation" oninput="saveTracker()" />
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
-    const CONFIG = {
-      owner: "YOUR_GITHUB_USERNAME",
-      repo: "aily-company-finder",
-      workflowFile: "daily_leads.yml",
-      pin: "1234"
-    };
+    const GITHUB_OWNER = "lalitautomations"; // apna GitHub username check kar lein
+    const GITHUB_REPO = "aily-company-finder";
+    const WORKFLOW_FILE = "daily_leads.yml"; // apni .github/workflows/ file ka exact naam
+    const OUTREACH_PIN = "0420";
 
-    let currentData = { companies: [], daily_report: {} };
+    let appData = { companies: [], daily_report: {} };
+    let activeFilter = "all";
 
-    function setWebStatus(message, type = "info") {
-      const el = document.getElementById("webStatusBanner");
-      el.style.display = "block";
-      if (type === "error") {
-        el.style.background = "#fef2f2";
-        el.style.color = "#991b1b";
-        el.style.border = "1px solid #ef4444";
-      } else if (type === "success") {
-        el.style.background = "#ecfdf5";
-        el.style.color = "#065f46";
-        el.style.border = "1px solid #10b981";
+    function showWebBanner(msg, type = "info") {
+      const b = document.getElementById("webOutreachBanner");
+      b.style.display = "block";
+      if (type === "success") {
+        b.style.background = "#064e3b";
+        b.style.color = "#a7f3d0";
+        b.style.border = "1px solid #10b981";
+      } else if (type === "error") {
+        b.style.background = "#7f1d1d";
+        b.style.color = "#fecaca";
+        b.style.border = "1px solid #ef4444";
       } else {
-        el.style.background = "#eff6ff";
-        el.style.color = "#1e40af";
-        el.style.border = "1px solid #3b82f6";
+        b.style.background = "#1e3a8a";
+        b.style.color = "#bfdbfe";
+        b.style.border = "1px solid #3b82f6";
       }
-      el.textContent = message;
+      b.textContent = msg;
     }
 
-    function getGitHubToken() {
-      let token = localStorage.getItem("orvexa_gh_pat") || "";
-      if (!token) {
-        token = prompt("Enter GitHub Personal Access Token (workflow scope):");
-        if (!token) return "";
-        localStorage.setItem("orvexa_gh_pat", token.trim());
-      }
-      return token.trim();
+    function formatWaLink(phone, text) {
+      const digits = (phone || "").replace(/\D/g, "");
+      if (digits.length < 10) return "";
+      const num = digits.length === 10 ? "91" + digits : digits;
+      return `[https://wa.me/$](https://wa.me/$){num}?text=${encodeURIComponent(text || "")}`;
     }
 
-    async function dispatchWorkflow(mode, approvedNumbers = "") {
-      const token = getGitHubToken();
-      if (!token) {
-        setWebStatus("GitHub token required to trigger workflow.", "error");
-        return false;
+    function openAllWhatsApp() {
+      const list = (appData.companies || []).filter(c => formatWaLink(c.contact_whatsapp, c.whatsapp_msg));
+      if (!list.length) {
+        showWebBanner("Is batch mein koi verified WhatsApp number nahi mila.", "error");
+        return;
       }
-
-      const url = `[https://api.github.com/repos/$](https://api.github.com/repos/$){CONFIG.owner}/${CONFIG.repo}/actions/workflows/${CONFIG.workflowFile}/dispatches`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Accept": "application/vnd.github+json",
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: {
-            mode: mode,
-            approved_numbers: approvedNumbers
-          }
-        })
+      list.forEach((c, i) => {
+        setTimeout(() => {
+          window.open(formatWaLink(c.contact_whatsapp, c.whatsapp_msg), "_blank", "noopener");
+        }, i * 400);
       });
-
-      if (res.status === 204) {
-        return true;
-      }
-      if (res.status === 401 || res.status === 403) {
-        localStorage.removeItem("orvexa_gh_pat");
-      }
-      const errText = await res.text();
-      setWebStatus(`Trigger failed (${res.status}): ${errText}`, "error");
-      return false;
+      showWebBanner(`Opened ${list.length} WhatsApp chats.`, "success");
     }
 
-    async function triggerDiscover() {
-      setWebStatus("Starting research for 15 new qualified companies...", "info");
-      const ok = await dispatchWorkflow("discover", "");
-      if (ok) {
-        setWebStatus("Research started on GitHub Actions. Checking for 15 new companies...", "info");
-        pollForNewCompanies();
+    function copyAllVerifiedEmails() {
+      const emails = [...new Set(
+        (appData.companies || [])
+          .map(c => c.contact_email)
+          .filter(e => e && e.includes("@") && e !== "Not verified")
+      )];
+      if (!emails.length) {
+        showWebBanner("Copy karne ke liye koi verified email nahi hai.", "error");
+        return;
       }
+      navigator.clipboard.writeText(emails.join(", "));
+      showWebBanner(`Copied ${emails.length} verified emails to clipboard.`, "success");
     }
 
     async function sendAllEmailsWithPin() {
       const entered = prompt("Enter PIN to Send All Verified Emails:");
       if (entered === null) return;
-      if (entered.trim() !== CONFIG.pin) {
-        setWebStatus("Send failed: Invalid PIN.", "error");
+      if (entered.trim() !== OUTREACH_PIN) {
+        showWebBanner("❌ Invalid PIN! Emails were not sent.", "error");
         return;
       }
 
-      setWebStatus("Sending all verified emails...", "info");
-      const ok = await dispatchWorkflow("send_approved", "ALL");
-      if (ok) {
-        setWebStatus("Send All Emails request accepted. Sending emails via Gmail...", "info");
-        pollForSentConfirmation();
+      let pat = localStorage.getItem("orvexa_gh_pat") || "";
+      if (!pat) {
+        pat = prompt("Enter GitHub Personal Access Token (saved once in browser):");
+        if (!pat) return;
+        localStorage.setItem("orvexa_gh_pat", pat.trim());
+      }
+
+      showWebBanner("⏳ Sending all verified emails... Please wait.", "info");
+
+      try {
+        const res = await fetch(
+          `[https://api.github.com/repos/$](https://api.github.com/repos/$){GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+          {
+            method: "POST",
+            headers: {
+              "Accept": "application/vnd.github+json",
+              "Authorization": `Bearer ${pat.trim()}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              ref: "main",
+              inputs: {
+                mode: "send_approved",
+                approved_numbers: "ALL"
+              }
+            })
+          }
+        );
+
+        if (res.status === 204) {
+          showWebBanner("🚀 Send All Emails triggered! Gmail se emails bheje ja rahe hain (~30-45 sec)...", "info");
+          pollForSentConfirmation();
+        } else {
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem("orvexa_gh_pat");
+          }
+          const errText = await res.text();
+          showWebBanner(`❌ GitHub Error (${res.status}): ${errText}`, "error");
+        }
+      } catch (err) {
+        showWebBanner(`❌ Network Error: ${err.message}`, "error");
       }
     }
 
     function pollForSentConfirmation() {
-      let ticks = 0;
-      const maxTicks = 24; // ~2 minutes
+      const prevSentAt = appData.last_outreach_at || "";
+      let attempts = 0;
+      const maxAttempts = 24;
 
-      const interval = setInterval(async () => {
-        ticks++;
+      const timer = setInterval(async () => {
+        attempts++;
         try {
           const resp = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
           if (!resp.ok) return;
           const data = await resp.json();
-          const companies = data.companies || [];
-          const sentList = companies.filter(c => c.email_status === "SENT");
+          const sentCount = (data.companies || []).filter(c => c.email_status === "SENT").length;
 
-          if (sentList.length > 0 && data.last_outreach_at) {
-            clearInterval(interval);
-            currentData = data;
-            renderAll();
-            setWebStatus(
-              `Send Successful — ${sentList.length} verified email(s) sent (${data.last_outreach_at}).`,
+          if (sentCount > 0 && data.last_outreach_at && data.last_outreach_at !== prevSentAt) {
+            clearInterval(timer);
+            appData = data;
+            renderReport();
+            renderCompanies();
+            showWebBanner(
+              `✅ Send Successful! Send All Email completed — ${sentCount} verified emails sent via Gmail (${data.last_outreach_at}).`,
               "success"
             );
-          } else if (ticks >= maxTicks) {
-            clearInterval(interval);
-            setWebStatus("Still processing in GitHub Actions. Click Refresh Data in a moment.", "info");
+          } else if (attempts >= maxAttempts) {
+            clearInterval(timer);
+            showWebBanner("⏳ Process background mein chal raha hai — 15 second baad Refresh Data dabayein.", "info");
           }
         } catch (_) {}
       }, 5000);
     }
 
-    function pollForNewCompanies() {
-      const prevUpdated = currentData.updated_at || "";
-      let ticks = 0;
-      const maxTicks = 36; // ~3 minutes
-
-      const interval = setInterval(async () => {
-        ticks++;
-        try {
-          const resp = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
-          if (!resp.ok) return;
-          const data = await resp.json();
-          if (data.updated_at && data.updated_at !== prevUpdated) {
-            clearInterval(interval);
-            currentData = data;
-            renderAll();
-            setWebStatus(
-              `Research Complete — ${data.companies?.length || 0} companies loaded (${data.updated_at}).`,
-              "success"
-            );
-          } else if (ticks >= maxTicks) {
-            clearInterval(interval);
-            setWebStatus("Research is still running. Click Refresh Data shortly.", "info");
-          }
-        } catch (_) {}
-      }, 5000);
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll("#filterBar .btn-filter").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderCompanies();
     }
 
-    function copyAllVerifiedEmails() {
-      const emails = (currentData.companies || [])
-        .map(c => c.contact_email)
-        .filter(e => e && e.includes("@") && e !== "Not verified");
-      const unique = [...new Set(emails)];
-      if (!unique.length) {
-        setWebStatus("No verified emails to copy.", "error");
-        return;
-      }
-      navigator.clipboard.writeText(unique.join(", "));
-      setWebStatus(`Copied ${unique.length} verified emails to clipboard.`, "success");
+    function renderReport() {
+      const r = appData.daily_report || {};
+      const companies = appData.companies || [];
+      const high1500 = companies.filter(c => (c.test_1500_potential || "").toLowerCase() === "high").length;
+      const high39k = companies.filter(c => (c.future_39000_pilot_potential || "").toLowerCase() === "high").length;
+
+      document.getElementById("topReportLine").textContent =
+        `Daily Research Report (${appData.updated_at || "N/A"}): Researched: ${r.total_researched || 0} | Qualified (70+): ${r.total_qualified || 0} | Rejected: ${r.total_rejected || 0} | Duplicates: ${r.duplicates_detected || 0} | Verified DMs: ${r.verified_decision_makers || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
+
+      document.getElementById("top5Line").textContent =
+        `Top 5 to Approach First: ${(r.top_5_prospects && r.top_5_prospects.length) ? r.top_5_prospects.join(", ") : "None"}`;
+
+      document.getElementById("pilot39kLine").textContent =
+        `Strong ₹39,000 Pilot Potential: ${(r.strong_39000_pilot_companies && r.strong_39000_pilot_companies.length) ? r.strong_39000_pilot_companies.join(", ") : "None"}`;
+
+      document.getElementById("limitationsLine").textContent =
+        r.missing_info_and_limitations || "Gmail deep check: Active | HubSpot read-only: Unavailable";
+
+      document.getElementById("stResearched").textContent = r.total_researched || 0;
+      document.getElementById("stQualified").textContent = r.total_qualified || 0;
+      document.getElementById("stRejected").textContent = r.total_rejected || 0;
+      document.getElementById("stDuplicates").textContent = r.duplicates_detected || 0;
+      document.getElementById("stEmails").textContent = r.verified_business_emails || 0;
+      document.getElementById("stHigh1500").textContent = high1500;
+      document.getElementById("stHigh39k").textContent = high39k;
     }
 
-    function renderAll() {
-      const r = currentData.daily_report || {};
-      document.getElementById("reportSummary").textContent =
-        `Updated: ${currentData.updated_at || "N/A"} | Researched: ${r.total_researched || 0} | Qualified (70+): ${r.total_qualified || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
-      renderFiltered();
+    function copyText(txt, label) {
+      navigator.clipboard.writeText(txt || "");
+      showWebBanner(`Copied ${label}.`, "success");
     }
 
-    function renderFiltered() {
-      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
-      const list = (currentData.companies || []).filter(c => {
-        if (!q) return true;
-        return JSON.stringify(c).toLowerCase().includes(q);
+    function renderCompanies() {
+      const q = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+      const filtered = (appData.companies || []).filter(c => {
+        if (activeFilter === "80plus" && (c.fit_score || 0) < 80) return false;
+        if (activeFilter === "high1500" && (c.test_1500_potential || "").toLowerCase() !== "high") return false;
+        if (activeFilter === "high39k" && (c.future_39000_pilot_potential || "").toLowerCase() !== "high") return false;
+        if (activeFilter === "email" && (!c.contact_email || !c.contact_email.includes("@"))) return false;
+        if (q && !JSON.stringify(c).toLowerCase().includes(q)) return false;
+        return true;
       });
 
-      const grid = document.getElementById("companiesGrid");
-      if (!list.length) {
-        grid.innerHTML = `<div class="panel">No matching companies found.</div>`;
+      const container = document.getElementById("companiesContainer");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="box" style="color:#94a3b8;">Is filter mein koi 70+ qualified company nahi mili.</div>`;
         return;
       }
 
-      grid.innerHTML = list.map(c => {
+      container.innerHTML = filtered.map(c => {
         const isSent = c.email_status === "SENT";
+        const waUrl = formatWaLink(c.contact_whatsapp, c.whatsapp_msg);
         return `
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <strong>#${c.index} ${c.company || ""}</strong>
-              <span class="badge ${isSent ? "sent" : ""}">${c.email_status || "PENDING APPROVAL"}</span>
+          <div class="lead-card">
+            <div class="lead-head">
+              <div>
+                <strong style="font-size:16px;">#${c.index}. ${c.company || ""}</strong>
+                <div style="font-size:13px; color:#94a3b8;">${c.city_state || "India"} • ${c.industry || "CNC Precision Machining"}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge score">Score: ${c.fit_score || 0}/100</span>
+                <span class="badge">₹1,500: ${c.test_1500_potential || "Medium"}</span>
+                <span class="badge">₹39k Pilot: ${c.future_39000_pilot_potential || "Medium"}</span>
+                <span class="badge ${isSent ? "sent" : ""}">${c.email_status || "PENDING APPROVAL"}</span>
+              </div>
             </div>
-            <div style="font-size:13px; color:#475569; margin-top:6px;">
-              <div><strong>Score:</strong> ${c.fit_score || 0}/100 | <strong>City:</strong> ${c.city_state || "India"}</div>
-              <div><strong>Makes:</strong> ${c.what_they_make || ""}</div>
+
+            <div class="meta-grid">
+              <div><strong>Makes:</strong> ${c.what_they_make || "Not verified"}</div>
+              <div><strong>Processes:</strong> ${c.cnc_processes || "Not verified"}</div>
+              <div><strong>Decision Maker:</strong> ${c.decision_maker || "Not verified"}</div>
               <div><strong>Email:</strong> ${c.contact_email || "Not verified"}</div>
-              <div><strong>Website:</strong> ${c.website_link ? `<a href="${c.website_link}" target="_blank" rel="noopener">Open Site</a>` : "Not verified"}</div>
+              <div><strong>WhatsApp / Phone:</strong> ${c.contact_whatsapp || "Not verified"}</div>
+              <div><strong>Website:</strong> ${c.website_link ? `<a href="${c.website_link}" target="_blank" rel="noopener" style="color:#38bdf8;">${c.website_link}</a>` : "Not verified"}</div>
             </div>
+
+            <div class="btn-row">
+              ${waUrl ? `<a class="btn-link btn-wa" href="${waUrl}" target="_blank" rel="noopener">WhatsApp Direct</a>` : ""}
+              ${c.contact_email && c.contact_email.includes("@") ? `<button class="btn-copy" onclick='copyText(${JSON.stringify(c.contact_email)}, "Email")'>Copy Email</button>` : ""}
+              <button class="btn-copy" onclick='copyText(${JSON.stringify(c.email_body || "")}, "Email Draft")'>Copy Email Draft</button>
+              <button class="btn-copy" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, "WhatsApp Draft")'>Copy WA Draft</button>
+            </div>
+
+            <details>
+              <summary>View Q1–Q5 Qualification & Outreach Drafts</summary>
+              <div style="margin-top:8px;">
+                <p><strong>Q1 (Why share drawing):</strong> ${c.q1_why_share_drawing || ""}</p>
+                <p><strong>Q2 (Why pay ₹1,500):</strong> ${c.q2_why_pay_1500 || ""}</p>
+                <p><strong>Q3 (Who to approach):</strong> ${c.q3_who_to_approach || ""}</p>
+                <p><strong>Q4 (Supporting evidence):</strong> ${c.q4_supporting_evidence || ""}</p>
+                <p><strong>Q5 (Unknown info):</strong> ${c.q5_unknown_info || ""}</p>
+                <strong>Email Subject:</strong> ${c.email_subject || ""}
+                <pre>${c.email_body || ""}</pre>
+                <strong>WhatsApp Message:</strong>
+                <pre>${c.whatsapp_msg || ""}</pre>
+              </div>
+            </details>
           </div>
         `;
       }).join("");
     }
 
-    async function loadCompanies() {
+    function saveTracker() {
+      localStorage.setItem("orvexa_tracker", JSON.stringify({
+        sent: document.getElementById("trkSent").value,
+        replies: document.getElementById("trkReplies").value,
+        paid: document.getElementById("trkPaid").value,
+        pilot: document.getElementById("trkPilot").value,
+        decision: document.getElementById("trkDecision").value
+      }));
+    }
+
+    function loadTracker() {
+      try {
+        const t = JSON.parse(localStorage.getItem("orvexa_tracker") || "{}");
+        document.getElementById("trkSent").value = t.sent || "0";
+        document.getElementById("trkReplies").value = t.replies || "";
+        document.getElementById("trkPaid").value = t.paid || "";
+        document.getElementById("trkPilot").value = t.pilot || "";
+        document.getElementById("trkDecision").value = t.decision || "Pending Validation";
+      } catch (_) {}
+    }
+
+    async function loadData() {
       try {
         const resp = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) throw new Error("companies.json not found");
-        currentData = await resp.json();
-        renderAll();
+        appData = await resp.json();
+        renderReport();
+        renderCompanies();
       } catch (err) {
-        document.getElementById("reportSummary").textContent = `Could not load companies.json: ${err.message}`;
+        document.getElementById("topReportLine").textContent = `Daily Research Report: Error loading data (${err.message})`;
       }
     }
 
-    loadCompanies();
+    loadTracker();
+    loadData();
   </script>
 </body>
 </html>
