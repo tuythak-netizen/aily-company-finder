@@ -31,9 +31,10 @@ LEARNINGS_FILE = "data/learnings.json"
 PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 
+CANDIDATE_POOL_TARGET = 100
 MAX_DAILY_QUALIFIED = 15
 MIN_QUALIFY_SCORE = 70
-MAX_SEARCH_ROUNDS = 4
+MAX_SEARCH_ROUNDS = 6
 
 EXACT_WHATSAPP_OFFER = (
     "Hi Sir, I saw your company makes CNC machined parts. I help fabricators"
@@ -58,6 +59,8 @@ SEARCH_QUERIES = [
     '"machined components" "ISO 9001" "enquiry" OR "rfq" Chennai OR Hyderabad',
     '"custom precision components" CNC milling turning Vadodara OR Aurangabad',
     '"precision machined parts" "customer specification" manufacturer Kolhapur OR Belgaum',
+    '"CNC turned components" "auto parts" OR "precision parts" manufacturer Delhi OR NCR',
+    '"VMC machining" "precision parts" manufacturer Jaipur OR Bhiwadi',
 ]
 
 BLOCKED_DOMAINS = [
@@ -383,7 +386,7 @@ def scrape_website_details(url):
   }
 
 
-def collect_candidates(banned_set, query_batch, already_checked_domains):
+def collect_candidates(banned_set, query_batch, already_checked_domains, max_new_hits=45):
   raw_hits = search_web_batch(query_batch)
   queued_hits = []
   duplicates_detected = 0
@@ -414,7 +417,7 @@ def collect_candidates(banned_set, query_batch, already_checked_domains):
         "snippet": body,
         "query_used": r.get("query", ""),
     })
-    if len(queued_hits) >= 45:
+    if len(queued_hits) >= max_new_hits:
       break
 
   candidates = []
@@ -694,7 +697,7 @@ def deterministic_strict_qualify(candidates):
   return qualified, rejected
 
 
-def qualify_with_agent(candidates, learnings_data, needed_count):
+def qualify_with_agent(candidates, learnings_data, target_count=MAX_DAILY_QUALIFIED):
   if not candidates:
     return [], 0, {}
 
@@ -710,14 +713,14 @@ def qualify_with_agent(candidates, learnings_data, needed_count):
           "evidence_urls": c["evidence_urls"],
           "site_summary": c["site_summary"][:650],
       }
-      for c in candidates[:40]
+      for c in candidates[:100]
   ]
 
   prompt = f"""
 You are the Orvexa Automation B2B Lead Research and Customer Qualification Analyst.
 
 OBJECTIVE:
-Find real Indian SME manufacturers (15–150 employees, owner-led) that make CNC machined components (CNC Turning, Milling, VMC, HMC, Job Work, Automotive, Build-to-Print) against customer drawings and are likely to buy Orvexa's ₹1,500 24-hour RFQ Costing Test (refund if not useful), plus evaluate future ₹39,000 + GST RFQ-to-Quotation Automation Pilot potential.
+Evaluate the researched Indian manufacturing candidates and return the BEST {target_count} SME manufacturers (15–150 employees, owner-led) that make CNC machined components (CNC Turning, Milling, VMC, HMC, Job Work, Automotive, Build-to-Print) against customer drawings and are likely to buy Orvexa's ₹1,500 24-hour RFQ Costing Test (refund if not useful), plus evaluate future ₹39,000 + GST RFQ-to-Quotation Automation Pilot potential.
 
 STRICT RULES:
 1. NEVER invent company names, employee counts, decision-maker names, LinkedIn URLs, emails, or phone numbers. If unavailable in evidence, write "Not verified".
@@ -730,7 +733,7 @@ STRICT RULES:
   - D. Company size and operational suitability (15-150 staff, owner-led): 10
   - E. Decision-maker accessibility: 10
   - F. Likelihood of trying a ₹1,500 paid test: 15
-5. ONLY include companies scoring 70 or above (up to {needed_count} companies). NEVER inflate scores.
+5. ONLY include companies scoring 70 or above, ranked from highest score to lowest, up to {target_count} companies.
 
 Return ONLY valid JSON:
 {{
@@ -789,10 +792,10 @@ Candidates:
         valid_list.append(item)
     valid_list.sort(key=lambda x: int(x.get("lead_score", 0)), reverse=True)
     rej = int(res.get("rejected_count") or max(0, len(condensed) - len(valid_list)))
-    return valid_list[:needed_count], rej, res
+    return valid_list[:target_count], rej, res
 
   det_list, det_rej = deterministic_strict_qualify(candidates)
-  return det_list[:needed_count], det_rej, {}
+  return det_list[:target_count], det_rej, {}
 
 
 def send_telegram_digest(companies, report, today_str):
@@ -878,166 +881,171 @@ def main():
   day_idx = datetime.now().timetuple().tm_yday % len(all_q)
   ordered_q = all_q[day_idx:] + all_q[:day_idx]
 
-  final_companies = []
-  pending_queue = []
-  used_domains = set()
+  all_candidates = []
+  cand_by_domain = {}
   already_checked_domains = set()
-
-  total_candidates_researched = 0
   total_duplicates_detected = 0
-  total_rejected_count = 0
-  all_new_notes = []
-  all_suggested_queries = []
 
-  batch_size = 5
+  batch_size = 4
   round_num = 0
 
-  while len(final_companies) < MAX_DAILY_QUALIFIED and round_num < MAX_SEARCH_ROUNDS:
+  # Step 1: Research up to 100 fresh candidates across search rounds
+  while len(all_candidates) < CANDIDATE_POOL_TARGET and round_num < MAX_SEARCH_ROUNDS:
     start_q = (round_num * batch_size) % len(ordered_q)
     query_batch = [
         ordered_q[(start_q + k) % len(ordered_q)] for k in range(batch_size)
     ]
     round_num += 1
+    remaining_pool = CANDIDATE_POOL_TARGET - len(all_candidates)
     print(
-        f"--- Search Round {round_num}/{MAX_SEARCH_ROUNDS} | Found so far: {len(final_companies)}/{MAX_DAILY_QUALIFIED} ---"
+        f"--- Research Round {round_num}/{MAX_SEARCH_ROUNDS} | Researched: {len(all_candidates)}/{CANDIDATE_POOL_TARGET} ---"
     )
 
-    candidates, dup_count = collect_candidates(
-        full_banned, query_batch, already_checked_domains
+    batch_cands, dup_count = collect_candidates(
+        full_banned, query_batch, already_checked_domains, max_new_hits=min(35, remaining_pool + 10)
     )
-    total_candidates_researched += len(candidates)
     total_duplicates_detected += dup_count
 
-    if not candidates:
+    for c in batch_cands:
+      if len(all_candidates) >= CANDIDATE_POOL_TARGET:
+        break
+      if c["domain"] not in cand_by_domain:
+        cand_by_domain[c["domain"]] = c
+        all_candidates.append(c)
+
+  # Step 2: AI qualifies from the researched pool and picks top 15 (70+ score)
+  qualified_raw, rejected_count, ai_meta = qualify_with_agent(
+      all_candidates, learnings, MAX_DAILY_QUALIFIED
+  )
+
+  # If AI returned fewer than 15, supplement with deterministic scoring from remaining pool
+  if len(qualified_raw) < MAX_DAILY_QUALIFIED:
+    det_list, _ = deterministic_strict_qualify(all_candidates)
+    existing_sites = {(x.get("website") or "").lower().strip() for x in qualified_raw}
+    existing_names = {(x.get("company_name") or "").lower().strip() for x in qualified_raw}
+    for d_item in det_list:
+      if len(qualified_raw) >= MAX_DAILY_QUALIFIED:
+        break
+      if (d_item.get("website") or "").lower().strip() not in existing_sites and (d_item.get("company_name") or "").lower().strip() not in existing_names:
+        qualified_raw.append(d_item)
+
+  final_companies = []
+  pending_queue = []
+  used_domains = set()
+
+  for item in qualified_raw:
+    if len(final_companies) >= MAX_DAILY_QUALIFIED:
+      break
+    site = (item.get("website") or "").strip()
+    dom = (
+        urlparse(site).netloc.lower().replace("www.", "")
+        if site.startswith("http")
+        else ""
+    )
+    if not dom:
+      cname = (item.get("company_name") or "").lower().strip()
+      for d, c in cand_by_domain.items():
+        if cname and cname in c.get("title", "").lower():
+          dom = d
+          break
+    if not dom or dom in full_banned or dom in used_domains:
       continue
 
-    cand_by_domain = {c["domain"]: c for c in candidates}
-    needed = MAX_DAILY_QUALIFIED - len(final_companies)
-    qualified_raw, rejected_count, ai_meta = qualify_with_agent(
-        candidates, learnings, needed
-    )
-    total_rejected_count += rejected_count
+    cand_ref = cand_by_domain.get(dom, {})
+    email_val = (item.get("email") or "").strip()
+    if (not email_val or email_val == "Not verified") and cand_ref.get("emails"):
+      email_val = cand_ref["emails"][0]
+    if not email_val or "@" not in email_val:
+      email_val = "Not verified"
 
-    for note in ai_meta.get("new_notes", []):
-      if note and note not in all_new_notes:
-        all_new_notes.append(note)
-    sq = (ai_meta.get("suggested_query") or "").strip()
-    if sq:
-      all_suggested_queries.append(sq)
-
-    for item in qualified_raw:
-      if len(final_companies) >= MAX_DAILY_QUALIFIED:
-        break
-      site = (item.get("website") or "").strip()
-      dom = (
-          urlparse(site).netloc.lower().replace("www.", "")
-          if site.startswith("http")
-          else ""
-      )
-      if not dom:
-        cname = (item.get("company_name") or "").lower().strip()
-        for d, c in cand_by_domain.items():
-          if cname and cname in c.get("title", "").lower():
-            dom = d
-            break
-      if not dom or dom in full_banned or dom in used_domains:
+    if "@" in email_val:
+      em_dom = email_val.split("@")[-1].lower().replace("www.", "")
+      if em_dom in full_banned:
+        total_duplicates_detected += 1
         continue
 
-      cand_ref = cand_by_domain.get(dom, {})
-      email_val = (item.get("email") or "").strip()
-      if (not email_val or email_val == "Not verified") and cand_ref.get("emails"):
-        email_val = cand_ref["emails"][0]
-      if not email_val or "@" not in email_val:
-        email_val = "Not verified"
+    used_domains.add(dom)
+    seen.add(dom)
+    full_banned.add(dom)
 
-      if "@" in email_val:
-        em_dom = email_val.split("@")[-1].lower().replace("www.", "")
-        if em_dom in full_banned:
-          total_duplicates_detected += 1
-          continue
+    idx = len(final_companies) + 1
+    name = (item.get("company_name") or "").strip()
+    cnc_proc = (item.get("cnc_processes") or "CNC Turning & Milling").strip()
+    what_make = (item.get("what_they_make") or cnc_proc).strip()
 
-      used_domains.add(dom)
-      seen.add(dom)
-      full_banned.add(dom)
+    phone_val = (item.get("phone") or "").strip()
+    if (not phone_val or phone_val == "Not verified") and cand_ref.get("phones"):
+      phone_val = cand_ref["phones"][0]
+    if not phone_val:
+      phone_val = "Not verified"
 
-      idx = len(final_companies) + 1
-      name = (item.get("company_name") or "").strip()
-      cnc_proc = (item.get("cnc_processes") or "CNC Turning & Milling").strip()
-      what_make = (item.get("what_they_make") or cnc_proc).strip()
+    linkedin_val = (item.get("linkedin") or "").strip()
+    if (not linkedin_val or linkedin_val == "Not verified") and cand_ref.get("linkedin"):
+      linkedin_val = cand_ref["linkedin"]
+    if not linkedin_val:
+      linkedin_val = "Not verified"
 
-      phone_val = (item.get("phone") or "").strip()
-      if (not phone_val or phone_val == "Not verified") and cand_ref.get("phones"):
-        phone_val = cand_ref["phones"][0]
-      if not phone_val:
-        phone_val = "Not verified"
+    drafts = build_exact_outreach_drafts(name, what_make)
+    sources = item.get("sources") or cand_ref.get("evidence_urls") or ([site] if site else [])
+    score = int(item.get("lead_score") or 70)
 
-      linkedin_val = (item.get("linkedin") or "").strip()
-      if (not linkedin_val or linkedin_val == "Not verified") and cand_ref.get("linkedin"):
-        linkedin_val = cand_ref["linkedin"]
-      if not linkedin_val:
-        linkedin_val = "Not verified"
+    final_companies.append({
+        "index": idx,
+        "company": name,
+        "city_state": item.get("location", "India"),
+        "industry": item.get("industry", "CNC Precision Machining"),
+        "what_they_make": what_make,
+        "cnc_processes": cnc_proc,
+        "employee_size": item.get("employee_size", "Not verified"),
+        "drawing_based_work": item.get("drawing_based_work", "Not verified"),
+        "rfq_activity": item.get("rfq_activity", "Not verified"),
+        "costing_workflow": item.get("costing_workflow", "Assumption: Manual drawing costing"),
+        "decision_maker": item.get("decision_maker", "Not verified"),
+        "linkedin": linkedin_val,
+        "contact_email": email_val,
+        "contact_whatsapp": phone_val,
+        "website_link": site or cand_ref.get("url", ""),
+        "sources": sources,
+        "fit_score": score,
+        "test_1500_potential": item.get("test_1500_potential", "High" if score >= 80 else "Medium"),
+        "future_39000_pilot_potential": item.get("future_39000_pilot_potential", "Medium"),
+        "buying_reason": item.get("buying_reason", ""),
+        "personalization": item.get("personalization", ""),
+        "website_gap": item.get("buying_reason", ""),
+        "fit_reason": f"Score {score}/100 | ₹1,500 Test: {item.get('test_1500_potential', 'Medium')} | ₹39k Pilot: {item.get('future_39000_pilot_potential', 'Medium')}",
+        "q1_why_share_drawing": item.get("q1_why_share_drawing", ""),
+        "q2_why_pay_1500": item.get("q2_why_pay_1500", ""),
+        "q3_who_to_approach": item.get("q3_who_to_approach", ""),
+        "q4_supporting_evidence": item.get("q4_supporting_evidence", ""),
+        "q5_unknown_info": item.get("q5_unknown_info", ""),
+        "duplicate_status": "Verified New (Gmail + Seen checked)" if dup_verified else "Duplicate check pending",
+        "email_subject": drafts["email_subject"],
+        "email_body": drafts["email_body"],
+        "whatsapp_msg": drafts["whatsapp_msg"],
+        "followup_day3_email": drafts["followup_day3_email"],
+        "followup_day7_email": drafts["followup_day7_email"],
+        "followup_day3_wa": drafts["followup_day3_wa"],
+        "followup_day7_wa": drafts["followup_day7_wa"],
+        "pipeline_stage": "NEW",
+        "email_status": "PENDING APPROVAL",
+    })
 
-      drafts = build_exact_outreach_drafts(name, what_make)
-      sources = item.get("sources") or cand_ref.get("evidence_urls") or ([site] if site else [])
-      score = int(item.get("lead_score") or 70)
-
-      final_companies.append({
+    if "@" in email_val:
+      pending_queue.append({
           "index": idx,
           "company": name,
-          "city_state": item.get("location", "India"),
-          "industry": item.get("industry", "CNC Precision Machining"),
-          "what_they_make": what_make,
-          "cnc_processes": cnc_proc,
-          "employee_size": item.get("employee_size", "Not verified"),
-          "drawing_based_work": item.get("drawing_based_work", "Not verified"),
-          "rfq_activity": item.get("rfq_activity", "Not verified"),
-          "costing_workflow": item.get("costing_workflow", "Assumption: Manual drawing costing"),
-          "decision_maker": item.get("decision_maker", "Not verified"),
-          "linkedin": linkedin_val,
           "contact_email": email_val,
-          "contact_whatsapp": phone_val,
-          "website_link": site or cand_ref.get("url", ""),
-          "sources": sources,
-          "fit_score": score,
-          "test_1500_potential": item.get("test_1500_potential", "High" if score >= 80 else "Medium"),
-          "future_39000_pilot_potential": item.get("future_39000_pilot_potential", "Medium"),
-          "buying_reason": item.get("buying_reason", ""),
-          "personalization": item.get("personalization", ""),
-          "website_gap": item.get("buying_reason", ""),
-          "fit_reason": f"Score {score}/100 | ₹1,500 Test: {item.get('test_1500_potential', 'Medium')} | ₹39k Pilot: {item.get('future_39000_pilot_potential', 'Medium')}",
-          "q1_why_share_drawing": item.get("q1_why_share_drawing", ""),
-          "q2_why_pay_1500": item.get("q2_why_pay_1500", ""),
-          "q3_who_to_approach": item.get("q3_who_to_approach", ""),
-          "q4_supporting_evidence": item.get("q4_supporting_evidence", ""),
-          "q5_unknown_info": item.get("q5_unknown_info", ""),
-          "duplicate_status": "Verified New (Gmail + Seen checked)" if dup_verified else "Duplicate check pending",
           "email_subject": drafts["email_subject"],
           "email_body": drafts["email_body"],
-          "whatsapp_msg": drafts["whatsapp_msg"],
-          "followup_day3_email": drafts["followup_day3_email"],
-          "followup_day7_email": drafts["followup_day7_email"],
-          "followup_day3_wa": drafts["followup_day3_wa"],
-          "followup_day7_wa": drafts["followup_day7_wa"],
-          "pipeline_stage": "NEW",
-          "email_status": "PENDING APPROVAL",
+          "sent": False,
       })
 
-      if "@" in email_val:
-        pending_queue.append({
-            "index": idx,
-            "company": name,
-            "contact_email": email_val,
-            "email_subject": drafts["email_subject"],
-            "email_body": drafts["email_body"],
-            "sent": False,
-        })
-
-  for note in all_new_notes:
-    if note not in learnings["notes"]:
+  for note in ai_meta.get("new_notes", []):
+    if note and note not in learnings["notes"]:
       learnings["notes"].append(note)
-  for sq in all_suggested_queries:
-    if sq not in learnings["best_queries"]:
-      learnings["best_queries"].append(sq)
+  sq = (ai_meta.get("suggested_query") or "").strip()
+  if sq and sq not in learnings["best_queries"]:
+    learnings["best_queries"].append(sq)
   learnings["notes"] = learnings["notes"][-40:]
   learnings["best_queries"] = learnings["best_queries"][-15:]
 
@@ -1056,9 +1064,9 @@ def main():
   top_5 = [f"{c['company']} ({c['fit_score']}/100)" for c in final_companies[:5]]
 
   daily_report = {
-      "total_researched": total_candidates_researched + total_duplicates_detected,
+      "total_researched": len(all_candidates) + total_duplicates_detected,
       "total_qualified": len(final_companies),
-      "total_rejected": total_rejected_count,
+      "total_rejected": rejected_count,
       "duplicates_detected": total_duplicates_detected,
       "verified_decision_makers": verified_dms,
       "verified_business_emails": verified_emails,
@@ -1083,7 +1091,7 @@ def main():
           "top_3_summary": ", ".join(c["company"] for c in final_companies[:3]) or "None (strict 70+ filter)",
           "source_check": (
               f"Researched: {daily_report['total_researched']} | Qualified (70+): {len(final_companies)} | "
-              f"Rejected: {total_rejected_count} | Duplicates: {total_duplicates_detected}"
+              f"Rejected: {rejected_count} | Duplicates: {total_duplicates_detected}"
           ),
           "daily_report": daily_report,
           "companies": final_companies,
