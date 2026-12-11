@@ -1,4 +1,4 @@
-From concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 import email
 from email.header import decode_header
@@ -943,7 +943,6 @@ def main():
   batch_size = 3
   round_num = 0
 
-  # Keep searching & qualifying until 15 fresh qualified companies are found
   while (
       len(final_companies) < MAX_DAILY_QUALIFIED
       and round_num < MAX_SEARCH_ROUNDS
