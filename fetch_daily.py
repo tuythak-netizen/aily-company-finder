@@ -875,40 +875,58 @@ def send_telegram_digest(companies, report, today_str):
 
 def run_send_approved():
   pending = load_json(PENDING_FILE, [])
-  if not pending or not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
-    print("No pending queue or Gmail credentials missing.")
+  raw = APPROVED_NUMBERS.strip().upper()
+  print(f"RUN_MODE=send_approved | APPROVED_NUMBERS='{raw}' | Queue count: {len(pending)}")
+
+  if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+    print("ERROR: GMAIL_ADDRESS or GMAIL_APP_PASSWORD secret missing.")
     return
-  raw = APPROVED_NUMBERS.upper()
+  if not pending:
+    print("ERROR: No pending queue found.")
+    return
   if not raw:
     print("APPROVED_NUMBERS empty; nothing sent.")
     return
+
   send_all = raw == "ALL"
   selected_indices = {int(p.strip()) for p in raw.split(",") if p.strip().isdigit()}
   sent_count = 0
+  failed_count = 0
+  now_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+
   with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
     smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
     for item in pending:
       idx = item.get("index")
       to_addr = (item.get("contact_email") or "").strip()
       if not item.get("sent") and (send_all or idx in selected_indices) and "@" in to_addr:
-        msg = EmailMessage()
-        msg["From"] = GMAIL_ADDRESS
-        msg["To"] = to_addr
-        msg["Subject"] = item["email_subject"]
-        msg.set_content(item["email_body"])
-        smtp.send_message(msg)
-        item["sent"] = True
-        item["sent_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
-        sent_count += 1
+        try:
+          msg = EmailMessage()
+          msg["From"] = GMAIL_ADDRESS
+          msg["To"] = to_addr
+          msg["Subject"] = item["email_subject"]
+          msg.set_content(item["email_body"])
+          smtp.send_message(msg)
+          item["sent"] = True
+          item["sent_at"] = now_str
+          sent_count += 1
+          print(f"SENT -> #{idx} {item.get('company')} ({to_addr})")
+        except Exception as e:
+          failed_count += 1
+          print(f"FAILED -> #{idx} {item.get('company')} ({to_addr}): {e}")
+
   save_json(PENDING_FILE, pending)
   latest = load_json(OUT_FILE, {})
-  if "companies" in latest:
+  if isinstance(latest, dict) and "companies" in latest:
     sent_map = {p["index"]: p.get("sent", False) for p in pending}
     for c in latest["companies"]:
       if sent_map.get(c.get("index")):
         c["email_status"] = "SENT"
+    latest["last_outreach_sent_count"] = sent_count
+    latest["last_outreach_failed_count"] = failed_count
+    latest["last_outreach_at"] = now_str
     save_json(OUT_FILE, latest)
-  print(f"Total approved emails sent via Gmail SMTP: {sent_count}")
+  print(f"Total approved emails sent via Gmail SMTP: {sent_count} (Failed: {failed_count})")
 
 
 def main():
