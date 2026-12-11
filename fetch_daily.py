@@ -20,8 +20,6 @@ GROQ_API_KEY_2 = os.getenv("GROQ_API_KEY_2", "").strip()
 GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "").strip()
 GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "").strip()
 HUBSPOT_ACCESS_TOKEN = os.getenv("HUBSPOT_ACCESS_TOKEN", "").strip()
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 RUN_MODE = os.getenv("RUN_MODE", "discover").strip().lower()
 APPROVED_NUMBERS = os.getenv("APPROVED_NUMBERS", "").strip()
@@ -846,69 +844,75 @@ Candidates:
   return det_list[:target_count], det_rej, {}
 
 
-def send_telegram_digest(companies, report, today_str):
-  if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-    return
-  lines = [
-      f"📊 *Orvexa Daily Lead Research ({today_str})*",
-      f"Researched: {report['total_researched']} | Qualified (70+): {report['total_qualified']} | Rejected: {report['total_rejected']} | Duplicates: {report['duplicates_detected']}\n",
-  ]
-  for idx, c in enumerate(companies[:15], start=1):
-    lines.append(
-        f"*{idx}. {c['company']}* ({c['city_state']}) — Score: {c['fit_score']}/100 | ₹1,500: {c['test_1500_potential']} | ₹39k Pilot: {c['future_39000_pilot_potential']}\n"
-        f"• Makes: {c['what_they_make']}\n"
-        f"• Email: `{c['contact_email']}`\n"
-    )
-  try:
-    requests.post(
-        f"[https://api.telegram.org/bot](https://api.telegram.org/bot){TELEGRAM_BOT_TOKEN}/sendMessage",
-        json={
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": "\n".join(lines)[:4000],
-            "parse_mode": "Markdown",
-        },
-        timeout=15,
-    )
-  except Exception as e:
-    print(f"Telegram notification skipped: {e}")
-
-
 def run_send_approved():
   pending = load_json(PENDING_FILE, [])
-  if not pending or not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
-    print("No pending queue or Gmail credentials missing.")
+  raw = APPROVED_NUMBERS.strip().upper()
+  print(f"RUN_MODE=send_approved | APPROVED_NUMBERS='{raw}' | Queue count: {len(pending)}")
+
+  if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+    print("ERROR: GMAIL_ADDRESS ya GMAIL_APP_PASSWORD secret set nahi hai.")
     return
-  raw = APPROVED_NUMBERS.upper()
+
+  if not pending:
+    print("ERROR: data/pending_outreach.json khali hai.")
+    return
+
   if not raw:
-    print("APPROVED_NUMBERS empty; nothing sent.")
+    print("ERROR: approved_numbers khali hai (ALL ya 1,2,3 likhein).")
     return
+
   send_all = raw == "ALL"
-  selected_indices = {int(p.strip()) for p in raw.split(",") if p.strip().isdigit()}
+  selected_indices = {
+      int(p.strip()) for p in raw.split(",") if p.strip().isdigit()
+  }
+
   sent_count = 0
-  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-    smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
-    for item in pending:
-      idx = item.get("index")
-      to_addr = (item.get("contact_email") or "").strip()
-      if not item.get("sent") and (send_all or idx in selected_indices) and "@" in to_addr:
-        msg = EmailMessage()
-        msg["From"] = GMAIL_ADDRESS
-        msg["To"] = to_addr
-        msg["Subject"] = item["email_subject"]
-        msg.set_content(item["email_body"])
-        smtp.send_message(msg)
-        item["sent"] = True
-        item["sent_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
-        sent_count += 1
+  failed_count = 0
+  now_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+
+  try:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+      smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
+      for item in pending:
+        idx = item.get("index")
+        comp = item.get("company", "Unknown")
+        to_addr = (item.get("contact_email") or "").strip()
+        already_sent = bool(item.get("sent"))
+        matched = send_all or (idx in selected_indices)
+
+        if matched and not already_sent and "@" in to_addr:
+          try:
+            msg = EmailMessage()
+            msg["From"] = GMAIL_ADDRESS
+            msg["To"] = to_addr
+            msg["Subject"] = item["email_subject"]
+            msg.set_content(item["email_body"])
+            smtp.send_message(msg)
+            item["sent"] = True
+            item["sent_at"] = now_str
+            sent_count += 1
+            print(f"SENT -> #{idx} {comp} ({to_addr})")
+          except Exception as e:
+            failed_count += 1
+            print(f"FAILED -> #{idx} {comp} ({to_addr}): {e}")
+  except Exception as e:
+    print(f"SMTP connection/login error: {e}")
+    return
+
   save_json(PENDING_FILE, pending)
+
   latest = load_json(OUT_FILE, {})
-  if "companies" in latest:
-    sent_map = {p["index"]: p.get("sent", False) for p in pending}
+  if isinstance(latest, dict) and "companies" in latest:
+    sent_map = {p.get("index"): p.get("sent", False) for p in pending}
     for c in latest["companies"]:
       if sent_map.get(c.get("index")):
         c["email_status"] = "SENT"
+    latest["last_outreach_status"] = f"Send Successful ({sent_count} sent, {failed_count} failed)"
+    latest["last_outreach_sent_count"] = sent_count
+    latest["last_outreach_at"] = now_str
     save_json(OUT_FILE, latest)
-  print(f"Total approved emails sent via Gmail SMTP: {sent_count}")
+
+  print(f"Outreach complete: Sent={sent_count}, Failed={failed_count}")
 
 
 def main():
@@ -1156,7 +1160,6 @@ def main():
       },
   )
 
-  send_telegram_digest(final_companies, daily_report, today_str)
   print(f"Daily research complete: {len(final_companies)} qualified (70+) out of {daily_report['total_researched']} researched.")
 
 
