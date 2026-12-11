@@ -2,10 +2,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 import email
 from email.header import decode_header
+from email.message import EmailMessage
 import imaplib
 import json
 import os
 import re
+import smtplib
 from urllib.parse import quote_plus, unquote, urljoin, urlparse
 from bs4 import BeautifulSoup
 from ddgs import DDGS
@@ -21,15 +23,24 @@ HUBSPOT_ACCESS_TOKEN = os.getenv("HUBSPOT_ACCESS_TOKEN", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
+RUN_MODE = os.getenv("RUN_MODE", "discover").strip().lower()
+APPROVED_NUMBERS = os.getenv("APPROVED_NUMBERS", "").strip()
+
 SEEN_FILE = "data/seen_companies.json"
 LEARNINGS_FILE = "data/learnings.json"
+PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 
 CANDIDATE_POOL_TARGET = 100
 MAX_DAILY_QUALIFIED = 15
 MIN_QUALIFY_SCORE = 70
 
-# Tier 1 & Tier 2 CNC / Build-to-Print / Precision Machining Queries across Indian Industrial Clusters
+EXACT_WHATSAPP_OFFER = (
+    "Hi Sir, I saw your company makes CNC machined parts. I help fabricators"
+    " price RFQs faster. Send me one drawing and your rates, and you get the"
+    " costing in 24 hours. ₹1,500, refund if not useful. Can I take one?"
+)
+
 SEARCH_QUERIES = [
     '"CNC machining" "customer drawings" OR "as per drawing" India Pvt Ltd',
     '"VMC" "HMC" precision machined components manufacturer Faridabad OR Gurugram OR Manesar',
@@ -54,6 +65,10 @@ BLOCKED_DOMAINS = [
     "tracxn", "pitchbook", "fundoodata", "companycheck", "allindiafacts",
     "quickcompany", "falconebiz", "cleartax", "vakilsearch", "duckduckgo.com",
     "google.com", "foundit.in", "timesjobs.com",
+    "bharatforge.com", "elecon.com", "isgec.com", "praj.net",
+    "pennarindustries.com", "anupengg.com", "shanthigears.com",
+    "walchand.com", "mukand.com", "hitechgears.com", "vedantalimited.com",
+    "nesco.in", "tilindia.in", "patelairtemp.com",
 ]
 
 DISQUALIFY_KEYWORDS = [
@@ -438,46 +453,56 @@ def extract_json_object(text):
 
 
 def build_exact_outreach_drafts(company_name, what_they_make):
-  # Exact test offer specified by Orvexa Automation
-  whatsapp_msg = (
-      "Hi Sir, I saw your company makes CNC machined parts. I help"
-      " fabricators price RFQs faster. Send me one drawing and your rates,"
-      " and you get the costing in 24 hours. ₹1,500, refund if not useful. Can"
-      " I take one?"
-  )
+  clean_make = what_they_make.strip().rstrip(".")
 
-  email_subject = f"One drawing RFQ costing in 24 hours — {company_name}"
+  # 1. Separate short WhatsApp pitch
+  whatsapp_msg = EXACT_WHATSAPP_OFFER
+
+  # 2. Separate full detailed Email pitch (exact requested format)
+  email_subject = f"Costing & weight sheet for {company_name} drawings"
   email_body = (
-      f"Hi Sir,\n\n"
-      f"I saw your company makes CNC machined parts ({what_they_make}). I help"
-      f" fabricators price RFQs faster.\n\n"
-      f"Send me one customer drawing and your costing rates, and you get the"
-      f" complete costing in 24 hours.\n"
-      f"- Fee: ₹1,500 before work begins (full refund if not useful).\n\n"
-      f"Can I take one drawing this week?\n\n"
+      f"Dear {company_name} team,\n\n"
+      f"I saw your work in {clean_make}.\n\n"
+      f"When a customer sends multi-part fabrication drawings, calculating"
+      f" part weights, steel grades, machining hours, and final rates takes"
+      f" hours from your team.\n\n"
+      f"Send me one customer drawing and your basic rates (like steel per kg"
+      f" and shop rates). Within 24 hours, I prepare and send back:\n"
+      f"- Part-by-part weight and material summary\n"
+      f"- Complete costing sheet on your rates\n"
+      f"- A clean reply draft for your buyer\n\n"
+      f"Fee: Rs 1,500 per drawing, paid before I start (full refund if it is"
+      f" not useful).\n\n"
+      f"Can I prepare the costing for one drawing from you this week?\n\n"
       f"Regards,\n"
-      f"Lalit | Orvexa Automation"
+      f"Lalit | Orvexa Automation\n"
+      f"8929941676 | lalitautomations@gmail.com"
   )
 
   day3_email = (
-      f"Subject: Re: One drawing RFQ costing in 24 hours — {company_name}\n\n"
-      f"Hi Sir,\n\n"
-      f"Quick follow-up — if your team has one pending customer drawing this"
-      f" week, send the drawing and your rates. You will get the costing in 24"
-      f" hours (₹1,500, full refund if not useful).\n\n"
-      f"Can I take one?\n\n"
+      f"Subject: Re: Costing & weight sheet for {company_name} drawings\n\n"
+      f"Dear {company_name} team,\n\n"
+      f"Quick follow-up — if your team has one pending customer drawing for"
+      f" {clean_make} this week, send the drawing and your basic rates (steel"
+      f" per kg and shop rates). Within 24 hours I will return the part-by-part"
+      f" weight summary, costing sheet, and buyer reply draft (Rs 1,500, full"
+      f" refund if not useful).\n\n"
+      f"Can I prepare the costing for one drawing from you this week?\n\n"
       f"Regards,\n"
-      f"Lalit | Orvexa Automation"
+      f"Lalit | Orvexa Automation\n"
+      f"8929941676 | lalitautomations@gmail.com"
   )
 
   day7_email = (
-      f"Subject: Closing the loop — ₹1,500 RFQ costing test for {company_name}\n\n"
-      f"Hi Sir,\n\n"
-      f"Last quick check-in — whenever your team wants to test 24-hour drawing"
-      f" costing on your own rates (₹1,500, refund if not useful), just reply"
-      f" with one drawing.\n\n"
+      f"Subject: Closing the loop — costing support for {company_name}\n\n"
+      f"Dear {company_name} team,\n\n"
+      f"Last quick check-in — whenever your team has heavy drawing workload"
+      f" for {clean_make} and wants a 24-hour weight and costing sheet on your"
+      f" rates (Rs 1,500 per drawing, full refund if not useful), reply here"
+      f" or WhatsApp me on 8929941676.\n\n"
       f"Regards,\n"
-      f"Lalit | Orvexa Automation"
+      f"Lalit | Orvexa Automation\n"
+      f"8929941676 | lalitautomations@gmail.com"
   )
 
   day3_wa = (
@@ -552,7 +577,6 @@ def call_groq(prompt, api_key, label):
 
 
 def deterministic_strict_qualify(candidates):
-  # Strict scoring without inflating weak companies
   qualified = []
   rejected = 0
   for c in candidates:
@@ -600,6 +624,7 @@ def deterministic_strict_qualify(candidates):
         "industry": "CNC Precision Machining & Engineering",
         "employee_size": "ESTIMATE: 15–150 employees (SME manufacturer)",
         "cnc_processes": "CNC Turning / Milling / VMC / HMC (verified on site)",
+        "what_they_make": "CNC machined & custom fabricated components",
         "drawing_based_work": (
             "Verified on site: custom / drawing-based components"
             if has_drawing
@@ -656,7 +681,7 @@ def deterministic_strict_qualify(candidates):
   return qualified[:MAX_DAILY_QUALIFIED], rejected
 
 
-def qualify_with_agent(candidates, learnings_data, dup_verified):
+def qualify_with_agent(candidates, learnings_data):
   if not candidates:
     return [], 0, {}
 
@@ -702,6 +727,7 @@ Return ONLY valid JSON:
       "website": "",
       "location": "",
       "industry": "",
+      "what_they_make": "Specific products/components they manufacture",
       "employee_size": "Verified or ESTIMATE: ...",
       "cnc_processes": "",
       "drawing_based_work": "",
@@ -766,7 +792,7 @@ def send_telegram_digest(companies, report, today_str):
   for idx, c in enumerate(companies[:10], start=1):
     lines.append(
         f"*{idx}. {c['company']}* ({c['city_state']}) — Score: {c['fit_score']}/100 | ₹1,500: {c['test_1500_potential']} | ₹39k Pilot: {c['future_39000_pilot_potential']}\n"
-        f"• CNC: {c['cnc_processes']}\n"
+        f"• Makes: {c['what_they_make']}\n"
         f"• Email: `{c['contact_email']}`\n"
     )
   try:
@@ -783,8 +809,49 @@ def send_telegram_digest(companies, report, today_str):
     print(f"Telegram notification skipped: {e}")
 
 
+def run_send_approved():
+  pending = load_json(PENDING_FILE, [])
+  if not pending or not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+    print("No pending queue or Gmail credentials missing.")
+    return
+  raw = APPROVED_NUMBERS.upper()
+  if not raw:
+    print("APPROVED_NUMBERS empty; nothing sent.")
+    return
+  send_all = raw == "ALL"
+  selected_indices = {int(p.strip()) for p in raw.split(",") if p.strip().isdigit()}
+  sent_count = 0
+  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
+    for item in pending:
+      idx = item.get("index")
+      to_addr = (item.get("contact_email") or "").strip()
+      if not item.get("sent") and (send_all or idx in selected_indices) and "@" in to_addr:
+        msg = EmailMessage()
+        msg["From"] = GMAIL_ADDRESS
+        msg["To"] = to_addr
+        msg["Subject"] = item["email_subject"]
+        msg.set_content(item["email_body"])
+        smtp.send_message(msg)
+        item["sent"] = True
+        item["sent_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+        sent_count += 1
+  save_json(PENDING_FILE, pending)
+  latest = load_json(OUT_FILE, {})
+  if "companies" in latest:
+    sent_map = {p["index"]: p.get("sent", False) for p in pending}
+    for c in latest["companies"]:
+      if sent_map.get(c.get("index")):
+        c["email_status"] = "SENT"
+    save_json(OUT_FILE, latest)
+  print(f"Total approved emails sent via Gmail SMTP: {sent_count}")
+
+
 def main():
-  # Strictly research and qualification only — no outbound emails/calls/CRM writes
+  if RUN_MODE == "send_approved":
+    run_send_approved()
+    return
+
   seen = set(load_json(SEEN_FILE, []))
   learnings = load_json(LEARNINGS_FILE, {"notes": [], "best_queries": []})
 
@@ -797,10 +864,11 @@ def main():
   cand_by_domain = {c["domain"]: c for c in candidates}
 
   qualified_raw, rejected_count, ai_meta = qualify_with_agent(
-      candidates, learnings, dup_verified
+      candidates, learnings
   )
 
   final_companies = []
+  pending_queue = []
   used_domains = set()
 
   for item in qualified_raw:
@@ -829,6 +897,8 @@ def main():
     idx = len(final_companies) + 1
     name = (item.get("company_name") or "").strip()
     cnc_proc = (item.get("cnc_processes") or "CNC Turning & Milling").strip()
+    what_make = (item.get("what_they_make") or cnc_proc).strip()
+
     email_val = (item.get("email") or "").strip()
     if (not email_val or email_val == "Not verified") and cand_ref.get("emails"):
       email_val = cand_ref["emails"][0]
@@ -847,7 +917,7 @@ def main():
     if not linkedin_val:
       linkedin_val = "Not verified"
 
-    drafts = build_exact_outreach_drafts(name, cnc_proc)
+    drafts = build_exact_outreach_drafts(name, what_make)
     sources = item.get("sources") or cand_ref.get("evidence_urls") or ([site] if site else [])
     score = int(item.get("lead_score") or 70)
 
@@ -856,7 +926,7 @@ def main():
         "company": name,
         "city_state": item.get("location", "India"),
         "industry": item.get("industry", "CNC Precision Machining"),
-        "what_they_make": cnc_proc,
+        "what_they_make": what_make,
         "cnc_processes": cnc_proc,
         "employee_size": item.get("employee_size", "Not verified"),
         "drawing_based_work": item.get("drawing_based_work", "Not verified"),
@@ -889,8 +959,18 @@ def main():
         "followup_day3_wa": drafts["followup_day3_wa"],
         "followup_day7_wa": drafts["followup_day7_wa"],
         "pipeline_stage": "NEW",
-        "email_status": "RESEARCH ONLY",
+        "email_status": "PENDING APPROVAL",
     })
+
+    if "@" in email_val:
+      pending_queue.append({
+          "index": idx,
+          "company": name,
+          "contact_email": email_val,
+          "email_subject": drafts["email_subject"],
+          "email_body": drafts["email_body"],
+          "sent": False,
+      })
 
   for note in ai_meta.get("new_notes", []):
     if note and note not in learnings["notes"]:
@@ -935,6 +1015,7 @@ def main():
   today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
   save_json(SEEN_FILE, sorted(list(seen)))
   save_json(LEARNINGS_FILE, learnings)
+  save_json(PENDING_FILE, pending_queue)
   save_json(
       OUT_FILE,
       {
