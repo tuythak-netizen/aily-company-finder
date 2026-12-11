@@ -145,7 +145,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- Daily Research Report -->
     <div class="box">
       <div id="topReportLine" class="report-line" style="font-weight:700; color:#f8fafc;">
         Daily Research Report: Loading...
@@ -153,7 +152,7 @@
       <div id="top5Line" class="report-line">Top 5 to Approach First: None</div>
       <div id="pilot39kLine" class="report-line">Strong ₹39,000 Pilot Potential: None</div>
       <div id="limitationsLine" class="report-line" style="color:#94a3b8;">
-        Gmail deep check: Loading... | HubSpot read-only: Loading...
+        Gmail read-only check: Loading... | HubSpot read-only: Loading...
       </div>
 
       <div class="stats-grid">
@@ -174,11 +173,9 @@
         <button class="btn-copy" onclick="loadData()">Refresh Data</button>
       </div>
 
-      <!-- Web Send Confirmation Banner -->
       <div id="webOutreachBanner" class="status-banner"></div>
     </div>
 
-    <!-- Search & Filters -->
     <div class="box">
       <input
         id="searchBox"
@@ -196,10 +193,8 @@
       </div>
     </div>
 
-    <!-- Companies List -->
     <div id="companiesContainer"></div>
 
-    <!-- 100-Message Validation Tracker -->
     <div class="box">
       <div style="font-weight:700; font-size:15px;">100-Message Validation Tracker (Manual Outreach Log)</div>
       <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Outreach ke baad apne real numbers yahan track karein:</div>
@@ -229,9 +224,9 @@
   </div>
 
   <script>
-    const GITHUB_OWNER = "lalitautomations"; // apna GitHub username check kar lein
+    const GITHUB_OWNER = "lalitautomations";
     const GITHUB_REPO = "aily-company-finder";
-    const WORKFLOW_FILE = "daily_leads.yml"; // apni .github/workflows/ file ka exact naam
+    const WORKFLOW_FILE = "daily_leads.yml";
     const OUTREACH_PIN = "0420";
 
     let appData = { companies: [], daily_report: {} };
@@ -266,7 +261,7 @@
     function openAllWhatsApp() {
       const list = (appData.companies || []).filter(c => formatWaLink(c.contact_whatsapp, c.whatsapp_msg));
       if (!list.length) {
-        showWebBanner("Is batch mein koi verified WhatsApp number nahi mila.", "error");
+        showWebBanner("No verified WhatsApp number found in this batch.", "error");
         return;
       }
       list.forEach((c, i) => {
@@ -284,7 +279,7 @@
           .filter(e => e && e.includes("@") && e !== "Not verified")
       )];
       if (!emails.length) {
-        showWebBanner("Copy karne ke liye koi verified email nahi hai.", "error");
+        showWebBanner("No verified emails available to copy.", "error");
         return;
       }
       navigator.clipboard.writeText(emails.join(", "));
@@ -295,7 +290,7 @@
       const entered = prompt("Enter PIN to Send All Verified Emails:");
       if (entered === null) return;
       if (entered.trim() !== OUTREACH_PIN) {
-        showWebBanner("❌ Invalid PIN! Emails were not sent.", "error");
+        showWebBanner("Invalid PIN. Emails were not sent.", "error");
         return;
       }
 
@@ -306,7 +301,7 @@
         localStorage.setItem("orvexa_gh_pat", pat.trim());
       }
 
-      showWebBanner("⏳ Sending all verified emails... Please wait.", "info");
+      showWebBanner("Sending all verified emails request...", "info");
 
       try {
         const res = await fetch(
@@ -329,17 +324,17 @@
         );
 
         if (res.status === 204) {
-          showWebBanner("🚀 Send All Emails triggered! Gmail se emails bheje ja rahe hain (~30-45 sec)...", "info");
+          showWebBanner("Send All Emails workflow triggered. Waiting for confirmation...", "info");
           pollForSentConfirmation();
         } else {
           if (res.status === 401 || res.status === 403) {
             localStorage.removeItem("orvexa_gh_pat");
           }
           const errText = await res.text();
-          showWebBanner(`❌ GitHub Error (${res.status}): ${errText}`, "error");
+          showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
         }
       } catch (err) {
-        showWebBanner(`❌ Network Error: ${err.message}`, "error");
+        showWebBanner(`Network Error: ${err.message}`, "error");
       }
     }
 
@@ -362,12 +357,12 @@
             renderReport();
             renderCompanies();
             showWebBanner(
-              `✅ Send Successful! Send All Email completed — ${sentCount} verified emails sent via Gmail (${data.last_outreach_at}).`,
+              `Send Successful — ${sentCount} verified emails sent (${data.last_outreach_at}).`,
               "success"
             );
           } else if (attempts >= maxAttempts) {
             clearInterval(timer);
-            showWebBanner("⏳ Process background mein chal raha hai — 15 second baad Refresh Data dabayein.", "info");
+            showWebBanner("Workflow is still running. Click Refresh Data shortly.", "info");
           }
         } catch (_) {}
       }, 5000);
@@ -387,7 +382,7 @@
       const high39k = companies.filter(c => (c.future_39000_pilot_potential || "").toLowerCase() === "high").length;
 
       document.getElementById("topReportLine").textContent =
-        `Daily Research Report (${appData.updated_at || "N/A"}): Researched: ${r.total_researched || 0} | Qualified (70+): ${r.total_qualified || 0} | Rejected: ${r.total_rejected || 0} | Duplicates: ${r.duplicates_detected || 0} | Verified DMs: ${r.verified_decision_makers || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
+        `Daily Research Report (${appData.updated_at || "N/A"}): Researched: ${r.total_researched || 0} | Qualified (70+): ${r.total_qualified || 0}/${r.target_qualified || 15} | Rejected: ${r.total_rejected || 0} | Duplicates: ${r.duplicates_detected || 0} | Verified DMs: ${r.verified_decision_makers || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
 
       document.getElementById("top5Line").textContent =
         `Top 5 to Approach First: ${(r.top_5_prospects && r.top_5_prospects.length) ? r.top_5_prospects.join(", ") : "None"}`;
@@ -396,7 +391,7 @@
         `Strong ₹39,000 Pilot Potential: ${(r.strong_39000_pilot_companies && r.strong_39000_pilot_companies.length) ? r.strong_39000_pilot_companies.join(", ") : "None"}`;
 
       document.getElementById("limitationsLine").textContent =
-        r.missing_info_and_limitations || "Gmail deep check: Active | HubSpot read-only: Unavailable";
+        r.missing_info_and_limitations || "Gmail read-only check: Unavailable | HubSpot read-only: Unavailable";
 
       document.getElementById("stResearched").textContent = r.total_researched || 0;
       document.getElementById("stQualified").textContent = r.total_qualified || 0;
@@ -425,19 +420,20 @@
 
       const container = document.getElementById("companiesContainer");
       if (!filtered.length) {
-        container.innerHTML = `<div class="box" style="color:#94a3b8;">Is filter mein koi 70+ qualified company nahi mili.</div>`;
+        container.innerHTML = `<div class="box" style="color:#94a3b8;">No 70+ qualified company matches this filter.</div>`;
         return;
       }
 
       container.innerHTML = filtered.map(c => {
         const isSent = c.email_status === "SENT";
         const waUrl = formatWaLink(c.contact_whatsapp, c.whatsapp_msg);
+        const sources = Array.isArray(c.sources) ? c.sources : [];
         return `
           <div class="lead-card">
             <div class="lead-head">
               <div>
                 <strong style="font-size:16px;">#${c.index}. ${c.company || ""}</strong>
-                <div style="font-size:13px; color:#94a3b8;">${c.city_state || "India"} • ${c.industry || "CNC Precision Machining"}</div>
+                <div style="font-size:13px; color:#94a3b8;">${c.city_state || "India"} • ${c.industry || "CNC Precision Machining"} • ${c.employee_size || "Not verified"}</div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <span class="badge score">Score: ${c.fit_score || 0}/100</span>
@@ -448,13 +444,17 @@
             </div>
 
             <div class="meta-grid">
-              <div><strong>Makes:</strong> ${c.what_they_make || "Not verified"}</div>
-              <div><strong>Processes:</strong> ${c.cnc_processes || "Not verified"}</div>
+              <div><strong>Specialization:</strong> ${c.what_they_make || "Not verified"}</div>
+              <div><strong>CNC Capabilities:</strong> ${c.cnc_processes || "Not verified"}</div>
+              <div><strong>Drawing / Custom Evidence:</strong> ${c.drawing_based_work || "Not verified"}</div>
+              <div><strong>RFQ Relevance:</strong> ${c.buying_reason || "Not verified"}</div>
               <div><strong>Decision Maker:</strong> ${c.decision_maker || "Not verified"}</div>
               <div><strong>Email:</strong> ${c.contact_email || "Not verified"}</div>
               <div><strong>WhatsApp / Phone:</strong> ${c.contact_whatsapp || "Not verified"}</div>
               <div><strong>Website:</strong> ${c.website_link ? `<a href="${c.website_link}" target="_blank" rel="noopener" style="color:#38bdf8;">${c.website_link}</a>` : "Not verified"}</div>
             </div>
+
+            ${sources.length ? `<div style="margin-top:8px; font-size:12px; color:#94a3b8;"><strong>Sources:</strong> ${sources.map(u => `<a href="${u}" target="_blank" rel="noopener" style="color:#38bdf8; margin-right:8px;">${u}</a>`).join("")}</div>` : ""}
 
             <div class="btn-row">
               ${waUrl ? `<a class="btn-link btn-wa" href="${waUrl}" target="_blank" rel="noopener">WhatsApp Direct</a>` : ""}
