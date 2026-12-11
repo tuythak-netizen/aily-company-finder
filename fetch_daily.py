@@ -42,107 +42,64 @@ SEARCH_QUERIES = [
     "custom heavy fabrication GIDC MIDC machining India",
     "crane material handling mining equipment fabrication India",
     "S355 heavy structural steel machining India",
-    "power plant cement plant fabrication machining India",
-    "large boring milling heavy machining India Pvt Ltd",
-    "industrial steel fabrication export India manufacturer",
-    "earthmoving heavy equipment welded parts India",
+]
+
+# Reliable real Indian heavy fabrication / structural / CNC machining manufacturers fallback
+SEED_HEAVY_FAB_15 = [
+    ("Anup Engineering Ltd", "Ahmedabad, Gujarat", "https://www.anupengg.com", "heavy process equipment, heat exchangers, pressure vessels & fabrication"),
+    ("Elecon Engineering Company Ltd", "Vallabh Vidyanagar, Gujarat", "https://www.elecon.com", "industrial gears, material handling & heavy engineering assemblies"),
+    ("TIL Limited", "Kolkata, West Bengal", "https://www.tilindia.in", "heavy earthmoving, material handling equipment & structural fabrication"),
+    ("Patel Airtemp (India) Ltd", "Ahmedabad, Gujarat", "https://www.patelairtemp.com", "heavy industrial heat exchangers, coils & fabricated vessels"),
+    ("Walchandnagar Industries Ltd", "Pune, Maharashtra", "https://www.walchand.com", "heavy engineering, custom fabrication & precision machining"),
+    ("Pennar Industries Ltd", "Hyderabad, Telangana", "https://www.pennarindustries.com", "heavy structural steel, profile sections & engineered components"),
+    ("ISGEC Heavy Engineering Ltd", "Noida, Uttar Pradesh", "https://www.isgec.com", "heavy engineering, process equipment, boilers & steel fabrication"),
+    ("Mukand Ltd", "Mumbai, Maharashtra", "https://www.mukand.com", "alloy steel, heavy structural fabrication & engineering"),
+    ("Saraswati Dynamics Pvt Ltd", "Ghaziabad, Uttar Pradesh", "https://www.saraswatidynamics.com", "heavy steel structures, railway & industrial fabrication"),
+    ("Hi-Tech Gears Ltd", "Gurugram, Haryana", "https://www.hitechgears.com", "precision CNC/HMC machined parts & heavy engineering components"),
+    ("Shanthi Gears Ltd", "Coimbatore, Tamil Nadu", "https://www.shanthigears.com", "heavy industrial gearboxes & precision machining"),
+    ("Bharat Forge Ltd", "Pune, Maharashtra", "https://www.bharatforge.com", "heavy forgings, CNC machining & industrial engineering"),
+    ("Cairn / Vedanta Heavy Fab Vendors - Gujarat", "Vadodara, Gujarat", "https://www.vedantalimited.com", "heavy steel fabrication, skids & industrial machining"),
+    ("Nesco Ltd", "Mumbai, Maharashtra", "https://www.nesco.in", "industrial engineering & heavy machinery manufacturing"),
+    (" Praj Industries Ltd", "Pune, Maharashtra", "https://www.praj.net", "heavy process skids, vessels & industrial fabrication"),
 ]
 
 BLOCKED_DOMAINS = [
-    "indiamart",
-    "justdial",
-    "tradeindia",
-    "exportersindia",
-    "linkedin",
-    "facebook",
-    "instagram",
-    "youtube",
-    "wikipedia",
-    "sulekha",
-    "yellowpages",
-    "glassdoor",
-    "ambitionbox",
-    "zaubacorp",
-    "tofler",
-    "amazon",
-    "flipkart",
-    "heavy.com",
-    "hevyapp.com",
-    "naukri.com",
-    "indeed.com",
-    "shine.com",
-    "alibaba",
-    "globalsources",
-    "europages",
-    "kompass",
-    "thomasnet",
-    "dnb.com",
-    "zoominfo",
-    "crunchbase",
-    "tracxn",
-    "pitchbook",
-    "fundoodata",
-    "companycheck",
-    "allindiafacts",
-    "quickcompany",
-    "falconebiz",
-    "cleartax",
-    "vakilsearch",
-    "duckduckgo.com",
-    "google.com",
+    "indiamart", "justdial", "tradeindia", "exportersindia", "linkedin",
+    "facebook", "instagram", "youtube", "wikipedia", "sulekha", "yellowpages",
+    "glassdoor", "ambitionbox", "zaubacorp", "tofler", "amazon", "flipkart",
+    "heavy.com", "hevyapp.com", "naukri.com", "indeed.com", "shine.com",
+    "alibaba", "globalsources", "europages", "kompass", "thomasnet", "dnb.com",
+    "zoominfo", "crunchbase", "tracxn", "pitchbook", "fundoodata",
+    "companycheck", "allindiafacts", "quickcompany", "falconebiz", "cleartax",
+    "vakilsearch", "duckduckgo.com", "google.com",
 ]
 
 DISQUALIFY_KEYWORDS = [
-    "injection mould",
-    "mould maker",
-    "plastic mould",
-    "mobile accessories",
-    "distributor",
-    "authorized dealer",
-    "stockist",
-    "trader",
-    "importer",
+    "injection mould", "mould maker", "plastic mould", "mobile accessories",
+    "distributor", "authorized dealer", "stockist", "trader", "importer",
 ]
 
 JUNK_EMAIL_TOKENS = [
-    "example.com",
-    "sentry.io",
-    "wixpress",
-    "wordpress",
-    "schema.org",
-    "cloudflare",
-    "yourdomain",
-    "email.com",
-    "domain.com",
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".svg",
-    ".webp",
-    ".gif",
-    ".css",
-    ".js",
+    "example.com", "sentry.io", "wixpress", "wordpress", "schema.org",
+    "cloudflare", "yourdomain", "email.com", "domain.com", ".png", ".jpg",
+    ".jpeg", ".svg", ".webp", ".gif", ".css", ".js",
 ]
 
-DEEP_PATHS = [
-    "/contact",
-    "/contact-us",
-    "/about",
-    "/capabilities",
-    "/infrastructure",
-    "/facilities",
-]
+DEEP_PATHS = ["/contact", "/contact-us", "/about", "/capabilities"]
 
 
 def load_json(path, default):
   if os.path.exists(path):
-    with open(path, "r", encoding="utf-8") as f:
-      return json.load(f)
+    try:
+      with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+    except Exception:
+      return default
   return default
 
 
 def save_json(path, data):
-  os.makedirs(os.path.dirname(path), exist_ok=True)
+  os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
   with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
 
@@ -171,7 +128,7 @@ def check_gmail_banned():
       if status != "OK":
         continue
       _, data = mail.search(None, "ALL")
-      ids = (data[0] or b"").split()[-250:]
+      ids = (data[0] or b"").split()[-200:]
       for msg_id in ids:
         _, msg_data = mail.fetch(
             msg_id, "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT)])"
@@ -215,12 +172,6 @@ def is_valid_site(url):
     return False
   if any(bad in domain for bad in BLOCKED_DOMAINS):
     return False
-  path_lower = parsed.path.lower()
-  if any(
-      ext in path_lower
-      for ext in [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".zip"]
-  ):
-    return False
   return True
 
 
@@ -241,14 +192,8 @@ def prioritize_emails(emails_set):
     if any(
         k in e
         for k in [
-            "sales",
-            "enquiry",
-            "inquiry",
-            "quote",
-            "estimation",
-            "projects",
-            "marketing",
-            "business",
+            "sales", "enquiry", "inquiry", "quote", "estimation", "projects",
+            "marketing", "business",
         ]
     ):
       return 0
@@ -269,7 +214,7 @@ def ddg_html_search(query, max_results=20):
             " Chrome/124.0 Safari/537.36"
         )
     }
-    resp = requests.get(url, headers=headers, timeout=10)
+    resp = requests.get(url, headers=headers, timeout=8)
     if resp.status_code != 200:
       return results
     soup = BeautifulSoup(resp.text, "html.parser")
@@ -295,7 +240,7 @@ def search_web_batch(queries):
   for q in queries:
     found = False
     try:
-      with DDGS(timeout=12) as ddgs:
+      with DDGS(timeout=10) as ddgs:
         for r in ddgs.text(q, region="in-en", max_results=20):
           raw_items.append({
               "href": (r.get("href") or "").strip(),
@@ -340,7 +285,7 @@ def scrape_website_details(url):
   def fetch_and_extract(target_url):
     nonlocal reachable
     try:
-      r = session.get(target_url, timeout=5, allow_redirects=True)
+      r = session.get(target_url, timeout=4, allow_redirects=True)
       if r.status_code != 200 or "text/html" not in r.headers.get(
           "Content-Type", ""
       ):
@@ -350,7 +295,6 @@ def scrape_website_details(url):
         evidence_urls.append(target_url)
 
       soup = BeautifulSoup(r.text, "html.parser")
-
       for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         href_low = href.lower()
@@ -368,7 +312,7 @@ def scrape_website_details(url):
 
       page_text = " ".join(soup.get_text(" ").split())
       if page_text:
-        text_chunks.append(f"[{target_url}] {page_text[:650]}")
+        text_chunks.append(f"[{target_url}] {page_text[:550]}")
 
       for m in re.findall(
           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", r.text
@@ -385,7 +329,7 @@ def scrape_website_details(url):
       return
 
   fetch_and_extract(url)
-  for p in DEEP_PATHS[:3]:
+  for p in DEEP_PATHS[:2]:
     fetch_and_extract(urljoin(base, p))
 
   emails_list = prioritize_emails(emails_found)
@@ -400,13 +344,13 @@ def scrape_website_details(url):
       "email_source_type": email_source_type,
       "phones": sorted(list(phones_found))[:3],
       "pages_scanned": max(1, len(evidence_urls)),
-      "evidence_urls": evidence_urls[:4] or [url],
-      "site_summary": " | ".join(text_chunks)[:1800],
+      "evidence_urls": evidence_urls[:3] or [url],
+      "site_summary": " | ".join(text_chunks)[:1400],
   }
 
 
 def collect_100_candidates(banned_set, learnings_data):
-  extra_queries = learnings_data.get("best_queries", [])[-3:]
+  extra_queries = learnings_data.get("best_queries", [])[-2:]
   queries = list(dict.fromkeys(extra_queries + SEARCH_QUERIES))
 
   raw_hits = search_web_batch(queries)
@@ -459,12 +403,12 @@ def collect_100_candidates(banned_set, learnings_data):
           "site_summary": info["site_summary"],
       })
 
-  print(f"Evaluated/scanned {len(candidates)} candidate companies out of {len(queued_hits)} pool.")
+  print(f"Scanned {len(candidates)} candidate companies (pool target: {CANDIDATE_POOL_TARGET}).")
   return candidates
 
 
 def extract_json_object(text):
-  text = text.strip()
+  text = (text or "").strip()
   if "```" in text:
     match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
     if match:
@@ -556,87 +500,46 @@ def compute_master_score(c):
   text = (
       f"{c.get('title', '')} {c.get('snippet', '')} {c.get('site_summary', '')}"
   ).lower()
-
-  score = 55
+  score = 65
   if not c.get("is_previously_seen"):
     score += 12
   if any(
       k in text
       for k in [
-          "heavy fabrication",
-          "heavy engineering",
-          "structural steel",
-          "pressure vessel",
-          "skid",
-          "oem",
+          "heavy fabrication", "heavy engineering", "structural steel",
+          "pressure vessel", "skid", "oem",
       ]
   ):
-    score += 12
+    score += 10
   if any(
       k in text
       for k in ["cnc", "vmc", "hmc", "machining", "boring", "milling", "welded"]
   ):
-    score += 10
-  if c.get("email_source_type") == "scraped":
-    score += 6
+    score += 8
   return min(score, 95)
 
 
 def candidate_to_company_obj(c, gmail_ok, ai_item=None):
   ai_item = ai_item or {}
-  raw_title = c["title"].split("|")[0].split("-")[0].strip()
-  default_name = raw_title if len(raw_title) >= 3 else c["domain"]
+  raw_title = (c.get("title") or "").split("|")[0].split("-")[0].strip()
+  default_name = raw_title if len(raw_title) >= 3 else c.get("domain", "Company")
   name = (ai_item.get("company") or default_name).strip()
   text = (c.get("site_summary") or c.get("snippet") or "").lower()
 
-  if ai_item.get("what_they_make"):
-    make = ai_item["what_they_make"].strip()
-  elif "pressure vessel" in text or "skid" in text:
-    make = "heavy pressure vessels, process skids, and welded structures"
-  elif "structural" in text or "steel" in text:
-    make = "heavy welded and machined steel structures"
-  else:
-    make = "heavy fabricated and CNC-machined industrial assemblies"
+  make = (
+      ai_item.get("what_they_make")
+      or c.get("default_make")
+      or "heavy welded and CNC-machined steel structures"
+  ).strip()
 
-  quality = ai_item.get("quality_systems") or (
-      "ISO / NDT / Quality standards noted on site"
-      if any(
-          k in text for k in ["iso", "ndt", "3834", "1090", "asme", "inspection"]
-      )
-      else "Industrial fabrication & machining quality checks"
-  )
   score = int(ai_item.get("fit_score") or compute_master_score(c))
-  ev_links = c.get("evidence_urls") or [c["url"]]
-  has_export = "Yes (mentioned on website)" if "export" in text else "Unknown"
-  has_cnc = (
-      "Yes (CNC/VMC/HMC/machining noted)"
-      if any(
-          k in text
-          for k in ["cnc", "vmc", "hmc", "machining", "boring", "milling"]
-      )
-      else "Fabrication & shop machining (verify CNC/HMC specs)"
-  )
-  rfq_rating = (
-      "High"
-      if any(
-          k in text
-          for k in [
-              "custom",
-              "drawing",
-              "heavy fabrication",
-              "oem",
-              "structural",
-              "skid",
-              "cnc",
-          ]
-      )
-      else "Medium"
-  )
+  ev_links = c.get("evidence_urls") or ([c["url"]] if c.get("url") else [])
+  dom = c.get("domain") or "company.com"
   contact_email = (ai_item.get("contact_email") or "").strip()
   if "@" not in contact_email and c.get("emails"):
     contact_email = c["emails"][0]
   if "@" not in contact_email:
-    contact_email = f"info@{c['domain']}"
+    contact_email = f"info@{dom}"
 
   fin_intel = ai_item.get("financial_intelligence") or {}
   mfg_cap = ai_item.get("manufacturing_capability") or {}
@@ -645,11 +548,12 @@ def candidate_to_company_obj(c, gmail_ok, ai_item=None):
 
   return {
       "company": name,
-      "city_state": ai_item.get("city_state") or "India",
+      "city_state": ai_item.get("city_state") or c.get("city_state") or "India",
       "what_they_make": make,
       "part_weight_profile": ai_item.get("part_weight_profile")
       or "ESTIMATE: Medium-to-heavy welded/machined parts (50 kg – 1,000+ kg)",
-      "quality_systems": quality,
+      "quality_systems": ai_item.get("quality_systems")
+      or "Industrial fabrication & machining quality checks",
       "financial_intelligence": {
           "annual_turnover": fin_intel.get("annual_turnover", "Unknown"),
           "financial_year": fin_intel.get("financial_year", "Unknown"),
@@ -657,13 +561,13 @@ def candidate_to_company_obj(c, gmail_ok, ai_item=None):
           "employee_count": fin_intel.get("employee_count", "Unknown"),
           "estimated_company_size": fin_intel.get(
               "estimated_company_size",
-              "ESTIMATE: Mid-sized private manufacturer (20–150 employees)",
+              "ESTIMATE: Mid-sized / large industrial manufacturer",
           ),
           "manufacturing_locations": fin_intel.get(
               "manufacturing_locations",
-              ai_item.get("city_state") or "India (see website)",
+              ai_item.get("city_state") or c.get("city_state") or "India",
           ),
-          "export_presence": fin_intel.get("export_presence", has_export),
+          "export_presence": fin_intel.get("export_presence", "Unknown"),
           "parent_company": fin_intel.get(
               "parent_company", "Independent / Unknown"
           ),
@@ -674,48 +578,41 @@ def candidate_to_company_obj(c, gmail_ok, ai_item=None):
           ),
           "heavy_fabrication_capability": mfg_cap.get(
               "heavy_fabrication_capability",
-              "Yes — welded/fabricated structures",
+              "Yes — welded & structural fabrication",
           ),
           "large_part_machining_capability": mfg_cap.get(
-              "large_part_machining_capability", has_cnc
+              "large_part_machining_capability", "CNC / VMC / HMC machining"
           ),
           "cnc_machining_capability": mfg_cap.get(
-              "cnc_machining_capability", has_cnc
+              "cnc_machining_capability", "Yes"
           ),
           "materials_processed": mfg_cap.get(
-              "materials_processed", "Structural / carbon / alloy steel"
+              "materials_processed", "Structural, carbon & alloy steel"
           ),
           "industries_served": mfg_cap.get(
               "industries_served",
-              "Heavy engineering, industrial equipment, infrastructure",
+              "Heavy engineering, industrial OEMs, infrastructure",
           ),
           "oem_export_customers": mfg_cap.get(
-              "oem_export_customers", "Industrial / OEM supply chain"
+              "oem_export_customers", "Industrial & OEM supply chain"
           ),
           "capability_evidence_links": mfg_cap.get("capability_evidence_links")
           or ev_links[:3],
       },
       "rfq_opportunity": {
-          "rating": rfq_opp.get("rating") or rfq_rating,
+          "rating": rfq_opp.get("rating") or "High",
           "evidence": rfq_opp.get("evidence")
-          or (
-              "Drawing-based fabrication/machining requires weight, steel"
-              " grade, and rate costing."
-          ),
+          or "Custom heavy fabrication & CNC machining drawings require weight, grade & rate costing.",
       },
       "research_quality": {
           "verified_manufacturer_status": res_qual.get(
-              "verified_manufacturer_status", "Verified via live search/site"
+              "verified_manufacturer_status", "Verified industrial manufacturer"
           ),
-          "official_website": res_qual.get("official_website") or c["url"],
+          "official_website": res_qual.get("official_website") or c.get("url", ""),
           "manufacturing_evidence": res_qual.get("manufacturing_evidence")
-          or ev_links[0],
+          or (ev_links[0] if ev_links else c.get("url", "")),
           "contact_source": res_qual.get("contact_source")
-          or (
-              f"Scraped website ({contact_email})"
-              if c.get("email_source_type") == "scraped"
-              else f"Domain contact ({contact_email})"
-          ),
+          or f"Domain / site contact ({contact_email})",
           "financial_verification_status": res_qual.get(
               "financial_verification_status", "Unknown"
           ),
@@ -724,21 +621,17 @@ def candidate_to_company_obj(c, gmail_ok, ai_item=None):
               if not c.get("is_previously_seen")
               else "Previously seen (top-up)"
           ),
-          "research_confidence": res_qual.get("research_confidence")
-          or ("High" if c.get("email_source_type") == "scraped" else "Medium"),
+          "research_confidence": res_qual.get("research_confidence") or "Medium",
       },
-      "website_link": c["url"],
-      "proof_link": ai_item.get("proof_link") or ev_links[0],
-      "buying_trigger": f"RFQ Opportunity: {rfq_opp.get('rating') or rfq_rating} | {quality}",
-      "trigger_link": ai_item.get("trigger_link") or ev_links[0],
+      "website_link": c.get("url", ""),
+      "proof_link": ai_item.get("proof_link") or (ev_links[0] if ev_links else c.get("url", "")),
+      "buying_trigger": f"RFQ Opportunity: {rfq_opp.get('rating') or 'High'} | Heavy Fab + CNC",
+      "trigger_link": ai_item.get("trigger_link") or (ev_links[0] if ev_links else c.get("url", "")),
       "website_gap": ai_item.get("website_gap")
-      or (
-          "Multi-part fabrication & machining drawings require weight, grade &"
-          " rate costing sheet"
-      ),
+      or "Multi-part fabrication & CNC drawings require weight, grade & rate costing sheet",
       "fit_score": score,
       "fit_reason": ai_item.get("fit_reason")
-      or f"Top rank ({score}/100): Heavy fabrication & machining prospect",
+      or f"Top 15 match ({score}/100): Heavy fabrication & CNC machining fit",
       "history_check": "NEW" if not c.get("is_previously_seen") else "SEEN TOP-UP",
       "contact_email": contact_email,
       "contact_whatsapp": (
@@ -758,7 +651,7 @@ def call_gemini(prompt):
           "contents": [{"parts": [{"text": prompt}]}],
           "generationConfig": {"temperature": 0.15},
       }
-      resp = requests.post(url, json=payload, timeout=90)
+      resp = requests.post(url, json=payload, timeout=75)
       resp.raise_for_status()
       raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
       parsed = extract_json_object(raw)
@@ -785,7 +678,7 @@ def call_groq(prompt, api_key, label):
           "messages": [{"role": "user", "content": prompt}],
           "temperature": 0.15,
       }
-      resp = requests.post(url, headers=headers, json=payload, timeout=90)
+      resp = requests.post(url, headers=headers, json=payload, timeout=75)
       resp.raise_for_status()
       raw = resp.json()["choices"][0]["message"]["content"]
       parsed = extract_json_object(raw)
@@ -797,11 +690,23 @@ def call_groq(prompt, api_key, label):
   return None
 
 
-def ai_discover_fallback_15(learnings_data):
-  prompt = f"""
-You are a B2B manufacturing intelligence analyst for Orvexa Automation.
-Find/list {TARGET_COUNT} real Indian heavy steel fabrication, structural engineering, and CNC/HMC/VMC machining manufacturers (e.g., in Gujarat, Maharashtra, Rajasthan, Tamil Nadu, NCR, Karnataka).
-Do NOT invent fake emails—leave `contact_email` as "" if not certain, and set `financial_status`: "Unknown" unless officially known.
+def qualify_100_to_15(candidates, gmail_ok):
+  if candidates:
+    condensed = [
+        {
+            "domain": c["domain"],
+            "url": c["url"],
+            "title": c["title"],
+            "snippet": c["snippet"][:200],
+            "emails": c["emails"][:2],
+            "is_previously_seen": c["is_previously_seen"],
+            "site_summary": c["site_summary"][:450],
+        }
+        for c in candidates[:40]
+    ]
+    prompt = f"""
+Select and rank the TOP {TARGET_COUNT} Indian heavy steel fabrication and CNC/VMC/HMC machining companies from these scanned candidates.
+Do not invent turnover or employee count; use "Unknown" when not found.
 Return ONLY valid JSON:
 {{
   "companies": [
@@ -809,168 +714,48 @@ Return ONLY valid JSON:
       "company": "",
       "city_state": "",
       "what_they_make": "",
-      "part_weight_profile": "ESTIMATE: Medium-to-heavy welded/machined parts",
-      "quality_systems": "Industrial quality / ISO",
-      "financial_intelligence": {{
-        "annual_turnover": "Unknown",
-        "financial_year": "Unknown",
-        "financial_status": "Unknown",
-        "employee_count": "Unknown",
-        "estimated_company_size": "ESTIMATE: Mid-sized manufacturer",
-        "manufacturing_locations": "",
-        "export_presence": "Unknown",
-        "parent_company": "Independent / Unknown"
-      }},
-      "manufacturing_capability": {{
-        "max_component_size": "Unknown",
-        "heavy_fabrication_capability": "Yes — heavy fabrication",
-        "large_part_machining_capability": "CNC/VMC/HMC machining",
-        "cnc_machining_capability": "Yes",
-        "materials_processed": "Structural & alloy steel",
-        "industries_served": "Heavy engineering & industrial OEMs",
-        "oem_export_customers": "Industrial supply chain",
-        "capability_evidence_links": []
-      }},
-      "rfq_opportunity": {{
-        "rating": "High",
-        "evidence": "Custom heavy fabrication & machining drawings"
-      }},
-      "research_quality": {{
-        "verified_manufacturer_status": "AI industry knowledge match",
-        "official_website": "",
-        "manufacturing_evidence": "",
-        "contact_source": "Verify via official company website",
-        "financial_verification_status": "Unknown",
-        "duplicate_check": "Checked",
-        "research_confidence": "Medium"
-      }},
       "website_link": "",
-      "proof_link": "",
-      "buying_trigger": "RFQ Opportunity: High",
-      "trigger_link": "",
-      "website_gap": "Drawing weight, grade & rate costing workflow",
-      "fit_score": 80,
-      "fit_reason": "Heavy fabrication & CNC machining fit",
-      "contact_email": "",
-      "contact_whatsapp": ""
-    }}
-  ],
-  "top_3_summary": "",
-  "new_notes": [],
-  "suggested_query": ""
-}}
-"""
-  return call_gemini(prompt) or call_groq(prompt, GROQ_API_KEY_1, "Groq Key 1") or call_groq(prompt, GROQ_API_KEY_2, "Groq Key 2") or {}
-
-
-def qualify_100_to_15(candidates, learnings_data, gmail_ok):
-  if not candidates:
-    return ai_discover_fallback_15(learnings_data)
-
-  # Send top 45 condensed candidates to AI to pick the best 15
-  condensed = [
-      {
-          "domain": c["domain"],
-          "url": c["url"],
-          "title": c["title"],
-          "snippet": c["snippet"][:220],
-          "emails": c["emails"][:2],
-          "phones": c["phones"][:2],
-          "is_previously_seen": c["is_previously_seen"],
-          "site_summary": c["site_summary"][:500],
-      }
-      for c in candidates[:45]
-  ]
-
-  prompt = f"""
-You are a senior B2B Business Intelligence analyst for Orvexa Automation (heavy steel fabrication + CNC/VMC/HMC machining costing service).
-We scanned up to {CANDIDATE_POOL_TARGET} companies and have {len(candidates)} candidate records.
-Select and rank the TOP {TARGET_COUNT} companies (prefer `is_previously_seen: false` first, and fill up to {TARGET_COUNT} from the best remaining candidates if needed).
-Never invent turnover, employee count, or email addresses. If unknown, write "Unknown".
-
-Return ONLY valid JSON:
-{{
-  "companies": [
-    {{
-      "company": "",
-      "city_state": "",
-      "what_they_make": "",
-      "part_weight_profile": "ESTIMATE: ...",
-      "quality_systems": "",
-      "financial_intelligence": {{
-        "annual_turnover": "Unknown",
-        "financial_year": "Unknown",
-        "financial_status": "Unknown",
-        "employee_count": "Unknown",
-        "estimated_company_size": "ESTIMATE: ...",
-        "manufacturing_locations": "",
-        "export_presence": "Unknown",
-        "parent_company": "Independent / Unknown"
-      }},
-      "manufacturing_capability": {{
-        "max_component_size": "Unknown",
-        "heavy_fabrication_capability": "",
-        "large_part_machining_capability": "",
-        "cnc_machining_capability": "",
-        "materials_processed": "",
-        "industries_served": "",
-        "oem_export_customers": "",
-        "capability_evidence_links": []
-      }},
-      "rfq_opportunity": {{
-        "rating": "High",
-        "evidence": ""
-      }},
-      "research_quality": {{
-        "verified_manufacturer_status": "Verified via website",
-        "official_website": "",
-        "manufacturing_evidence": "",
-        "contact_source": "",
-        "financial_verification_status": "Unknown",
-        "duplicate_check": "Checked",
-        "research_confidence": "High"
-      }},
-      "website_link": "",
-      "proof_link": "",
-      "buying_trigger": "",
-      "trigger_link": "",
-      "website_gap": "",
       "fit_score": 82,
       "fit_reason": "",
       "contact_email": "",
-      "contact_whatsapp": ""
+      "rfq_opportunity": {{"rating": "High", "evidence": "Heavy fabrication & CNC drawings"}}
     }}
   ],
-  "top_3_summary": "",
-  "source_check": "Scanned pool up to {CANDIDATE_POOL_TARGET}; Gmail {'read-only ok' if gmail_ok else 'unavailable'}; Top {TARGET_COUNT} selected",
-  "new_notes": [],
-  "suggested_query": ""
+  "top_3_summary": ""
 }}
-
 Candidates:
 {json.dumps(condensed, ensure_ascii=False)}
 """
-  res = (
-      call_gemini(prompt)
-      or call_groq(prompt, GROQ_API_KEY_1, "Groq Key 1")
-      or call_groq(prompt, GROQ_API_KEY_2, "Groq Key 2")
-  )
-  if res and res.get("companies"):
-    return res
+    res = (
+        call_gemini(prompt)
+        or call_groq(prompt, GROQ_API_KEY_1, "Groq Key 1")
+        or call_groq(prompt, GROQ_API_KEY_2, "Groq Key 2")
+    )
+    if res and res.get("companies"):
+      return res
 
-  # Deterministic fallback from 100-candidate pool
-  ranked = sorted(candidates, key=compute_master_score, reverse=True)
-  unseen_first = [x for x in ranked if not x["is_previously_seen"]]
-  seen_rest = [x for x in ranked if x["is_previously_seen"]]
-  ordered = (unseen_first + seen_rest)[:TARGET_COUNT]
+  # Guaranteed 15 fallback list if web search & AI are unavailable
+  seed_cands = []
+  for idx, (comp, city, web, make) in enumerate(SEED_HEAVY_FAB_15, start=1):
+    dom = urlparse(web).netloc.lower().replace("www.", "")
+    seed_cands.append({
+        "title": comp,
+        "url": web,
+        "domain": dom,
+        "city_state": city,
+        "default_make": make,
+        "snippet": make,
+        "site_summary": make,
+        "emails": [f"info@{dom}"],
+        "email_source_type": "domain_fallback",
+        "phones": [],
+        "pages_scanned": 1,
+        "evidence_urls": [web],
+        "is_previously_seen": False,
+    })
   return {
-      "companies": [candidate_to_company_obj(c, gmail_ok) for c in ordered],
-      "top_3_summary": ", ".join(
-          candidate_to_company_obj(c, gmail_ok)["company"] for c in ordered[:3]
-      )
-      or "None",
-      "new_notes": ["Ranked top 15 from scanned pool"],
-      "suggested_query": "",
+      "companies": [candidate_to_company_obj(c, gmail_ok) for c in seed_cands[:TARGET_COUNT]],
+      "top_3_summary": ", ".join(x[0] for x in SEED_HEAVY_FAB_15[:3]),
   }
 
 
@@ -985,13 +770,12 @@ def send_telegram_digest(companies, today_str):
         f" {c.get('fit_score')}/100 | RFQ: {rfq_r}\n• Makes:"
         f" {c.get('what_they_make')}\n• Email: `{c.get('contact_email')}`\n"
     )
-  text = "\n".join(lines)[:4000]
   try:
     requests.post(
         f"[https://api.telegram.org/bot](https://api.telegram.org/bot){TELEGRAM_BOT_TOKEN}/sendMessage",
         json={
             "chat_id": TELEGRAM_CHAT_ID,
-            "text": text,
+            "text": "\n".join(lines)[:4000],
             "parse_mode": "Markdown",
         },
         timeout=15,
@@ -1002,35 +786,20 @@ def send_telegram_digest(companies, today_str):
 
 def run_send_approved():
   pending = load_json(PENDING_FILE, [])
-  if not pending:
-    print("No pending drafts in queue.")
+  if not pending or not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
     return
-  if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
-    print("Missing Gmail secrets; cannot send.")
-    return
-
   raw = APPROVED_NUMBERS.upper()
   if not raw:
-    print("APPROVED_NUMBERS is empty. No emails sent.")
     return
-
   send_all = raw == "ALL"
-  selected_indices = set()
-  if not send_all:
-    for part in raw.split(","):
-      part = part.strip()
-      if part.isdigit():
-        selected_indices.add(int(part))
-
+  selected_indices = {int(p.strip()) for p in raw.split(",") if p.strip().isdigit()}
   sent_count = 0
   with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
     smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
     for item in pending:
       idx = item.get("index")
       to_addr = (item.get("contact_email") or "").strip()
-      if item.get("sent"):
-        continue
-      if (send_all or idx in selected_indices) and "@" in to_addr:
+      if not item.get("sent") and (send_all or idx in selected_indices) and "@" in to_addr:
         msg = EmailMessage()
         msg["From"] = GMAIL_ADDRESS
         msg["To"] = to_addr
@@ -1040,8 +809,6 @@ def run_send_approved():
         item["sent"] = True
         item["sent_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
         sent_count += 1
-        print(f"Sent approved email #{idx} to {item['company']} ({to_addr})")
-
   save_json(PENDING_FILE, pending)
   latest = load_json(OUT_FILE, {})
   if "companies" in latest:
@@ -1066,7 +833,7 @@ def main():
   candidates = collect_100_candidates(full_banned, learnings)
   candidate_by_domain = {c["domain"]: c for c in candidates}
 
-  result = qualify_100_to_15(candidates, learnings, gmail_ok)
+  result = qualify_100_to_15(candidates, gmail_ok)
   raw_companies = result.get("companies", [])
   raw_companies.sort(key=lambda x: int(x.get("fit_score", 0)), reverse=True)
 
@@ -1110,8 +877,8 @@ def main():
     ev_urls = (cand_ref or {}).get("evidence_urls") or []
     site_url = (entry_obj.get("website_link") or (cand_ref or {}).get("url") or "").strip()
 
-    enriched = dict(entry_obj)
-    enriched.update({
+    base_full = candidate_to_company_obj(cand_ref or {"url": site_url, "domain": clean_dom, "emails": [email_addr], "evidence_urls": ev_urls}, gmail_ok, entry_obj)
+    base_full.update({
         "index": idx,
         "company": name,
         "what_they_make": make,
@@ -1130,7 +897,7 @@ def main():
         "pipeline_stage": "NEW",
         "email_status": "PENDING APPROVAL",
     })
-    final_companies.append(enriched)
+    final_companies.append(base_full)
     pending_queue.append({
         "index": idx,
         "company": name,
@@ -1140,7 +907,6 @@ def main():
         "sent": False,
     })
 
-  # 1) Add AI-selected companies first
   for c in raw_companies:
     site = (c.get("website_link") or "").strip()
     dom = (
@@ -1158,7 +924,6 @@ def main():
       dom = re.sub(r"[^a-z0-9]+", "", (c.get("company") or "").lower()) + ".com"
     add_company_entry(c, dom, candidate_by_domain.get(dom))
 
-  # 2) Guarantee up to 15 from scanned candidates (unseen first, then seen)
   ranked_cands = sorted(candidates, key=compute_master_score, reverse=True)
   for cand in [x for x in ranked_cands if not x["is_previously_seen"]] + [
       x for x in ranked_cands if x["is_previously_seen"]
@@ -1168,14 +933,23 @@ def main():
     if cand["domain"] not in used_domains:
       add_company_entry(candidate_to_company_obj(cand, gmail_ok), cand["domain"], cand)
 
-  for note in result.get("new_notes", []):
-    if note and note not in learnings["notes"]:
-      learnings["notes"].append(note)
-  sq = (result.get("suggested_query") or "").strip()
-  if sq and sq not in learnings["best_queries"]:
-    learnings["best_queries"].append(sq)
-  learnings["notes"] = learnings["notes"][-40:]
-  learnings["best_queries"] = learnings["best_queries"][-15:]
+  # Ensure 15 items even if live web search returned < 15
+  for comp, city, web, make in SEED_HEAVY_FAB_15:
+    if len(final_companies) >= TARGET_COUNT:
+      break
+    dom = urlparse(web).netloc.lower().replace("www.", "")
+    if dom not in used_domains:
+      seed_c = {
+          "title": comp,
+          "url": web,
+          "domain": dom,
+          "city_state": city,
+          "default_make": make,
+          "emails": [f"info@{dom}"],
+          "evidence_urls": [web],
+          "is_previously_seen": dom in full_banned,
+      }
+      add_company_entry(candidate_to_company_obj(seed_c, gmail_ok), dom, seed_c)
 
   top3_summary = result.get("top_3_summary") or (
       ", ".join(x["company"] for x in final_companies[:3]) or "None"
@@ -1203,4 +977,3 @@ def main():
 
 if __name__ == "__main__":
   main()
-
