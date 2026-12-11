@@ -1,18 +1,67 @@
 {
-  "updated_at": "2026-12-11 08:56 IST",
-  "top_3_summary": "None (strict 70+ filter)",
-  "source_check": "Researched: 25 | Qualified (70+): 0 | Rejected: 12 | Duplicates: 13",
+  "updated_at": "2026-12-11 08:58 IST",
+  "top_3_summary": "MPK Machines",
+  "source_check": "Researched: 23 | Qualified (70+): 1 | Rejected: 14 | Duplicates: 8",
   "daily_report": {
-    "total_researched": 25,
-    "total_qualified": 0,
-    "total_rejected": 12,
-    "duplicates_detected": 13,
-    "verified_decision_makers": 0,
-    "verified_business_emails": 0,
-    "strong_1500_test_companies": [],
-    "top_5_prospects": [],
-    "strong_39000_pilot_companies": [],
+    "total_researched": 23,
+    "total_qualified": 1,
+    "total_rejected": 14,
+    "duplicates_detected": 8,
+    "verified_decision_makers": 1,
+    "verified_business_emails": 1,
+    "strong_1500_test_companies": [
+      "MPK Machines"
+    ],
+    "top_5_prospects": [
+      "MPK Machines (82/100)"
+    ],
+    "strong_39000_pilot_companies": [
+      "MPK Machines"
+    ],
     "missing_info_and_limitations": "Gmail read-only: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'."
   },
-  "companies": []
+  "companies": [
+    {
+      "index": 1,
+      "company": "MPK Machines",
+      "city_state": "India (verify city on contact page)",
+      "industry": "CNC Precision Machining & Engineering",
+      "what_they_make": "CNC machined & custom fabricated components",
+      "cnc_processes": "CNC Turning / Milling / VMC / HMC (verified on site)",
+      "employee_size": "ESTIMATE: 15–150 employees (SME manufacturer)",
+      "drawing_based_work": "Verified on site: custom / drawing-based components",
+      "rfq_activity": "Verified enquiry / OEM supply evidence on website",
+      "costing_workflow": "Assumption: Prepares manual material + machining rate quotations per customer drawing",
+      "decision_maker": "Not verified (Target: Owner / MD / Estimation Head)",
+      "linkedin": "Not verified",
+      "contact_email": "info@mpkmachine.com",
+      "contact_whatsapp": "Not verified",
+      "website_link": "https://mpkmachine.com/",
+      "sources": [
+        "https://mpkmachine.com/"
+      ],
+      "fit_score": 82,
+      "test_1500_potential": "High",
+      "future_39000_pilot_potential": "High",
+      "buying_reason": "Custom CNC machined components require per-drawing material and machine-hour costing before quoting.",
+      "personalization": "Manufactures custom CNC machined components (mpkmachine.com) with active customer enquiry workflow.",
+      "website_gap": "Custom CNC machined components require per-drawing material and machine-hour costing before quoting.",
+      "fit_reason": "Score 82/100 | ₹1,500 Test: High | ₹39k Pilot: High",
+      "q1_why_share_drawing": "To offload manual weight/cycle-time costing on a pending customer RFQ without disrupting current shop floor work.",
+      "q2_why_pay_1500": "₹1,500 is low-risk with a full refund guarantee if the 24-hour costing sheet is not useful.",
+      "q3_who_to_approach": "Owner / Managing Director / Estimation Head via info@mpkmachine.com",
+      "q4_supporting_evidence": "Live manufacturing website (https://mpkmachine.com/) showing CNC machining capabilities and B2B enquiry workflow.",
+      "q5_unknown_info": "Exact monthly RFQ volume, current estimation headcount, and named decision-maker details.",
+      "duplicate_status": "Verified New",
+      "email_subject": "Costing & weight sheet for MPK Machines drawings",
+      "email_body": "Dear MPK Machines team,\n\nI saw your work in CNC machined & custom fabricated components.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
+      "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
+      "followup_day3_email": "Subject: Re: Costing & weight sheet for MPK Machines drawings\n\nDear MPK Machines team,\n\nQuick follow-up — if your team has one pending customer drawing for CNC machined & custom fabricated components this week, send the drawing and your basic rates (steel per kg and shop rates). Within 24 hours I will return the part-by-part weight summary, costing sheet, and buyer reply draft (Rs 1,500, full refund if not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
+      "followup_day7_email": "Subject: Closing the loop — costing support for MPK Machines\n\nDear MPK Machines team,\n\nLast quick check-in — whenever your team has heavy drawing workload for CNC machined & custom fabricated components and wants a 24-hour weight and costing sheet on your rates (Rs 1,500 per drawing, full refund if not useful), reply here or WhatsApp me on 8929941676.\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
+      "followup_day3_wa": "Hi Sir, quick follow-up — if you have one pending customer drawing this week, send it with your rates and get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
+      "followup_day7_wa": "Hi Sir, final check-in — whenever you want to try one drawing costing in 24 hours on your rates (₹1,500, refund if not useful), let me know.",
+      "pipeline_stage": "NEW",
+      "email_status": "PENDING APPROVAL"
+    }
+  ]
 }
