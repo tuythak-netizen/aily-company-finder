@@ -31,7 +31,6 @@ LEARNINGS_FILE = "data/learnings.json"
 PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 
-CANDIDATE_POOL_TARGET = 120
 MAX_DAILY_QUALIFIED = 15
 MIN_QUALIFY_SCORE = 70
 MAX_SEARCH_ROUNDS = 4
@@ -139,7 +138,6 @@ def check_gmail_banned():
       if status != "OK":
         continue
 
-      # Fetch both latest 800 emails AND all UNSEEN (new unread) emails
       msg_id_set = set()
       _, all_data = mail.search(None, "ALL")
       if all_data and all_data[0]:
@@ -244,7 +242,7 @@ def prioritize_emails(emails_set):
   return sorted(list(emails_set), key=score)[:3]
 
 
-def ddg_html_search(query, max_results=20):
+def ddg_html_search(query, max_results=25):
   results = []
   try:
     url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
@@ -431,7 +429,6 @@ def collect_candidates(banned_set, query_batch, already_checked_domains):
       full_low = f"{item['title']} {item['snippet']} {info['site_summary']}".lower()
       if any(bad in full_low for bad in DISQUALIFY_KEYWORDS):
         continue
-      # Also skip if any scraped email domain is already in Gmail/seen banned_set
       email_domains = {
           em.split("@")[-1].replace("www.", "")
           for em in info["emails"]
@@ -895,7 +892,6 @@ def main():
   batch_size = 5
   round_num = 0
 
-  # Keep searching & qualifying until we collect 15 fresh qualified companies (up to MAX_SEARCH_ROUNDS)
   while len(final_companies) < MAX_DAILY_QUALIFIED and round_num < MAX_SEARCH_ROUNDS:
     start_q = (round_num * batch_size) % len(ordered_q)
     query_batch = [
@@ -954,7 +950,6 @@ def main():
       if not email_val or "@" not in email_val:
         email_val = "Not verified"
 
-      # Double-check email domain against Gmail/seen banned list
       if "@" in email_val:
         em_dom = email_val.split("@")[-1].lower().replace("www.", "")
         if em_dom in full_banned:
