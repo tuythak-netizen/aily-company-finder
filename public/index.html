@@ -50,6 +50,12 @@
     a.gmail-btn, button.gmail-btn { background: #dc2626; }
     button.fu { background: #0d9488; }
     a.sec { background: #475569; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); display: none; align-items: center; justify-content: center; z-index: 999; padding: 14px; }
+    .modal-box { background: #1e293b; border: 1px solid #475569; border-radius: 10px; max-width: 400px; width: 100%; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .modal-box h3 { margin: 0 0 6px 0; color: #38bdf8; font-size: 1rem; }
+    .modal-box p { margin: 0 0 10px 0; color: #cbd5e1; font-size: 0.84rem; line-height: 1.4; }
+    .modal-box input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem; margin-bottom: 10px; }
+    .modal-err { color: #f87171; font-size: 0.8rem; margin-bottom: 8px; min-height: 18px; }
   </style>
 </head>
 <body>
@@ -61,7 +67,7 @@
 
     <div class="bulk-bar">
       <span>1-Click Bulk Outreach:</span>
-      <button class="gmail-btn" onclick="sendAllGmailTabs()">Send All via Gmail (Open All)</button>
+      <button class="gmail-btn" onclick="openPinModal('GMAIL_ALL')">Send All Emails (PIN)</button>
       <button class="wa" onclick="sendAllWhatsAppTabs()">Send All via WhatsApp (Open All)</button>
       <button onclick="copyAllEmails()">Copy All Verified Emails</button>
     </div>
@@ -102,14 +108,29 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-box">
+      <h3>PIN Verification — Bulk Email Send</h3>
+      <p>Saare verified emails ek saath aapke account se send karne ke liye apna PIN daalein (Default PIN: <code>1500</code>).</p>
+      <input type="password" id="pinInput" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') verifyPinAndSend()" />
+      <div class="modal-err" id="pinError"></div>
+      <div class="actions">
+        <button class="gmail-btn" onclick="verifyPinAndSend()">Confirm & Send All</button>
+        <button class="sec" onclick="closePinModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const OUTREACH_PIN = "1500";
     const EXACT_WA_PITCH = "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?";
-    const GMAIL_COMPOSE_BASE = "https://mail.google.com/mail/?view=cm&fs=1";
-    const WA_SEND_BASE = "https://api.whatsapp.com/send";
+    const GMAIL_COMPOSE_BASE = "[https://mail.google.com/mail/?view=cm&fs=1](https://mail.google.com/mail/?view=cm&fs=1)";
+    const WA_SEND_BASE = "[https://api.whatsapp.com/send](https://api.whatsapp.com/send)";
 
     let allCompanies = [];
     let filteredCompanies = [];
     let currentFilter = 'ALL';
+    let pendingBulkAction = null;
 
     function buildDetailedEmailBody(c) {
       if (c.email_body && c.email_body.includes("Dear ") && c.email_body.includes("Part-by-part weight")) {
@@ -126,6 +147,14 @@
       return `${GMAIL_COMPOSE_BASE}&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
     }
 
+    function getBulkGmailBccUrl(targets) {
+      const bccList = targets.map(c => c.contact_email.trim()).filter(e => e.includes('@'));
+      const first = targets[0];
+      const sub = first.email_subject || "Costing & weight sheet for your drawings";
+      const body = buildDetailedEmailBody(first);
+      return `${GMAIL_COMPOSE_BASE}&bcc=${encodeURIComponent(bccList.join(','))}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+    }
+
     function getWhatsAppUrl(c) {
       const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
       const waPhone = rawPhone.length === 10 ? ('91' + rawPhone) : rawPhone;
@@ -135,16 +164,39 @@
       return `${WA_SEND_BASE}?text=${encodeURIComponent(EXACT_WA_PITCH)}`;
     }
 
-    function sendAllGmailTabs() {
+    function openPinModal(actionType) {
+      pendingBulkAction = actionType;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').innerText = '';
+      document.getElementById('pinModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('pinInput').focus(), 50);
+    }
+
+    function closePinModal() {
+      pendingBulkAction = null;
+      document.getElementById('pinModal').style.display = 'none';
+    }
+
+    function verifyPinAndSend() {
+      const entered = (document.getElementById('pinInput').value || '').trim();
+      if (entered !== OUTREACH_PIN) {
+        document.getElementById('pinError').innerText = "Galat PIN. Sahi PIN daalein.";
+        return;
+      }
+      closePinModal();
+      if (pendingBulkAction === 'GMAIL_ALL') {
+        executeSendAllGmail();
+      }
+    }
+
+    function executeSendAllGmail() {
       const targets = filteredCompanies.filter(c => c.contact_email && c.contact_email.includes('@'));
       if (targets.length === 0) {
         alert("Koi verified email nahi mila.");
         return;
       }
-      if (!confirm(`${targets.length} verified emails ke liye Gmail compose tabs open honge. Browser mein pop-ups allowed rakhein. Continue?`)) return;
-      targets.forEach((c, i) => {
-        setTimeout(() => window.open(getGmailComposeUrl(c), '_blank', 'noopener,noreferrer'), i * 350);
-      });
+      const bulkUrl = getBulkGmailBccUrl(targets);
+      window.open(bulkUrl, '_blank', 'noopener,noreferrer');
     }
 
     function sendAllWhatsAppTabs() {
