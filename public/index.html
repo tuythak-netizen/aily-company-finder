@@ -13,6 +13,8 @@
     .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .stat-pill { background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; color: #cbd5e1; }
     .stat-pill strong { color: #38bdf8; }
+    .bulk-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; background: #1e293b; border: 1px solid #334155; padding: 10px; border-radius: 8px; align-items: center; }
+    .bulk-bar span { font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-right: 4px; }
     .top-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .search-bar { flex: 1; min-width: 220px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
     .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
@@ -30,9 +32,11 @@
     .bi-box { background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 9px 10px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.45; }
     .bi-box strong { color: #7dd3fc; display: block; margin-bottom: 3px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.03em; }
     .bi-box a { color: #38bdf8; word-break: break-all; }
-    .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.83rem; color: #fde68a; border-radius: 4px; }
     .qa-box { background: #0b1120; border: 1px solid #334155; padding: 9px 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5; }
-    .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
+    .draft-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; margin-top: 8px; }
+    .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; font-size: 0.81rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
+    .draft-box.wa-border { border-left: 3px solid #16a34a; }
+    .draft-box.em-border { border-left: 3px solid #dc2626; }
     .followup-box { background: #0b1120; border: 1px dashed #475569; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; white-space: pre-wrap; color: #cbd5e1; line-height: 1.45; display: none; }
     .report-panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-top: 18px; }
     .report-panel h2 { font-size: 1rem; margin: 0 0 8px 0; color: #38bdf8; }
@@ -42,9 +46,9 @@
     .report-field input, .report-field select { width: 100%; box-sizing: border-box; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 5px 6px; font-size: 0.8rem; }
     .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
     button, a.btn { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
-    button.wa { background: #16a34a; }
+    button.wa, a.wa-direct { background: #16a34a; }
+    a.gmail-btn, button.gmail-btn { background: #dc2626; }
     button.fu { background: #0d9488; }
-    a.wa-direct { background: #15803d; }
     a.sec { background: #475569; }
   </style>
 </head>
@@ -54,6 +58,13 @@
     <div class="meta" id="meta">Loading...</div>
     <div class="summary-box" id="dailyReportBox">Loading daily research report...</div>
     <div class="stats-row" id="statsRow"></div>
+
+    <div class="bulk-bar">
+      <span>1-Click Bulk Outreach:</span>
+      <button class="gmail-btn" onclick="sendAllGmailTabs()">Send All via Gmail (Open All)</button>
+      <button class="wa" onclick="sendAllWhatsAppTabs()">Send All via WhatsApp (Open All)</button>
+      <button onclick="copyAllEmails()">Copy All Verified Emails</button>
+    </div>
 
     <div class="top-bar">
       <input class="search-bar" id="searchInput" type="text" placeholder="Search company, city, CNC process (VMC/HMC/Turning), decision maker, or score..." oninput="applyFilters()" />
@@ -71,7 +82,7 @@
 
     <div class="report-panel">
       <h2>100-Message Validation Tracker (Manual Outreach Log)</h2>
-      <div class="meta" style="margin-bottom:8px;">Research agent sirf leads nikaalta hai — outreach ke baad yahan apne real numbers log karein:</div>
+      <div class="meta" style="margin-bottom:8px;">Outreach ke baad apne real numbers yahan track karein:</div>
       <div class="report-grid">
         <div class="report-field"><label>Total Messages Sent</label><input id="r_sent" type="number" min="0" placeholder="0" oninput="saveReportLocal()" /></div>
         <div class="report-field"><label>Replies / Positive Replies</label><input id="r_rep" type="text" placeholder="e.g. 10 replies / 4 positive" oninput="saveReportLocal()" /></div>
@@ -92,8 +103,70 @@
   </div>
 
   <script>
+    const EXACT_WA_PITCH = "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?";
     let allCompanies = [];
+    let filteredCompanies = [];
     let currentFilter = 'ALL';
+
+    function buildDetailedEmailBody(c) {
+      if (c.email_body && c.email_body.includes("Dear ") && c.email_body.includes("Part-by-part weight")) {
+        return c.email_body;
+      }
+      const work = (c.what_they_make || c.cnc_processes || "CNC machined & fabricated components").replace(/\.$/, "");
+      return `Dear ${c.company} team,\n\nI saw your work in ${work}.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com`;
+    }
+
+    function getGmailComposeUrl(c) {
+      const toEmail = (c.contact_email && c.contact_email.includes('@')) ? c.contact_email.trim() : '';
+      const sub = c.email_subject || `Costing & weight sheet for ${c.company} drawings`;
+      const body = buildDetailedEmailBody(c);
+      return `[https://mail.google.com/mail/?view=cm&fs=1&to=$](https://mail.google.com/mail/?view=cm&fs=1&to=$){encodeURIComponent(toEmail)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function getWhatsAppUrl(c) {
+      const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
+      const waPhone = rawPhone.length === 10 ? ('91' + rawPhone) : rawPhone;
+      return waPhone
+        ? `[https://api.whatsapp.com/send?phone=$](https://api.whatsapp.com/send?phone=$){waPhone}&text=${encodeURIComponent(EXACT_WA_PITCH)}`
+        : `[https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodeURIComponent(EXACT_WA_PITCH)}`;
+    }
+
+    function sendAllGmailTabs() {
+      const targets = filteredCompanies.filter(c => c.contact_email && c.contact_email.includes('@'));
+      if (targets.length === 0) {
+        alert("Koi verified email nahi mila.");
+        return;
+      }
+      if (!confirm(`${targets.length} verified emails ke liye Gmail compose tabs open honge. Browser mein pop-ups allowed rakhein. Continue?`)) return;
+      targets.forEach((c, i) => {
+        setTimeout(() => window.open(getGmailComposeUrl(c), '_blank'), i * 350);
+      });
+    }
+
+    function sendAllWhatsAppTabs() {
+      const targets = filteredCompanies.filter(c => (c.contact_whatsapp || '').replace(/\D/g, '').length >= 10);
+      const listToOpen = targets.length > 0 ? targets : filteredCompanies.slice(0, 5);
+      if (listToOpen.length === 0) {
+        alert("Koi lead available nahi hai.");
+        return;
+      }
+      if (!confirm(`${listToOpen.length} prospects ke liye WhatsApp tabs open honge. Browser mein pop-ups allowed rakhein. Continue?`)) return;
+      listToOpen.forEach((c, i) => {
+        setTimeout(() => window.open(getWhatsAppUrl(c), '_blank'), i * 400);
+      });
+    }
+
+    function copyAllEmails() {
+      const emails = filteredCompanies
+        .map(c => (c.contact_email || '').trim())
+        .filter(e => e.includes('@'));
+      if (emails.length === 0) {
+        alert("Koi verified email nahi mila.");
+        return;
+      }
+      navigator.clipboard.writeText(emails.join(', '));
+      alert(`${emails.length} verified emails clipboard par copy ho gaye!`);
+    }
 
     function saveReportLocal() {
       const rep = {
@@ -176,6 +249,7 @@
       if (q) {
         list = list.filter(c => JSON.stringify(c).toLowerCase().includes(q));
       }
+      filteredCompanies = list;
       renderCards(list);
     }
 
@@ -190,8 +264,13 @@
       list.forEach((c, idx) => {
         const card = document.createElement('div');
         card.className = 'card';
-        const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
-        const waUrl = rawPhone ? `[https://wa.me/$](https://wa.me/$){rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
+
+        const emailSub = c.email_subject || `Costing & weight sheet for ${c.company} drawings`;
+        const emailBody = buildDetailedEmailBody(c);
+        const toEmail = (c.contact_email && c.contact_email.includes('@')) ? c.contact_email.trim() : '';
+        const gmailUrl = getGmailComposeUrl(c);
+        const waUrl = getWhatsAppUrl(c);
+
         const fuId = `fu-box-${idx}`;
         const qaId = `qa-box-${idx}`;
         const sources = Array.isArray(c.sources) ? c.sources : [];
@@ -210,7 +289,7 @@
           </div>
           <div class="row"><strong>Industry & CNC:</strong> ${c.industry || 'CNC Machining'} — ${c.cnc_processes || c.what_they_make}</div>
           <div class="row"><strong>Decision Maker:</strong> ${c.decision_maker || 'Not verified'} | <strong>LinkedIn:</strong> ${c.linkedin && c.linkedin.startsWith('http') ? `<a href="${c.linkedin}" target="_blank" style="color:#38bdf8;">Profile</a>` : (c.linkedin || 'Not verified')}</div>
-          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
+          <div class="row"><strong>Email:</strong> ${toEmail || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
 
           <div class="bi-grid">
             <div class="bi-box">
@@ -239,16 +318,21 @@
             <strong>5. Still unknown:</strong> ${c.q5_unknown_info || '-'}
           </div>
 
-          <div class="draft-box"><strong>Test Offer Pitch (Copy-Only — No Auto Send):</strong>\n${c.whatsapp_msg}</div>
-          <div class="followup-box" id="${fuId}"><strong>Email Subject:</strong> ${c.email_subject}\n\n${c.email_body}\n\n<strong>Day 3 Follow-up:</strong>\n${c.followup_day3_email}\n\n<strong>Day 7 Follow-up:</strong>\n${c.followup_day7_email}</div>
+          <div class="draft-split">
+            <div class="draft-box wa-border"><strong>1. WhatsApp Message (Short Offer):</strong>\n${EXACT_WA_PITCH}</div>
+            <div class="draft-box em-border"><strong>2. Email Draft (Full Proposal):</strong>\n<strong>Subject:</strong> ${emailSub}\n\n${emailBody}</div>
+          </div>
+
+          <div class="followup-box" id="${fuId}"><strong>Day 3 Email Follow-up:</strong>\n${c.followup_day3_email || ''}\n\n<strong>Day 7 Email Follow-up:</strong>\n${c.followup_day7_email || ''}</div>
 
           <div class="actions">
-            <a class="btn sec" href="${c.website_link}" target="_blank">Open Website</a>
-            <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy ₹1,500 Pitch</button>
-            ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
-            <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email Draft</button>
-            <button class="fu" onclick="toggleBlock('${qaId}', this, 'View 5 Qualification Answers', 'Hide Qualification Answers')">View 5 Qualification Answers</button>
-            <button class="fu" onclick="toggleBlock('${fuId}', this, 'View Email & Follow-ups', 'Hide Email & Follow-ups')">View Email & Follow-ups</button>
+            <a class="btn gmail-btn" href="${gmailUrl}" target="_blank">Send via Gmail</a>
+            <a class="btn wa-direct" href="${waUrl}" target="_blank">Send via WhatsApp</a>
+            <button class="wa" onclick='copyText(${JSON.stringify(EXACT_WA_PITCH)}, this)'>Copy WhatsApp Msg</button>
+            <button onclick='copyText(${JSON.stringify("Subject: " + emailSub + "\n\n" + emailBody)}, this)'>Copy Email Draft</button>
+            <a class="btn sec" href="${c.website_link}" target="_blank">Website</a>
+            <button class="fu" onclick="toggleBlock('${qaId}', this, '5 Qualification Answers', 'Hide Answers')">5 Qualification Answers</button>
+            <button class="fu" onclick="toggleBlock('${fuId}', this, 'Day 3 & 7 Follow-ups', 'Hide Follow-ups')">Day 3 & 7 Follow-ups</button>
           </div>
         `;
         container.appendChild(card);
