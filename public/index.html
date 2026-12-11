@@ -196,15 +196,13 @@
         const emailBody = c.email_body || `${EXACT_TEST_PITCH}\n\nRegards,\nLalit | Orvexa Automation`;
         const toEmail = (c.contact_email && c.contact_email.includes('@')) ? c.contact_email.trim() : '';
 
-        // Direct Gmail Compose URL (works on mobile & desktop without auto-sending)
-        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(emailSub)}&body=${encodeURIComponent(emailBody)}`;
+        const gmailUrl = `[https://mail.google.com/mail/?view=cm&fs=1&to=$](https://mail.google.com/mail/?view=cm&fs=1&to=$){encodeURIComponent(toEmail)}&su=${encodeURIComponent(emailSub)}&body=${encodeURIComponent(emailBody)}`;
 
-        // Direct WhatsApp URL (opens chat with number if available, or opens WhatsApp contact picker with pre-filled message)
         const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
         const waPhone = rawPhone.length === 10 ? ('91' + rawPhone) : rawPhone;
         const waUrl = waPhone
-          ? `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(waMsg)}`
-          : `https://api.whatsapp.com/send?text=${encodeURIComponent(waMsg)}`;
+          ? `[https://api.whatsapp.com/send?phone=$](https://api.whatsapp.com/send?phone=$){waPhone}&text=${encodeURIComponent(waMsg)}`
+          : `[https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodeURIComponent(waMsg)}`;
 
         const fuId = `fu-box-${idx}`;
         const qaId = `qa-box-${idx}`;
