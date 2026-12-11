@@ -104,6 +104,9 @@
 
   <script>
     const EXACT_WA_PITCH = "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?";
+    const GMAIL_COMPOSE_BASE = "https://mail.google.com/mail/?view=cm&fs=1";
+    const WA_SEND_BASE = "https://api.whatsapp.com/send";
+
     let allCompanies = [];
     let filteredCompanies = [];
     let currentFilter = 'ALL';
@@ -120,15 +123,16 @@
       const toEmail = (c.contact_email && c.contact_email.includes('@')) ? c.contact_email.trim() : '';
       const sub = c.email_subject || `Costing & weight sheet for ${c.company} drawings`;
       const body = buildDetailedEmailBody(c);
-      return `[https://mail.google.com/mail/?view=cm&fs=1&to=$](https://mail.google.com/mail/?view=cm&fs=1&to=$){encodeURIComponent(toEmail)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+      return `${GMAIL_COMPOSE_BASE}&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
     }
 
     function getWhatsAppUrl(c) {
       const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
       const waPhone = rawPhone.length === 10 ? ('91' + rawPhone) : rawPhone;
-      return waPhone
-        ? `[https://api.whatsapp.com/send?phone=$](https://api.whatsapp.com/send?phone=$){waPhone}&text=${encodeURIComponent(EXACT_WA_PITCH)}`
-        : `[https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodeURIComponent(EXACT_WA_PITCH)}`;
+      if (waPhone.length >= 10) {
+        return `${WA_SEND_BASE}?phone=${waPhone}&text=${encodeURIComponent(EXACT_WA_PITCH)}`;
+      }
+      return `${WA_SEND_BASE}?text=${encodeURIComponent(EXACT_WA_PITCH)}`;
     }
 
     function sendAllGmailTabs() {
@@ -139,7 +143,7 @@
       }
       if (!confirm(`${targets.length} verified emails ke liye Gmail compose tabs open honge. Browser mein pop-ups allowed rakhein. Continue?`)) return;
       targets.forEach((c, i) => {
-        setTimeout(() => window.open(getGmailComposeUrl(c), '_blank'), i * 350);
+        setTimeout(() => window.open(getGmailComposeUrl(c), '_blank', 'noopener,noreferrer'), i * 350);
       });
     }
 
@@ -152,7 +156,7 @@
       }
       if (!confirm(`${listToOpen.length} prospects ke liye WhatsApp tabs open honge. Browser mein pop-ups allowed rakhein. Continue?`)) return;
       listToOpen.forEach((c, i) => {
-        setTimeout(() => window.open(getWhatsAppUrl(c), '_blank'), i * 400);
+        setTimeout(() => window.open(getWhatsAppUrl(c), '_blank', 'noopener,noreferrer'), i * 400);
       });
     }
 
@@ -275,8 +279,8 @@
         const qaId = `qa-box-${idx}`;
         const sources = Array.isArray(c.sources) ? c.sources : [];
         const linksHtml = sources.length > 0
-          ? sources.map(u => `<a href="${u}" target="_blank">${u}</a>`).join('<br/>')
-          : `<a href="${c.website_link}" target="_blank">${c.website_link || '-'}</a>`;
+          ? sources.map(u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`).join('<br/>')
+          : `<a href="${c.website_link}" target="_blank" rel="noopener noreferrer">${c.website_link || '-'}</a>`;
 
         card.innerHTML = `
           <div class="card-head">
@@ -288,7 +292,7 @@
             </div>
           </div>
           <div class="row"><strong>Industry & CNC:</strong> ${c.industry || 'CNC Machining'} — ${c.cnc_processes || c.what_they_make}</div>
-          <div class="row"><strong>Decision Maker:</strong> ${c.decision_maker || 'Not verified'} | <strong>LinkedIn:</strong> ${c.linkedin && c.linkedin.startsWith('http') ? `<a href="${c.linkedin}" target="_blank" style="color:#38bdf8;">Profile</a>` : (c.linkedin || 'Not verified')}</div>
+          <div class="row"><strong>Decision Maker:</strong> ${c.decision_maker || 'Not verified'} | <strong>LinkedIn:</strong> ${c.linkedin && c.linkedin.startsWith('http') ? `<a href="${c.linkedin}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">Profile</a>` : (c.linkedin || 'Not verified')}</div>
           <div class="row"><strong>Email:</strong> ${toEmail || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
 
           <div class="bi-grid">
@@ -326,11 +330,11 @@
           <div class="followup-box" id="${fuId}"><strong>Day 3 Email Follow-up:</strong>\n${c.followup_day3_email || ''}\n\n<strong>Day 7 Email Follow-up:</strong>\n${c.followup_day7_email || ''}</div>
 
           <div class="actions">
-            <a class="btn gmail-btn" href="${gmailUrl}" target="_blank">Send via Gmail</a>
-            <a class="btn wa-direct" href="${waUrl}" target="_blank">Send via WhatsApp</a>
+            <a class="btn gmail-btn" href="${gmailUrl}" target="_blank" rel="noopener noreferrer">Send via Gmail</a>
+            <a class="btn wa-direct" href="${waUrl}" target="_blank" rel="noopener noreferrer">Send via WhatsApp</a>
             <button class="wa" onclick='copyText(${JSON.stringify(EXACT_WA_PITCH)}, this)'>Copy WhatsApp Msg</button>
             <button onclick='copyText(${JSON.stringify("Subject: " + emailSub + "\n\n" + emailBody)}, this)'>Copy Email Draft</button>
-            <a class="btn sec" href="${c.website_link}" target="_blank">Website</a>
+            <a class="btn sec" href="${c.website_link}" target="_blank" rel="noopener noreferrer">Website</a>
             <button class="fu" onclick="toggleBlock('${qaId}', this, '5 Qualification Answers', 'Hide Answers')">5 Qualification Answers</button>
             <button class="fu" onclick="toggleBlock('${fuId}', this, 'Day 3 & 7 Follow-ups', 'Hide Follow-ups')">Day 3 & 7 Follow-ups</button>
           </div>
