@@ -2,11 +2,11 @@ name: Daily Orvexa Prospect Finder
 
 on:
   schedule:
-    - cron: '30 4 * * *'
+    - cron: '30 4 * * *'   # Roz subah 10:00 AM IST (04:30 UTC)
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Run mode: discover or send_approved'
+        description: 'Run mode: discover (daily scan) ya send_approved (approved emails bhejne ke liye)'
         required: true
         default: 'discover'
         type: choice
@@ -14,7 +14,7 @@ on:
           - discover
           - send_approved
       approved_numbers:
-        description: 'Company numbers like 1,2,5 or ALL'
+        description: 'Sirf send_approved ke liye: kaunse company numbers bhejne hain (jaise 1,2,5 ya ALL)'
         required: false
         default: ''
         type: string
@@ -45,6 +45,8 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
           APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || '' }}
         run: python fetch_daily.py
@@ -52,9 +54,9 @@ jobs:
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/companies.json data/seen_companies.json data/learnings.json data/pending_outreach.json
-          git diff --cached --quiet && echo "No file changes to commit." && exit 0
+          git diff --cached --quiet && exit 0
           git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
           git pull --rebase -X theirs origin main
           git push
