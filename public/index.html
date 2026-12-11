@@ -30,6 +30,7 @@
     .bi-box { background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 9px 10px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.45; }
     .bi-box strong { color: #7dd3fc; display: block; margin-bottom: 3px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.03em; }
     .bi-box a { color: #38bdf8; word-break: break-all; }
+    .gap { background: #0f172a; border-left: 3px solid #f59e0b; padding: 7px 10px; margin-top: 8px; font-size: 0.83rem; color: #fde68a; border-radius: 4px; }
     .qa-box { background: #0b1120; border: 1px solid #334155; padding: 9px 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5; }
     .draft-box { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.82rem; white-space: pre-wrap; color: #e2e8f0; line-height: 1.45; }
     .followup-box { background: #0b1120; border: 1px dashed #475569; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 0.8rem; white-space: pre-wrap; color: #cbd5e1; line-height: 1.45; display: none; }
@@ -41,9 +42,9 @@
     .report-field input, .report-field select { width: 100%; box-sizing: border-box; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 5px 6px; font-size: 0.8rem; }
     .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
     button, a.btn { background: #2563eb; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
-    button.wa, a.wa-direct { background: #16a34a; }
-    a.gmail-btn { background: #dc2626; }
+    button.wa { background: #16a34a; }
     button.fu { background: #0d9488; }
+    a.wa-direct { background: #15803d; }
     a.sec { background: #475569; }
   </style>
 </head>
@@ -70,7 +71,7 @@
 
     <div class="report-panel">
       <h2>100-Message Validation Tracker (Manual Outreach Log)</h2>
-      <div class="meta" style="margin-bottom:8px;">Outreach ke baad apne real numbers yahan track karein:</div>
+      <div class="meta" style="margin-bottom:8px;">Research agent sirf leads nikaalta hai — outreach ke baad yahan apne real numbers log karein:</div>
       <div class="report-grid">
         <div class="report-field"><label>Total Messages Sent</label><input id="r_sent" type="number" min="0" placeholder="0" oninput="saveReportLocal()" /></div>
         <div class="report-field"><label>Replies / Positive Replies</label><input id="r_rep" type="text" placeholder="e.g. 10 replies / 4 positive" oninput="saveReportLocal()" /></div>
@@ -91,7 +92,6 @@
   </div>
 
   <script>
-    const EXACT_TEST_PITCH = "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?";
     let allCompanies = [];
     let currentFilter = 'ALL';
 
@@ -190,20 +190,8 @@
       list.forEach((c, idx) => {
         const card = document.createElement('div');
         card.className = 'card';
-
-        const waMsg = EXACT_TEST_PITCH;
-        const emailSub = c.email_subject || `One drawing RFQ costing in 24 hours — ${c.company}`;
-        const emailBody = c.email_body || `${EXACT_TEST_PITCH}\n\nRegards,\nLalit | Orvexa Automation`;
-        const toEmail = (c.contact_email && c.contact_email.includes('@')) ? c.contact_email.trim() : '';
-
-        const gmailUrl = `[https://mail.google.com/mail/?view=cm&fs=1&to=$](https://mail.google.com/mail/?view=cm&fs=1&to=$){encodeURIComponent(toEmail)}&su=${encodeURIComponent(emailSub)}&body=${encodeURIComponent(emailBody)}`;
-
         const rawPhone = (c.contact_whatsapp || '').replace(/\D/g, '');
-        const waPhone = rawPhone.length === 10 ? ('91' + rawPhone) : rawPhone;
-        const waUrl = waPhone
-          ? `[https://api.whatsapp.com/send?phone=$](https://api.whatsapp.com/send?phone=$){waPhone}&text=${encodeURIComponent(waMsg)}`
-          : `[https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodeURIComponent(waMsg)}`;
-
+        const waUrl = rawPhone ? `[https://wa.me/$](https://wa.me/$){rawPhone}?text=${encodeURIComponent(c.whatsapp_msg || '')}` : '';
         const fuId = `fu-box-${idx}`;
         const qaId = `qa-box-${idx}`;
         const sources = Array.isArray(c.sources) ? c.sources : [];
@@ -222,7 +210,7 @@
           </div>
           <div class="row"><strong>Industry & CNC:</strong> ${c.industry || 'CNC Machining'} — ${c.cnc_processes || c.what_they_make}</div>
           <div class="row"><strong>Decision Maker:</strong> ${c.decision_maker || 'Not verified'} | <strong>LinkedIn:</strong> ${c.linkedin && c.linkedin.startsWith('http') ? `<a href="${c.linkedin}" target="_blank" style="color:#38bdf8;">Profile</a>` : (c.linkedin || 'Not verified')}</div>
-          <div class="row"><strong>Email:</strong> ${toEmail || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
+          <div class="row"><strong>Email:</strong> ${c.contact_email || 'Not verified'} | <strong>Phone:</strong> ${c.contact_whatsapp || 'Not verified'} | <strong>Size:</strong> ${c.employee_size || 'Not verified'}</div>
 
           <div class="bi-grid">
             <div class="bi-box">
@@ -251,17 +239,16 @@
             <strong>5. Still unknown:</strong> ${c.q5_unknown_info || '-'}
           </div>
 
-          <div class="draft-box"><strong>WhatsApp Pitch (Exact Offer):</strong>\n${waMsg}</div>
-          <div class="followup-box" id="${fuId}"><strong>Email Subject:</strong> ${emailSub}\n\n${emailBody}\n\n<strong>Day 3 Follow-up:</strong>\n${c.followup_day3_email || ''}\n\n<strong>Day 7 Follow-up:</strong>\n${c.followup_day7_email || ''}</div>
+          <div class="draft-box"><strong>Test Offer Pitch (Copy-Only — No Auto Send):</strong>\n${c.whatsapp_msg}</div>
+          <div class="followup-box" id="${fuId}"><strong>Email Subject:</strong> ${c.email_subject}\n\n${c.email_body}\n\n<strong>Day 3 Follow-up:</strong>\n${c.followup_day3_email}\n\n<strong>Day 7 Follow-up:</strong>\n${c.followup_day7_email}</div>
 
           <div class="actions">
-            <a class="btn gmail-btn" href="${gmailUrl}" target="_blank">Send via Gmail</a>
-            <a class="btn wa-direct" href="${waUrl}" target="_blank">Send via WhatsApp</a>
-            <button class="wa" onclick='copyText(${JSON.stringify(waMsg)}, this)'>Copy WhatsApp Msg</button>
-            <button onclick='copyText(${JSON.stringify(emailSub + "\n\n" + emailBody)}, this)'>Copy Gmail Draft</button>
-            <a class="btn sec" href="${c.website_link}" target="_blank">Website</a>
-            <button class="fu" onclick="toggleBlock('${qaId}', this, '5 Qualification Answers', 'Hide Answers')">5 Qualification Answers</button>
-            <button class="fu" onclick="toggleBlock('${fuId}', this, 'Email & Follow-ups', 'Hide Email')">Email & Follow-ups</button>
+            <a class="btn sec" href="${c.website_link}" target="_blank">Open Website</a>
+            <button class="wa" onclick='copyText(${JSON.stringify(c.whatsapp_msg || "")}, this)'>Copy ₹1,500 Pitch</button>
+            ${waUrl ? `<a class="btn wa-direct" href="${waUrl}" target="_blank">Open WhatsApp</a>` : ''}
+            <button onclick='copyText(${JSON.stringify((c.email_subject || "") + "\n\n" + (c.email_body || ""))}, this)'>Copy Email Draft</button>
+            <button class="fu" onclick="toggleBlock('${qaId}', this, 'View 5 Qualification Answers', 'Hide Qualification Answers')">View 5 Qualification Answers</button>
+            <button class="fu" onclick="toggleBlock('${fuId}', this, 'View Email & Follow-ups', 'Hide Email & Follow-ups')">View Email & Follow-ups</button>
           </div>
         `;
         container.appendChild(card);
