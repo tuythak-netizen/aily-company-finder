@@ -63,6 +63,7 @@
       border-radius: 8px;
       font-weight: 600;
       font-size: 14px;
+      white-space: pre-wrap;
     }
     .search-input {
       width: 100%;
@@ -227,10 +228,15 @@
     const GITHUB_OWNER = "lalitautomations";
     const GITHUB_REPO = "aily-company-finder";
     const WORKFLOW_FILE = "daily_leads.yml";
+    const WORKFLOW_REF = "main";
     const OUTREACH_PIN = "0420";
 
     let appData = { companies: [], daily_report: {} };
     let activeFilter = "all";
+
+    function build404Hint(contextLabel) {
+      return `Hint (${contextLabel}): Verify GITHUB_OWNER ("${GITHUB_OWNER}"), GITHUB_REPO ("${GITHUB_REPO}"), WORKFLOW_FILE ("${WORKFLOW_FILE}"), and ref branch ("${WORKFLOW_REF}") exist and your token has Actions/Repo access.`;
+    }
 
     function showWebBanner(msg, type = "info") {
       const b = document.getElementById("webOutreachBanner");
@@ -255,7 +261,7 @@
       const digits = (phone || "").replace(/\D/g, "");
       if (digits.length < 10) return "";
       const num = digits.length === 10 ? "91" + digits : digits;
-      return `[https://wa.me/$](https://wa.me/$){num}?text=${encodeURIComponent(text || "")}`;
+      return `https://wa.me/${num}?text=${encodeURIComponent(text || "")}`;
     }
 
     function openAllWhatsApp() {
@@ -305,7 +311,7 @@
 
       try {
         const res = await fetch(
-          `[https://api.github.com/repos/$](https://api.github.com/repos/$){GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+          `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
           {
             method: "POST",
             headers: {
@@ -314,7 +320,7 @@
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              ref: "main",
+              ref: WORKFLOW_REF,
               inputs: {
                 mode: "send_approved",
                 approved_numbers: "ALL"
@@ -331,7 +337,14 @@
             localStorage.removeItem("orvexa_gh_pat");
           }
           const errText = await res.text();
-          showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
+          if (res.status === 404) {
+            showWebBanner(
+              `GitHub Error (404): ${errText || "Workflow or repository not found."}\n${build404Hint("GitHub Workflow Dispatch")}`,
+              "error"
+            );
+          } else {
+            showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
+          }
         }
       } catch (err) {
         showWebBanner(`Network Error: ${err.message}`, "error");
@@ -506,12 +519,20 @@
     async function loadData() {
       try {
         const resp = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error("companies.json not found");
+        if (!resp.ok) {
+          if (resp.status === 404) {
+            throw new Error(`companies.json not found (404). ${build404Hint("companies.json fetch")}`);
+          }
+          throw new Error(`Failed to load companies.json (HTTP ${resp.status})`);
+        }
         appData = await resp.json();
         renderReport();
         renderCompanies();
       } catch (err) {
         document.getElementById("topReportLine").textContent = `Daily Research Report: Error loading data (${err.message})`;
+        if (String(err.message).includes("404")) {
+          showWebBanner(`Error (404): ${err.message}`, "error");
+        }
       }
     }
 
