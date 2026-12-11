@@ -2,11 +2,11 @@ name: Daily Orvexa Prospect Finder
 
 on:
   schedule:
-    - cron: '30 4 * * *'   # Roz subah 10:00 AM IST (04:30 UTC)
+    - cron: '30 4 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Run mode: discover (daily scan) ya send_approved (approved emails bhejne ke liye)'
+        description: 'Run mode: discover or send_approved'
         required: true
         default: 'discover'
         type: choice
@@ -14,7 +14,7 @@ on:
           - discover
           - send_approved
       approved_numbers:
-        description: 'Sirf send_approved ke liye: kaunse company numbers bhejne hain (jaise 1,2,5 ya ALL)'
+        description: 'Company numbers like 1,2,5 or ALL'
         required: false
         default: ''
         type: string
@@ -54,8 +54,8 @@ jobs:
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/companies.json data/seen_companies.json data/learnings.json data/pending_outreach.json
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/companies.json data/seen_companies.json data/company_history.json data/learnings.json data/pending_outreach.json
           git diff --cached --quiet && exit 0
           git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
           git pull --rebase -X theirs origin main
