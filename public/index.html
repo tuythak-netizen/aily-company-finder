@@ -111,7 +111,7 @@
   <div class="modal-backdrop" id="pinModal">
     <div class="modal-box">
       <h3>PIN Verification — Bulk Email Send</h3>
-      <p>Saare verified emails ek saath aapke account se send karne ke liye apna PIN daalein (Default PIN: <code>1500</code>).</p>
+      <p>Saare verified emails ek saath aapke account se send karne ke liye apna PIN daalein.</p>
       <input type="password" id="pinInput" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') verifyPinAndSend()" />
       <div class="modal-err" id="pinError"></div>
       <div class="actions">
@@ -122,7 +122,7 @@
   </div>
 
   <script>
-    const OUTREACH_PIN = "1500";
+    const OUTREACH_PIN = "0420";
     const EXACT_WA_PITCH = "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?";
     const GMAIL_COMPOSE_BASE = "[https://mail.google.com/mail/?view=cm&fs=1](https://mail.google.com/mail/?view=cm&fs=1)";
     const WA_SEND_BASE = "[https://api.whatsapp.com/send](https://api.whatsapp.com/send)";
