@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11 21:37 IST",
+  "updated_at": "2026-12-12 05:46 IST",
   "domains": [
     "avmengineering.co.in",
     "chennaiprecision.com",
@@ -10,10 +10,13 @@
     "indiaforge.in",
     "kaziindustries.com",
     "kismatindustries.com",
+    "makinoindia.co.in",
     "manufyn.com",
     "medsindia.co.in",
     "microcraft.in",
     "newallengineering.com",
+    "parsindia.com",
+    "phillipscorp.com",
     "precisionautoind.com",
     "primegroup.in",
     "risingstarinternational.com",
@@ -24,11 +27,14 @@
     "tajforgings.com",
     "theraindustries.com",
     "vikrantforge.com",
+    "vishalengineer.in",
     "vrnindia.com"
   ],
   "company_keys": [
     "avm5",
+    "cncmachinedcomponents",
     "cncmachining",
+    "cncmillingmachines",
     "cncturnedcomponentsmanufacturerinthane",
     "dynamackcomponents",
     "fedeleautocore",
@@ -41,6 +47,7 @@
     "kismatpremiumcncjobinrajkot",
     "meds",
     "newallprecisionmachinedcomponentschennai",
+    "pars",
     "precisioncncmachining",
     "precisioncncpartsspraynozzleswatersavers",
     "precisionmachinedcomponentsmanufacturer",
@@ -50,6 +57,7 @@
     "raiprecisioncncmachiningsince1979",
     "risingstarinternational",
     "tajforgingcustomforgedcomponentsmanufacturer",
+    "techcentres",
     "vikrantforge"
   ]
 }
