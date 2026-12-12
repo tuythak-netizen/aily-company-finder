@@ -225,33 +225,23 @@
   </div>
 
   <script>
-    const FALLBACK_OWNER = "lalitautomations";
-    const FALLBACK_REPO = "aily-company-finder";
+    const CANDIDATE_REPOS = [
+      "lalitautomations/daily-company-finder",
+      "lalitautomations/aily-company-finder"
+    ];
     const DEFAULT_WORKFLOW_FILE = "daily_leads.yml";
     const OUTREACH_PIN = "0420";
     const TOKEN_STORAGE_KEY = "orvexa_gh_pat_permanent";
+    const REPO_STORAGE_KEY = "orvexa_gh_full_repo";
 
     let appData = { companies: [], daily_report: {} };
     let activeFilter = "all";
-
-    function detectRepoInfo() {
-      const host = window.location.hostname.toLowerCase();
-      const parts = window.location.pathname.split("/").filter(Boolean);
-      if (host.endsWith(".github.io")) {
-        const owner = host.replace(".github.io", "");
-        const repo = parts[0] || FALLBACK_REPO;
-        return { owner, repo };
-      }
-      return {
-        owner: localStorage.getItem("orvexa_gh_owner") || FALLBACK_OWNER,
-        repo: localStorage.getItem("orvexa_gh_repo") || FALLBACK_REPO
-      };
-    }
 
     function resetSavedToken() {
       const t = prompt("Paste your GitHub Token once (it will stay saved in this browser):");
       if (!t) return;
       localStorage.setItem(TOKEN_STORAGE_KEY, t.trim());
+      localStorage.removeItem(REPO_STORAGE_KEY);
       showWebBanner("Token saved permanently in this browser. Next time only PIN 0420 is needed.", "success");
     }
 
@@ -309,35 +299,85 @@
       showWebBanner(`Copied ${emails.length} verified emails to clipboard.`, "success");
     }
 
-    async function resolveWorkflowAndBranch(owner, repo, token) {
+    async function findAccessibleRepoAndWorkflow(token) {
       const headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": `Bearer ${token}`
       };
 
-      const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers });
-      if (!repoRes.ok) {
-        return { ok: false, status: repoRes.status, error: await repoRes.text() };
-      }
-      const repoJson = await repoRes.json();
-      const defaultBranch = repoJson.default_branch || "main";
+      const savedRepo = localStorage.getItem(REPO_STORAGE_KEY);
+      const host = window.location.hostname.toLowerCase();
+      const pathParts = window.location.pathname.split("/").filter(Boolean);
+      const pagesRepo = host.endsWith(".github.io") && pathParts[0]
+        ? `${host.replace(".github.io", "")}/${pathParts[0]}`
+        : "";
 
-      const wfRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows`, { headers });
-      if (!wfRes.ok) {
-        return { ok: false, status: wfRes.status, error: await wfRes.text() };
-      }
-      const wfJson = await wfRes.json();
-      const workflows = wfJson.workflows || [];
-      const activeWf =
-        workflows.find(w => (w.path || "").endsWith(DEFAULT_WORKFLOW_FILE)) ||
-        workflows.find(w => w.state === "active") ||
-        workflows[0];
+      const toTry = [...new Set([savedRepo, pagesRepo, ...CANDIDATE_REPOS].filter(Boolean))];
 
-      if (!activeWf) {
-        return { ok: false, status: 404, error: "No GitHub Actions workflow file found in .github/workflows/" };
+      for (const fullRepo of toTry) {
+        const repoRes = await fetch(`https://api.github.com/repos/${fullRepo}`, { headers });
+        if (repoRes.status === 401) {
+          return { ok: false, status: 401, error: "Invalid or expired GitHub token." };
+        }
+        if (repoRes.ok) {
+          const repoJson = await repoRes.json();
+          const wfRes = await fetch(`https://api.github.com/repos/${repoJson.full_name}/actions/workflows`, { headers });
+          if (wfRes.ok) {
+            const wfJson = await wfRes.json();
+            const workflows = wfJson.workflows || [];
+            const activeWf =
+              workflows.find(w => (w.path || "").endsWith(DEFAULT_WORKFLOW_FILE)) ||
+              workflows.find(w => w.state === "active") ||
+              workflows[0];
+            if (activeWf) {
+              localStorage.setItem(REPO_STORAGE_KEY, repoJson.full_name);
+              return {
+                ok: true,
+                fullRepo: repoJson.full_name,
+                workflowId: activeWf.id,
+                branch: repoJson.default_branch || "main"
+              };
+            }
+          }
+        }
       }
 
-      return { ok: true, workflowId: activeWf.id, branch: defaultBranch };
+      // Auto-discover from user's accessible repositories
+      const listRes = await fetch("https://api.github.com/user/repos?per_page=100&sort=updated", { headers });
+      if (!listRes.ok) {
+        return { ok: false, status: listRes.status, error: await listRes.text() };
+      }
+      const repos = await listRes.json();
+      const sortedRepos = [...repos].sort((a, b) => {
+        const score = r => /company|finder|orvexa|lead/i.test(r.name) ? 0 : 1;
+        return score(a) - score(b);
+      });
+
+      for (const r of sortedRepos) {
+        const wfRes = await fetch(`https://api.github.com/repos/${r.full_name}/actions/workflows`, { headers });
+        if (!wfRes.ok) continue;
+        const wfJson = await wfRes.json();
+        const workflows = wfJson.workflows || [];
+        const activeWf =
+          workflows.find(w => (w.path || "").endsWith(DEFAULT_WORKFLOW_FILE)) ||
+          workflows.find(w => w.state === "active");
+        if (activeWf) {
+          localStorage.setItem(REPO_STORAGE_KEY, r.full_name);
+          return {
+            ok: true,
+            fullRepo: r.full_name,
+            workflowId: activeWf.id,
+            branch: r.default_branch || "main"
+          };
+        }
+      }
+
+      const visibleNames = repos.map(r => r.full_name).join(", ") || "None (check token repo permissions)";
+      return {
+        ok: false,
+        status: 404,
+        error: `No repo with an active workflow found. Token can see: ${visibleNames}`
+      };
     }
 
     async function sendAllEmailsWithPin() {
@@ -355,22 +395,21 @@
         localStorage.setItem(TOKEN_STORAGE_KEY, pat);
       }
 
-      const { owner, repo } = detectRepoInfo();
       showWebBanner("Sending all verified emails request...", "info");
 
       try {
-        const info = await resolveWorkflowAndBranch(owner, repo, pat);
+        const info = await findAccessibleRepoAndWorkflow(pat);
         if (!info.ok) {
           if (info.status === 401) {
             localStorage.removeItem(TOKEN_STORAGE_KEY);
             localStorage.removeItem("orvexa_gh_pat");
           }
-          showWebBanner(`GitHub Error (${info.status}) on ${owner}/${repo}: ${info.error}`, "error");
+          showWebBanner(`GitHub Error (${info.status}): ${info.error}`, "error");
           return;
         }
 
         const res = await fetch(
-          `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${info.workflowId}/dispatches`,
+          `https://api.github.com/repos/${info.fullRepo}/actions/workflows/${info.workflowId}/dispatches`,
           {
             method: "POST",
             headers: {
@@ -389,7 +428,7 @@
         );
 
         if (res.status === 204) {
-          showWebBanner("Send All Emails workflow triggered. Waiting for confirmation...", "info");
+          showWebBanner(`Send All Emails triggered on ${info.fullRepo}. Waiting for confirmation...`, "info");
           pollForSentConfirmation();
         } else {
           if (res.status === 401) {
@@ -397,7 +436,7 @@
             localStorage.removeItem("orvexa_gh_pat");
           }
           const errText = await res.text();
-          showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
+          showWebBanner(`GitHub Error (${res.status}) on ${info.fullRepo}: ${errText}`, "error");
         }
       } catch (err) {
         showWebBanner(`Network Error: ${err.message}`, "error");
