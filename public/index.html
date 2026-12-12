@@ -63,7 +63,6 @@
       border-radius: 8px;
       font-weight: 600;
       font-size: 14px;
-      white-space: pre-wrap;
     }
     .search-input {
       width: 100%;
@@ -157,8 +156,8 @@
       </div>
 
       <div class="stats-grid">
-        <div class="stat-card"><div id="stResearched" class="stat-num">0</div><div class="stat-lbl">Researched</div></div>
-        <div class="stat-card"><div id="stQualified" class="stat-num">0</div><div class="stat-lbl">Qualified (70+)</div></div>
+        <div class="stat-card"><div id="stResearched" class="stat-num">0</div><div class="stat-lbl">Pool Researched</div></div>
+        <div class="stat-card"><div id="stQualified" class="stat-num">0</div><div class="stat-lbl">Selected (15)</div></div>
         <div class="stat-card"><div id="stRejected" class="stat-num">0</div><div class="stat-lbl">Rejected</div></div>
         <div class="stat-card"><div id="stDuplicates" class="stat-num">0</div><div class="stat-lbl">Duplicates</div></div>
         <div class="stat-card"><div id="stEmails" class="stat-num">0</div><div class="stat-lbl">Verified Emails</div></div>
@@ -172,6 +171,7 @@
         <button class="btn-wa" onclick="openAllWhatsApp()">Send All via WhatsApp (Open All)</button>
         <button class="btn-copy" onclick="copyAllVerifiedEmails()">Copy All Verified Emails</button>
         <button class="btn-copy" onclick="loadData()">Refresh Data</button>
+        <button class="btn-copy" onclick="resetSavedToken()">Change Token</button>
       </div>
 
       <div id="webOutreachBanner" class="status-banner"></div>
@@ -186,8 +186,8 @@
         oninput="renderCompanies()"
       />
       <div class="btn-row" id="filterBar">
-        <button class="btn-filter active" data-filter="all" onclick="setFilter('all', this)">All Qualified (70+)</button>
-        <button class="btn-filter" data-filter="80plus" onclick="setFilter('80plus', this)">Excellent (80+)</button>
+        <button class="btn-filter active" data-filter="all" onclick="setFilter('all', this)">All Selected (15)</button>
+        <button class="btn-filter" data-filter="80plus" onclick="setFilter('80plus', this)">Score 80+</button>
         <button class="btn-filter" data-filter="high1500" onclick="setFilter('high1500', this)">High ₹1,500 Test</button>
         <button class="btn-filter" data-filter="high39k" onclick="setFilter('high39k', this)">High ₹39k Pilot</button>
         <button class="btn-filter" data-filter="email" onclick="setFilter('email', this)">Verified Email</button>
@@ -225,17 +225,34 @@
   </div>
 
   <script>
-    const GITHUB_OWNER = "lalitautomations";
-    const GITHUB_REPO = "aily-company-finder";
-    const WORKFLOW_FILE = "daily_leads.yml";
-    const WORKFLOW_REF = "main";
+    const FALLBACK_OWNER = "lalitautomations";
+    const FALLBACK_REPO = "aily-company-finder";
+    const DEFAULT_WORKFLOW_FILE = "daily_leads.yml";
     const OUTREACH_PIN = "0420";
+    const TOKEN_STORAGE_KEY = "orvexa_gh_pat_permanent";
 
     let appData = { companies: [], daily_report: {} };
     let activeFilter = "all";
 
-    function build404Hint(contextLabel) {
-      return `Hint (${contextLabel}): Verify GITHUB_OWNER ("${GITHUB_OWNER}"), GITHUB_REPO ("${GITHUB_REPO}"), WORKFLOW_FILE ("${WORKFLOW_FILE}"), and ref branch ("${WORKFLOW_REF}") exist and your token has Actions/Repo access.`;
+    function detectRepoInfo() {
+      const host = window.location.hostname.toLowerCase();
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      if (host.endsWith(".github.io")) {
+        const owner = host.replace(".github.io", "");
+        const repo = parts[0] || FALLBACK_REPO;
+        return { owner, repo };
+      }
+      return {
+        owner: localStorage.getItem("orvexa_gh_owner") || FALLBACK_OWNER,
+        repo: localStorage.getItem("orvexa_gh_repo") || FALLBACK_REPO
+      };
+    }
+
+    function resetSavedToken() {
+      const t = prompt("Paste your GitHub Token once (it will stay saved in this browser):");
+      if (!t) return;
+      localStorage.setItem(TOKEN_STORAGE_KEY, t.trim());
+      showWebBanner("Token saved permanently in this browser. Next time only PIN 0420 is needed.", "success");
     }
 
     function showWebBanner(msg, type = "info") {
@@ -292,6 +309,37 @@
       showWebBanner(`Copied ${emails.length} verified emails to clipboard.`, "success");
     }
 
+    async function resolveWorkflowAndBranch(owner, repo, token) {
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${token}`
+      };
+
+      const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers });
+      if (!repoRes.ok) {
+        return { ok: false, status: repoRes.status, error: await repoRes.text() };
+      }
+      const repoJson = await repoRes.json();
+      const defaultBranch = repoJson.default_branch || "main";
+
+      const wfRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows`, { headers });
+      if (!wfRes.ok) {
+        return { ok: false, status: wfRes.status, error: await wfRes.text() };
+      }
+      const wfJson = await wfRes.json();
+      const workflows = wfJson.workflows || [];
+      const activeWf =
+        workflows.find(w => (w.path || "").endsWith(DEFAULT_WORKFLOW_FILE)) ||
+        workflows.find(w => w.state === "active") ||
+        workflows[0];
+
+      if (!activeWf) {
+        return { ok: false, status: 404, error: "No GitHub Actions workflow file found in .github/workflows/" };
+      }
+
+      return { ok: true, workflowId: activeWf.id, branch: defaultBranch };
+    }
+
     async function sendAllEmailsWithPin() {
       const entered = prompt("Enter PIN to Send All Verified Emails:");
       if (entered === null) return;
@@ -300,27 +348,38 @@
         return;
       }
 
-      let pat = localStorage.getItem("orvexa_gh_pat") || "";
+      let pat = (localStorage.getItem(TOKEN_STORAGE_KEY) || localStorage.getItem("orvexa_gh_pat") || "").trim();
       if (!pat) {
-        pat = prompt("Enter GitHub Personal Access Token (saved once in browser):");
+        pat = (prompt("One-time setup: Enter GitHub Token (next time only PIN is needed):") || "").trim();
         if (!pat) return;
-        localStorage.setItem("orvexa_gh_pat", pat.trim());
+        localStorage.setItem(TOKEN_STORAGE_KEY, pat);
       }
 
+      const { owner, repo } = detectRepoInfo();
       showWebBanner("Sending all verified emails request...", "info");
 
       try {
+        const info = await resolveWorkflowAndBranch(owner, repo, pat);
+        if (!info.ok) {
+          if (info.status === 401) {
+            localStorage.removeItem(TOKEN_STORAGE_KEY);
+            localStorage.removeItem("orvexa_gh_pat");
+          }
+          showWebBanner(`GitHub Error (${info.status}) on ${owner}/${repo}: ${info.error}`, "error");
+          return;
+        }
+
         const res = await fetch(
-          `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+          `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${info.workflowId}/dispatches`,
           {
             method: "POST",
             headers: {
               "Accept": "application/vnd.github+json",
-              "Authorization": `Bearer ${pat.trim()}`,
+              "Authorization": `Bearer ${pat}`,
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              ref: WORKFLOW_REF,
+              ref: info.branch,
               inputs: {
                 mode: "send_approved",
                 approved_numbers: "ALL"
@@ -333,18 +392,12 @@
           showWebBanner("Send All Emails workflow triggered. Waiting for confirmation...", "info");
           pollForSentConfirmation();
         } else {
-          if (res.status === 401 || res.status === 403) {
+          if (res.status === 401) {
+            localStorage.removeItem(TOKEN_STORAGE_KEY);
             localStorage.removeItem("orvexa_gh_pat");
           }
           const errText = await res.text();
-          if (res.status === 404) {
-            showWebBanner(
-              `GitHub Error (404): ${errText || "Workflow or repository not found."}\n${build404Hint("GitHub Workflow Dispatch")}`,
-              "error"
-            );
-          } else {
-            showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
-          }
+          showWebBanner(`GitHub Error (${res.status}): ${errText}`, "error");
         }
       } catch (err) {
         showWebBanner(`Network Error: ${err.message}`, "error");
@@ -395,7 +448,7 @@
       const high39k = companies.filter(c => (c.future_39000_pilot_potential || "").toLowerCase() === "high").length;
 
       document.getElementById("topReportLine").textContent =
-        `Daily Research Report (${appData.updated_at || "N/A"}): Researched: ${r.total_researched || 0} | Qualified (70+): ${r.total_qualified || 0}/${r.target_qualified || 15} | Rejected: ${r.total_rejected || 0} | Duplicates: ${r.duplicates_detected || 0} | Verified DMs: ${r.verified_decision_makers || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
+        `Daily Research Report (${appData.updated_at || "N/A"}): Pool Researched: ${r.total_researched || 0}/${r.target_pool || 250} | Selected: ${r.total_qualified || 0}/${r.target_qualified || 15} | Rejected: ${r.total_rejected || 0} | Duplicates: ${r.duplicates_detected || 0} | Verified DMs: ${r.verified_decision_makers || 0} | Verified Emails: ${r.verified_business_emails || 0}`;
 
       document.getElementById("top5Line").textContent =
         `Top 5 to Approach First: ${(r.top_5_prospects && r.top_5_prospects.length) ? r.top_5_prospects.join(", ") : "None"}`;
@@ -433,7 +486,7 @@
 
       const container = document.getElementById("companiesContainer");
       if (!filtered.length) {
-        container.innerHTML = `<div class="box" style="color:#94a3b8;">No 70+ qualified company matches this filter.</div>`;
+        container.innerHTML = `<div class="box" style="color:#94a3b8;">No company matches this filter.</div>`;
         return;
       }
 
@@ -519,20 +572,12 @@
     async function loadData() {
       try {
         const resp = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!resp.ok) {
-          if (resp.status === 404) {
-            throw new Error(`companies.json not found (404). ${build404Hint("companies.json fetch")}`);
-          }
-          throw new Error(`Failed to load companies.json (HTTP ${resp.status})`);
-        }
+        if (!resp.ok) throw new Error("companies.json not found");
         appData = await resp.json();
         renderReport();
         renderCompanies();
       } catch (err) {
         document.getElementById("topReportLine").textContent = `Daily Research Report: Error loading data (${err.message})`;
-        if (String(err.message).includes("404")) {
-          showWebBanner(`Error (404): ${err.message}`, "error");
-        }
       }
     }
 
