@@ -1,8 +1,9 @@
+
 name: Daily Orvexa Prospect Finder
 
 on:
   schedule:
-    - cron: '30 4 * * *'
+    - cron: '30 4 * * *' # 10:00 IST daily
   workflow_dispatch:
     inputs:
       mode:
@@ -29,7 +30,8 @@ concurrency:
 jobs:
   run-agent:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,21 +46,20 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Install dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Validate source and required Gmail credentials
+      - name: Validate source and required credentials
         env:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
         run: |
           python -m py_compile fetch_daily.py
-          if [ "$RUN_MODE" != "send_approved" ]; then
-            test -n "$GMAIL_ADDRESS" || (echo "GMAIL_ADDRESS secret is missing; refusing unverified discovery." && exit 1)
-            test -n "$GMAIL_APP_PASSWORD" || (echo "GMAIL_APP_PASSWORD secret is missing; refusing unverified discovery." && exit 1)
-          fi
+          test -n "$GMAIL_ADDRESS" || (echo "GMAIL_ADDRESS secret is missing; refusing to continue." && exit 1)
+          test -n "$GMAIL_APP_PASSWORD" || (echo "GMAIL_APP_PASSWORD secret is missing; refusing to continue." && exit 1)
 
-      - name: Run Orvexa Agent (Gmail Sent check is first in discover mode)
+      - name: Run Orvexa Agent (Gmail Sent check first)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
@@ -68,12 +69,27 @@ jobs:
           HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
           RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
           APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || '' }}
+
           TARGET_CANDIDATE_POOL: '200'
-          MAX_SEARCH_ROUNDS: '80'
-          MAX_CANDIDATE_SCAN_CAP: '1800'
+          TARGET_QUALIFIED: '15'
+
+          RUN_BUDGET_SECONDS: '420'
+          SEARCH_STOP_RESERVE_SECONDS: '115'
+          SCRAPE_STOP_RESERVE_SECONDS: '40'
+
+          MAX_SEARCH_ROUNDS: '28'
+          MAX_CANDIDATE_SCAN_CAP: '450'
+          SEARCH_BATCH_SIZE: '2'
+          MAX_NEW_HITS_PER_BATCH: '18'
+          MAX_SCRAPE_WORKERS: '10'
+          MAX_DEEP_PAGES: '3'
+
           GMAIL_SENT_SCAN_LIMIT: '5000'
+          AI_REQUEST_TIMEOUT_SECONDS: '7'
+
         run: python fetch_daily.py
 
       - name: Commit updated data
