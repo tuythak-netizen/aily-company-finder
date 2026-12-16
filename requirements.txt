@@ -1,4 +1,5 @@
-requests
-ddgs
-streamlit
-pandas
+requests>=2.32.0,<3
+beautifulsoup4>=4.12.0,<5
+ddgs>=9.0.0
+streamlit>=1.30.0
+pandas>=2.0.0
