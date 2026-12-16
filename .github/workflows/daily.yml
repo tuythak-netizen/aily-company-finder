@@ -14,7 +14,7 @@ on:
           - discover
           - send_approved
       approved_numbers:
-        description: 'Company numbers like 1,2,5 or ALL'
+        description: 'Company numbers like 1,2,5 or ALL (only used with send_approved)'
         required: false
         default: ''
         type: string
@@ -22,22 +22,43 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: orvexa-daily-prospect-finder
+  cancel-in-progress: false
+
 jobs:
   run-agent:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
-        run: pip install requests ddgs beautifulsoup4
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Run Orvexa Agent
+      - name: Validate source and required Gmail credentials
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
+        run: |
+          python -m py_compile fetch_daily.py
+          if [ "$RUN_MODE" != "send_approved" ]; then
+            test -n "$GMAIL_ADDRESS" || (echo "GMAIL_ADDRESS secret is missing; refusing unverified discovery." && exit 1)
+            test -n "$GMAIL_APP_PASSWORD" || (echo "GMAIL_APP_PASSWORD secret is missing; refusing unverified discovery." && exit 1)
+          fi
+
+      - name: Run Orvexa Agent (Gmail Sent check is first in discover mode)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
@@ -49,14 +70,19 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
           APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || '' }}
+          TARGET_CANDIDATE_POOL: '200'
+          MAX_SEARCH_ROUNDS: '80'
+          MAX_CANDIDATE_SCAN_CAP: '1800'
+          GMAIL_SENT_SCAN_LIMIT: '5000'
         run: python fetch_daily.py
 
       - name: Commit updated data
+        if: always() && success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/companies.json data/seen_companies.json data/company_history.json data/learnings.json data/pending_outreach.json
           git diff --cached --quiet && exit 0
           git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
-          git pull --rebase -X theirs origin main
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
