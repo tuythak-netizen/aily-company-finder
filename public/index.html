@@ -278,3 +278,269 @@
     }
 
     function formatWaLink(phone, text) {
+
+            const digits = String(phone || "").replace(/\D/g, "");
+      if (digits.length < 10) return "";
+      const number = digits.length === 10 ? "91" + digits : digits;
+      return `https://wa.me/${number}?text=${encodeURIComponent(text || "")}`;
+    }
+
+    function openAllWhatsApp() {
+      const list = (appData.companies || []).filter(company =>
+        formatWaLink(company.contact_whatsapp, company.whatsapp_msg)
+      );
+      if (!list.length) {
+        showWebBanner("No verified WhatsApp number found in this batch.", "error");
+        return;
+      }
+      list.forEach((company, index) => {
+        const url = formatWaLink(company.contact_whatsapp, company.whatsapp_msg);
+        window.setTimeout(() => window.open(url, "_blank", "noopener,noreferrer"), index * 450);
+      });
+      showWebBanner(`Opened ${list.length} WhatsApp chats.`, "success");
+    }
+
+    async function copyAllVerifiedEmails() {
+      const emails = [...new Set((appData.companies || [])
+        .map(company => String(company.contact_email || "").trim())
+        .filter(email => email.includes("@") && email !== "Not verified"))];
+      if (!emails.length) {
+        showWebBanner("No verified emails available to copy.", "error");
+        return;
+      }
+      await copyText(emails.join(", "), "verified emails");
+    }
+
+    async function sendAllEmailsWithPin() {
+      const pin = window.prompt("Enter your server-configured approval PIN to trigger the approved outreach workflow:");
+      if (pin === null) return;
+      if (!pin.trim()) {
+        showWebBanner("Approval PIN is required. No workflow was started.", "error");
+        return;
+      }
+
+      showWebBanner("Checking approval and securely requesting the GitHub workflow...", "info");
+      try {
+        const response = await fetch("/api/run-workflow", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ pin, mode: "send_approved", approved_numbers: "ALL" })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          showWebBanner(result.error || `Workflow request failed (${response.status}).`, "error");
+          return;
+        }
+        showWebBanner("Approved outreach workflow accepted by GitHub. Refreshing for the send result...", "info");
+        pollForSentConfirmation();
+      } catch (error) {
+        showWebBanner(`Network error: ${error.message || "Unable to request workflow."}`, "error");
+      }
+    }
+
+    function pollForSentConfirmation() {
+      const previousSentAt = appData.last_outreach_at || "";
+      let attempts = 0;
+      const maxAttempts = 24;
+      const timer = window.setInterval(async () => {
+        attempts += 1;
+        try {
+          const response = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not refresh company data");
+          const data = await response.json();
+          const sentCount = (data.companies || []).filter(company => company.email_status === "SENT").length;
+          if (data.last_outreach_at && data.last_outreach_at !== previousSentAt) {
+            window.clearInterval(timer);
+            appData = data;
+            renderReport();
+            renderCompanies();
+            showWebBanner(
+              `Workflow finished. ${Number(data.last_outreach_sent_count || 0)} emails sent; ${Number(data.last_outreach_failed_count || 0)} failed.`,
+              Number(data.last_outreach_sent_count || 0) > 0 ? "success" : "info"
+            );
+          } else if (attempts >= maxAttempts) {
+            window.clearInterval(timer);
+            showWebBanner(`Workflow is still running. ${sentCount} records currently show SENT. Refresh data shortly.`, "info");
+          }
+        } catch (_) {
+          if (attempts >= maxAttempts) {
+            window.clearInterval(timer);
+            showWebBanner("Workflow was requested. Its final status is not available yet; refresh data shortly.", "info");
+          }
+        }
+      }, 5000);
+    }
+
+    function setFilter(filter, button) {
+      activeFilter = filter;
+      document.querySelectorAll("#filterBar .btn-filter").forEach(item => item.classList.remove("active"));
+      if (button) button.classList.add("active");
+      renderCompanies();
+    }
+
+    function renderReport() {
+      const report = appData.daily_report || {};
+      const companies = appData.companies || [];
+      const high1500 = companies.filter(company => String(company.test_1500_potential || "").toLowerCase() === "high").length;
+      const high39k = companies.filter(company => String(company.future_39000_pilot_potential || "").toLowerCase() === "high").length;
+
+      document.getElementById("topReportLine").textContent =
+        `Daily Research Report (${appData.updated_at || "N/A"}): Pool Researched: ${report.total_researched || 0}/${report.target_pool || 200} | Selected: ${report.total_qualified || 0}/${report.target_qualified || 15} | Rejected: ${report.total_rejected || 0} | Duplicates: ${report.duplicates_detected || 0} | Verified DMs: ${report.verified_decision_makers || 0} | Verified Emails: ${report.verified_business_emails || 0}`;
+      document.getElementById("top5Line").textContent =
+        `Top 5 to Approach First: ${(report.top_5_prospects || []).join(", ") || "None"}`;
+      document.getElementById("pilot39kLine").textContent =
+        `Strong ₹39,000 Pilot Potential: ${(report.strong_39000_pilot_companies || []).join(", ") || "None"}`;
+      document.getElementById("limitationsLine").textContent = report.missing_info_and_limitations ||
+        "Gmail Sent-folder check: Unavailable | HubSpot check: Unavailable";
+      document.getElementById("stResearched").textContent = report.total_researched || 0;
+      document.getElementById("stQualified").textContent = report.total_qualified || 0;
+      document.getElementById("stRejected").textContent = report.total_rejected || 0;
+      document.getElementById("stDuplicates").textContent = report.duplicates_detected || 0;
+      document.getElementById("stEmails").textContent = report.verified_business_emails || 0;
+      document.getElementById("stHigh1500").textContent = high1500;
+      document.getElementById("stHigh39k").textContent = high39k;
+    }
+
+    async function copyText(value, label) {
+      try {
+        await navigator.clipboard.writeText(String(value || ""));
+        showWebBanner(`Copied ${label}.`, "success");
+      } catch (_) {
+        showWebBanner("Clipboard access is unavailable in this browser context.", "error");
+      }
+    }
+
+    function renderCompanies() {
+      const query = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+      const filtered = (appData.companies || []).filter(company => {
+        if (activeFilter === "80plus" && Number(company.fit_score || 0) < 80) return false;
+        if (activeFilter === "high1500" && String(company.test_1500_potential || "").toLowerCase() !== "high") return false;
+        if (activeFilter === "high39k" && String(company.future_39000_pilot_potential || "").toLowerCase() !== "high") return false;
+        if (activeFilter === "email" && (!company.contact_email || !String(company.contact_email).includes("@"))) return false;
+        if (query && !JSON.stringify(company).toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      const container = document.getElementById("companiesContainer");
+      if (!filtered.length) {
+        container.innerHTML = '<div class="box" style="color:#94a3b8;">No company matches this filter.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(company => {
+        const isSent = company.email_status === "SENT";
+        const whatsappUrl = formatWaLink(company.contact_whatsapp, company.whatsapp_msg);
+        const websiteUrl = safeHttpUrl(company.website_link);
+        const sources = Array.isArray(company.sources) ? company.sources.map(safeHttpUrl).filter(Boolean) : [];
+        const email = String(company.contact_email || "");
+        const display = (value, fallback = "Not verified") => escapeHtml(value || fallback);
+        const copyButton = (value, label, text) =>
+          `<button type="button" class="btn-copy" data-copy="${escapeHtml(value)}" data-copy-label="${escapeHtml(label)}">${text}</button>`;
+        return `
+          <div class="lead-card">
+            <div class="lead-head">
+              <div>
+                <strong style="font-size:16px;">#${escapeHtml(company.index)}. ${display(company.company, "Unnamed company")}</strong>
+                <div style="font-size:13px; color:#94a3b8;">${display(company.city_state, "India — location not verified")} • ${display(company.industry, "CNC Precision Machining")} • ${display(company.employee_size)}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge score">Score: ${escapeHtml(company.fit_score || 0)}/100</span>
+                <span class="badge">₹1,500: ${display(company.test_1500_potential, "Medium")}</span>
+                <span class="badge">₹39k Pilot: ${display(company.future_39000_pilot_potential, "Medium")}</span>
+                <span class="badge ${isSent ? "sent" : ""}">${display(company.email_status, "PENDING APPROVAL")}</span>
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div><strong>Specialization:</strong> ${display(company.what_they_make)}</div>
+              <div><strong>CNC Capabilities:</strong> ${display(company.cnc_processes)}</div>
+              <div><strong>Drawing / Custom Evidence:</strong> ${display(company.drawing_based_work)}</div>
+              <div><strong>RFQ Relevance:</strong> ${display(company.buying_reason)}</div>
+              <div><strong>Decision Maker:</strong> ${display(company.decision_maker)}</div>
+              <div><strong>Email:</strong> ${display(company.contact_email)}</div>
+              <div><strong>WhatsApp / Phone:</strong> ${display(company.contact_whatsapp)}</div>
+              <div><strong>Website:</strong> ${websiteUrl ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">${escapeHtml(websiteUrl)}</a>` : "Not verified"}</div>
+            </div>
+
+            ${sources.length ? `<div style="margin-top:8px; font-size:12px; color:#94a3b8;"><strong>Sources:</strong> ${sources.map(url => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; margin-right:8px;">${escapeHtml(url)}</a>`).join("")}</div>` : ""}
+            ${company.ai_evidence_review ? `<div style="margin-top:8px; font-size:12px; color:#94a3b8;"><strong>AI evidence review:</strong> ${display(company.ai_evidence_review)}</div>` : ""}
+
+            <div class="btn-row">
+              ${whatsappUrl ? `<a class="btn-link btn-wa" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp Direct</a>` : ""}
+              ${email.includes("@") && email !== "Not verified" ? copyButton(email, "Email", "Copy Email") : ""}
+              ${copyButton(company.email_body || "", "Email Draft", "Copy Email Draft")}
+              ${copyButton(company.whatsapp_msg || "", "WhatsApp Draft", "Copy WA Draft")}
+            </div>
+
+            <details>
+              <summary>View Q1–Q5 Qualification & Outreach Drafts</summary>
+              <div style="margin-top:8px;">
+                <p><strong>Q1 (Why share drawing):</strong> ${display(company.q1_why_share_drawing, "Not verified")}</p>
+                <p><strong>Q2 (Why pay ₹1,500):</strong> ${display(company.q2_why_pay_1500, "Not verified")}</p>
+                <p><strong>Q3 (Who to approach):</strong> ${display(company.q3_who_to_approach, "Not verified")}</p>
+                <p><strong>Q4 (Supporting evidence):</strong> ${display(company.q4_supporting_evidence, "Not verified")}</p>
+                <p><strong>Q5 (Unknown info):</strong> ${display(company.q5_unknown_info, "Not verified")}</p>
+                <strong>Email Subject:</strong> ${display(company.email_subject, "Not generated")}
+                <pre>${display(company.email_body, "Not generated")}</pre>
+                <strong>WhatsApp Message:</strong>
+                <pre>${display(company.whatsapp_msg, "Not generated")}</pre>
+              </div>
+            </details>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Event delegation keeps copy actions out of inline JavaScript strings.
+    document.getElementById("companiesContainer").addEventListener("click", event => {
+      const button = event.target.closest("button[data-copy]");
+      if (!button) return;
+      copyText(button.dataset.copy || "", button.dataset.copyLabel || "text");
+    });
+
+    function saveTracker() {
+      try {
+        localStorage.setItem("orvexa_tracker", JSON.stringify({
+          sent: document.getElementById("trkSent").value,
+          replies: document.getElementById("trkReplies").value,
+          paid: document.getElementById("trkPaid").value,
+          pilot: document.getElementById("trkPilot").value,
+          decision: document.getElementById("trkDecision").value
+        }));
+      } catch (_) {}
+    }
+
+    function loadTracker() {
+      try {
+        const tracker = JSON.parse(localStorage.getItem("orvexa_tracker") || "{}");
+        document.getElementById("trkSent").value = tracker.sent || "0";
+        document.getElementById("trkReplies").value = tracker.replies || "";
+        document.getElementById("trkPaid").value = tracker.paid || "";
+        document.getElementById("trkPilot").value = tracker.pilot || "";
+        document.getElementById("trkDecision").value = tracker.decision || "Pending Validation";
+      } catch (_) {}
+    }
+
+    async function loadData() {
+      try {
+        const response = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error("companies.json not found");
+        const data = await response.json();
+        appData = data && typeof data === "object" ? data : { companies: [], daily_report: {} };
+        if (!Array.isArray(appData.companies)) appData.companies = [];
+        renderReport();
+        renderCompanies();
+      } catch (error) {
+        document.getElementById("topReportLine").textContent =
+          `Daily Research Report: Error loading data (${error.message || "unknown error"})`;
+      }
+    }
+
+    // Purge credentials left behind by the previous insecure browser-token implementation.
+    clearLegacyBrowserToken();
+    loadTracker();
+    loadData();
+  </script>
+</body>
+</html>
