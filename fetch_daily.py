@@ -43,17 +43,24 @@ LEARNINGS_FILE = "data/learnings.json"
 PENDING_FILE = "data/pending_outreach.json"
 OUT_FILE = "public/companies.json"
 
-# Each run attempts to build and deeply inspect a 200-company candidate pool.
-# The final shortlist remains capped at 15 genuinely qualified companies.
+# Each run attempts to research up to 200 real company websites and select up to 15.
+# The GitHub job has a 10-minute hard timeout; the agent targets 7 minutes so it can save data.
 TARGET_CANDIDATE_POOL = int(os.getenv("TARGET_CANDIDATE_POOL", "200"))
 TARGET_QUALIFIED = 15
 MIN_QUALIFY_SCORE = 70
-MAX_SEARCH_ROUNDS = int(os.getenv("MAX_SEARCH_ROUNDS", "80"))
-MAX_CANDIDATE_SCAN_CAP = int(os.getenv("MAX_CANDIDATE_SCAN_CAP", "1800"))
-SEARCH_BATCH_SIZE = int(os.getenv("SEARCH_BATCH_SIZE", "4"))
-MAX_SCRAPE_WORKERS = int(os.getenv("MAX_SCRAPE_WORKERS", "12"))
+MAX_SEARCH_ROUNDS = int(os.getenv("MAX_SEARCH_ROUNDS", "28"))
+MAX_CANDIDATE_SCAN_CAP = int(os.getenv("MAX_CANDIDATE_SCAN_CAP", "450"))
+SEARCH_BATCH_SIZE = int(os.getenv("SEARCH_BATCH_SIZE", "2"))
+MAX_SCRAPE_WORKERS = int(os.getenv("MAX_SCRAPE_WORKERS", "10"))
 GMAIL_SENT_SCAN_LIMIT = int(os.getenv("GMAIL_SENT_SCAN_LIMIT", "5000"))
-AI_BATCH_SIZE = 40
+GMAIL_FETCH_BATCH_SIZE = 500
+MAX_NEW_HITS_PER_BATCH = int(os.getenv("MAX_NEW_HITS_PER_BATCH", "18"))
+RUN_BUDGET_SECONDS = int(os.getenv("RUN_BUDGET_SECONDS", "420"))
+SEARCH_STOP_RESERVE_SECONDS = int(os.getenv("SEARCH_STOP_RESERVE_SECONDS", "115"))
+SCRAPE_STOP_RESERVE_SECONDS = int(os.getenv("SCRAPE_STOP_RESERVE_SECONDS", "40"))
+AI_REQUEST_TIMEOUT_SECONDS = int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "7"))
+AI_BATCH_SIZE = 50
+RUN_DEADLINE = None
 GMAIL_SENT_EMAILS = set()
 GMAIL_SENT_DOMAINS = set()
 
@@ -170,17 +177,27 @@ JUNK_EMAIL_TOKENS = [
 ]
 
 DEEP_PATHS = [
-    "/contact", "/contact-us", "/about", "/about-us",
-    "/capabilities", "/infrastructure", "/facilities", "/products",
-    "/enquiry", "/rfq", "/quality", "/industries", "/machining",
+    "/capabilities", "/about", "/contact", "/contact-us",
+    "/products", "/facilities", "/enquiry", "/rfq",
 ]
-MAX_DEEP_PAGES = 8
-MAX_PAGE_BYTES = 2_000_000
+MAX_DEEP_PAGES = int(os.getenv("MAX_DEEP_PAGES", "3"))
+MAX_PAGE_BYTES = 1_000_000
 
 FREE_EMAIL_DOMAINS = {
     "gmail.com", "yahoo.com", "yahoo.co.in", "outlook.com",
     "hotmail.com", "rediffmail.com", "live.com", "icloud.com",
 }
+
+
+def time_remaining_seconds():
+    """Seconds remaining in the current agent run; large value before main() starts."""
+    if RUN_DEADLINE is None:
+        return 10**9
+    return max(0.0, RUN_DEADLINE - time.monotonic())
+
+
+def run_budget_nearly_exhausted(reserve_seconds=0):
+    return time_remaining_seconds() <= max(0, reserve_seconds)
 
 
 def load_json(path, default):
@@ -251,7 +268,7 @@ def check_gmail_banned():
     selected_folder = None
 
     try:
-        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=25)
+        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=10)
         mail.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
 
         # Prefer Gmail's Sent label. Fallbacks are sent-only folder names, never Inbox.
@@ -270,14 +287,16 @@ def check_gmail_banned():
             raise RuntimeError("Could not search Gmail Sent folder")
 
         ids = (all_data[0].split() if all_data and all_data[0] else [])
-        ids = ids[-max(1, GMAIL_SENT_SCAN_LIMIT):]
+        ids = ids[-max(1, min(GMAIL_SENT_SCAN_LIMIT, 1200)):]
 
         if not ids:
             print("Gmail Sent folder checked: no sent messages found.")
 
         # Fetch message headers in small batches to reduce IMAP round trips.
-        for offset in range(0, len(ids), 100):
-            batch = ids[offset:offset + 100]
+        for offset in range(0, len(ids), GMAIL_FETCH_BATCH_SIZE):
+            if time_remaining_seconds() < 25:
+                raise TimeoutError("Time budget too low to complete Gmail Sent duplicate scan safely")
+            batch = ids[offset:offset + GMAIL_FETCH_BATCH_SIZE]
             sequence = b",".join(batch)
 
             status, msg_data = mail.fetch(
@@ -362,8 +381,8 @@ def check_hubspot_banned():
     try:
         pages = 0
 
-        while pages < 100:
-            response = requests.get(url, headers=headers, params=params, timeout=20)
+        while pages < 3 and time_remaining_seconds() > 30:
+            response = requests.get(url, headers=headers, params=params, timeout=6)
             response.raise_for_status()
             payload = response.json()
 
@@ -391,7 +410,7 @@ def check_hubspot_banned():
 
             params["after"] = after
 
-        raise RuntimeError("HubSpot pagination safety limit reached")
+        raise RuntimeError("HubSpot pagination stopped at its 3-page/time safety limit")
 
     except Exception as exc:
         print(f"HubSpot read-only check incomplete: {type(exc).__name__}: {exc}")
@@ -574,7 +593,7 @@ def ddg_html_search(query, max_results=30):
             )
         }
 
-        response = requests.get(url, headers=headers, timeout=12)
+        response = requests.get(url, headers=headers, timeout=4)
 
         if response.status_code != 200:
             return results
@@ -624,7 +643,7 @@ def bing_html_search(query, max_results=30):
             "Accept-Language": "en-US,en;q=0.9",
         }
 
-        response = requests.get(url, headers=headers, timeout=12)
+        response = requests.get(url, headers=headers, timeout=4)
 
         if response.status_code != 200:
             return results
@@ -661,12 +680,16 @@ def search_web_batch(queries):
     raw_items = []
 
     for query in queries:
+        if run_budget_nearly_exhausted(SEARCH_STOP_RESERVE_SECONDS):
+            print("Search phase stopping early to preserve time for AI review and saving.")
+            break
+
         found = False
 
         try:
-            with DDGS(timeout=12) as ddgs:
+            with DDGS(timeout=4) as ddgs:
                 rows = list(
-                    ddgs.text(query, region="in-en", max_results=35)
+                    ddgs.text(query, region="in-en", max_results=22)
                 )
 
                 if rows:
@@ -687,7 +710,7 @@ def search_web_batch(queries):
             found = False
 
         if not found:
-            for item in ddg_html_search(query, max_results=30):
+            for item in ddg_html_search(query, max_results=18):
                 raw_items.append({
                     "href": item["href"],
                     "title": item["title"],
@@ -697,7 +720,7 @@ def search_web_batch(queries):
                 found = True
 
         if not found:
-            for item in bing_html_search(query, max_results=30):
+            for item in bing_html_search(query, max_results=18):
                 raw_items.append({
                     "href": item["href"],
                     "title": item["title"],
@@ -720,7 +743,7 @@ def scrape_website_details(url):
     page_title = ""
     headings = []
     page_attempts = 0
-    max_page_attempts = 12
+    max_page_attempts = MAX_DEEP_PAGES
 
     parsed = urlparse(url)
     base = f"{parsed.scheme}://{parsed.netloc}"
@@ -750,8 +773,8 @@ def scrape_website_details(url):
             response = safe_get(
                 session,
                 target_url,
-                timeout=8,
-                max_redirects=3,
+                timeout=4,
+                max_redirects=1,
                 allowed_domain=root_domain,
             )
 
@@ -875,13 +898,13 @@ def scrape_website_details(url):
     urls = [urljoin(base, path) for path in DEEP_PATHS]
 
     for target in urls:
-        if len(evidence_urls) >= MAX_DEEP_PAGES:
+        if len(evidence_urls) >= MAX_DEEP_PAGES or run_budget_nearly_exhausted(SCRAPE_STOP_RESERVE_SECONDS):
             break
 
         fetch_and_extract(target)
 
     for target in candidate_pages:
-        if len(evidence_urls) >= MAX_DEEP_PAGES:
+        if len(evidence_urls) >= MAX_DEEP_PAGES or run_budget_nearly_exhausted(SCRAPE_STOP_RESERVE_SECONDS):
             break
 
         if target not in evidence_urls:
@@ -928,7 +951,7 @@ def collect_candidates(
     banned_names,
     query_batch,
     already_checked_domains,
-    max_new_hits=55,
+    max_new_hits=MAX_NEW_HITS_PER_BATCH,
 ):
     """Search, deduplicate, and deeply inspect actual company websites."""
     raw_items = search_web_batch(query_batch)
@@ -967,10 +990,13 @@ def collect_candidates(
             "query_used": result.get("query", ""),
         })
 
-        if len(queued_hits) >= max_new_hits:
+        if len(queued_hits) >= min(max_new_hits, MAX_NEW_HITS_PER_BATCH):
             break
 
     candidates = []
+
+    if run_budget_nearly_exhausted(SCRAPE_STOP_RESERVE_SECONDS):
+        return candidates, duplicates_detected
 
     with ThreadPoolExecutor(max_workers=MAX_SCRAPE_WORKERS) as executor:
         future_map = {
@@ -1419,6 +1445,10 @@ def select_top15_from_250_pool(
 
     # Every company in the pool is sent for AI evidence review in chunks.
     for offset in range(0, len(candidates), AI_BATCH_SIZE):
+        if time_remaining_seconds() < 28:
+            print("AI review stopped to preserve time for writing the report.")
+            break
+
         batch = candidates[offset:offset + AI_BATCH_SIZE]
 
         condensed = [{
@@ -1622,7 +1652,7 @@ def call_gemini(prompt):
             url,
             params={"key": GEMINI_API_KEY},
             json=payload,
-            timeout=90,
+            timeout=max(1, min(AI_REQUEST_TIMEOUT_SECONDS, int(time_remaining_seconds()) - 1)),
         )
 
         response.raise_for_status()
@@ -1667,7 +1697,7 @@ def call_groq(prompt, api_key, label):
             url,
             headers=headers,
             json=payload,
-            timeout=90,
+            timeout=max(1, min(AI_REQUEST_TIMEOUT_SECONDS, int(time_remaining_seconds()) - 1)),
         )
 
         response.raise_for_status()
@@ -1713,7 +1743,7 @@ def send_telegram_digest(companies, report, today_str):
                 "text": "\n".join(lines)[:4000],
                 "parse_mode": "Markdown",
             },
-            timeout=15,
+            timeout=4,
         )
 
         response.raise_for_status()
@@ -1921,6 +1951,13 @@ def run_send_approved():
 
 
 def main():
+    global RUN_DEADLINE
+    RUN_DEADLINE = time.monotonic() + max(120, RUN_BUDGET_SECONDS)
+    print(
+        f"Orvexa run budget: {RUN_BUDGET_SECONDS}s; "
+        f"research target: {TARGET_CANDIDATE_POOL}; qualification target: {TARGET_QUALIFIED}."
+    )
+
     # Gmail Sent is checked first for both discovery and approved sending.
     gmail_domains, gmail_names, gmail_ok = check_gmail_banned()
 
@@ -2006,6 +2043,7 @@ def main():
         len(candidate_pool) < TARGET_CANDIDATE_POOL
         and round_num < MAX_SEARCH_ROUNDS
         and len(already_checked_domains) < MAX_CANDIDATE_SCAN_CAP
+        and time_remaining_seconds() > SEARCH_STOP_RESERVE_SECONDS
     ):
         start_index = (round_num * SEARCH_BATCH_SIZE) % len(ordered_queries)
 
@@ -2029,7 +2067,7 @@ def main():
             full_banned_names,
             query_batch,
             already_checked_domains,
-            max_new_hits=55,
+            max_new_hits=MAX_NEW_HITS_PER_BATCH,
         )
 
         total_duplicates_detected += duplicate_count
@@ -2050,7 +2088,13 @@ def main():
             if len(candidate_pool) >= TARGET_CANDIDATE_POOL:
                 break
 
-    # The AI receives every website in the researched pool, not an 80-company sample.
+    if time_remaining_seconds() <= SEARCH_STOP_RESERVE_SECONDS:
+        print(
+            f"Research time window ended with {len(candidate_pool)} real websites. "
+            "Keeping the actual partial pool and moving to qualification/save."
+        )
+
+    # AI reviews the collected pool in batches while respecting the run deadline.
     qualified_raw, rejected_count, ai_meta = select_top15_from_250_pool(
         candidate_pool,
         learnings,
@@ -2079,7 +2123,7 @@ def main():
     used_keys = set()
 
     for item in qualified_raw:
-        if len(final_companies) >= TARGET_QUALIFIED:
+        if len(final_companies) >= TARGET_QUALIFIED or time_remaining_seconds() < 5:
             break
 
         domain = normalize_domain(
@@ -2349,6 +2393,8 @@ def main():
         "ai_batches_attempted": ai_meta.get("ai_batches_attempted", 0),
         "search_rounds": round_num,
         "unique_domains_checked": len(already_checked_domains),
+        "agent_runtime_budget_seconds": RUN_BUDGET_SECONDS,
+        "agent_time_remaining_at_report_seconds": round(time_remaining_seconds(), 1),
         "missing_info_and_limitations": (
             f"Gmail Sent-folder duplicate check: {'Active' if gmail_ok else 'Unavailable'} | "
             f"HubSpot read-only: {'Active' if hubspot_ok else 'Unavailable'} | "
@@ -2396,8 +2442,9 @@ def main():
     send_telegram_digest(final_companies, daily_report, today_str)
 
     print(
-        f"Daily research complete: {len(final_companies)}/{TARGET_QUALIFIED} qualified "
-        f"from {len(candidate_pool)}/{TARGET_CANDIDATE_POOL} deeply researched websites."
+        f"Daily research complete in budget: {len(final_companies)}/{TARGET_QUALIFIED} qualified "
+        f"from {len(candidate_pool)}/{TARGET_CANDIDATE_POOL} deeply researched websites. "
+        f"Remaining agent time: {time_remaining_seconds():.1f}s."
     )
 
 
