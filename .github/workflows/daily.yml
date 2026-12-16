@@ -15,7 +15,7 @@ on:
           - discover
           - send_approved
       approved_numbers:
-        description: 'Company numbers like 1,2,5 or ALL (only used with send_approved)'
+        description: 'Company numbers like 1,2,5 or ALL (maximum 15 emails per run)'
         required: false
         default: ''
         type: string
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   run-agent:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -50,16 +50,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validate source and required credentials
+      - name: Validate source and required Gmail credentials
         env:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
+          set -e
           python -m py_compile fetch_daily.py
           test -n "$GMAIL_ADDRESS" || (echo "GMAIL_ADDRESS secret is missing; refusing to continue." && exit 1)
           test -n "$GMAIL_APP_PASSWORD" || (echo "GMAIL_APP_PASSWORD secret is missing; refusing to continue." && exit 1)
 
       - name: Run Orvexa Agent (Gmail Sent check first)
+        timeout-minutes: 17
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
@@ -75,30 +77,36 @@ jobs:
 
           TARGET_CANDIDATE_POOL: '200'
           TARGET_QUALIFIED: '15'
+          MAX_OUTREACH_EMAILS_PER_RUN: '15'
 
-          RUN_BUDGET_SECONDS: '420'
-          SEARCH_STOP_RESERVE_SECONDS: '115'
-          SCRAPE_STOP_RESERVE_SECONDS: '40'
+          RUN_BUDGET_SECONDS: '780'
+          SEARCH_STOP_RESERVE_SECONDS: '180'
+          SCRAPE_STOP_RESERVE_SECONDS: '60'
 
-          MAX_SEARCH_ROUNDS: '28'
-          MAX_CANDIDATE_SCAN_CAP: '450'
-          SEARCH_BATCH_SIZE: '2'
-          MAX_NEW_HITS_PER_BATCH: '18'
-          MAX_SCRAPE_WORKERS: '10'
+          MAX_SEARCH_ROUNDS: '80'
+          MAX_CANDIDATE_SCAN_CAP: '1800'
+          SEARCH_BATCH_SIZE: '4'
+          MAX_NEW_HITS_PER_BATCH: '30'
+          MAX_SCRAPE_WORKERS: '12'
           MAX_DEEP_PAGES: '3'
 
           GMAIL_SENT_SCAN_LIMIT: '5000'
-          AI_REQUEST_TIMEOUT_SECONDS: '7'
+          AI_REQUEST_TIMEOUT_SECONDS: '10'
+          AI_BATCH_SIZE: '40'
 
         run: python fetch_daily.py
 
       - name: Commit updated data
-        if: always() && success()
+        if: success()
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/companies.json data/seen_companies.json data/company_history.json data/learnings.json data/pending_outreach.json
-          git diff --cached --quiet && exit 0
+          if git diff --cached --quiet; then
+            echo "No new data changes to commit."
+            exit 0
+          fi
           git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
           git pull --rebase origin main
           git push origin HEAD:main
