@@ -3,544 +3,2753 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orvexa Daily Lead Research & Outreach</title>
+  <meta name="theme-color" content="#f7f9fc" />
+  <meta name="description" content="Orvexa Automation prospect research and outreach dashboard." />
+  <title>Orvexa | Prospect Intelligence</title>
+
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      --page: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-blue: #f1f6ff;
+      --ink: #162238;
+      --ink-2: #334155;
+      --muted: #718096;
+      --muted-2: #94a3b8;
+      --line: #e5eaf2;
+      --line-strong: #d9e1ed;
+      --blue: #2764d8;
+      --blue-dark: #1f4fae;
+      --blue-soft: #eaf1ff;
+      --teal: #0f9488;
+      --green: #13865c;
+      --green-soft: #e8f7f0;
+      --amber: #a56513;
+      --amber-soft: #fff6e7;
+      --shadow: 0 8px 30px rgba(31, 51, 84, .055);
+      --shadow-hover: 0 14px 36px rgba(31, 51, 84, .10);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
       margin: 0;
-      padding: 18px;
-      line-height: 1.5;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; }
-    .box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+
+    button,
+    input {
+      font: inherit;
     }
-    .report-line { font-size: 14px; color: #cbd5e1; margin: 4px 0; }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
     }
-    .stat-card {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px;
-      text-align: center;
-    }
-    .stat-num { font-size: 20px; font-weight: 700; color: #38bdf8; }
-    .stat-lbl { font-size: 12px; color: #94a3b8; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button, .btn-link {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+
+    a {
+      color: var(--blue);
       text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--blue-dark);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 68px;
+      background: rgba(255,255,255,.94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      width: min(1240px, calc(100% - 48px));
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 800;
+      background: linear-gradient(145deg, #3479ed, #1746a3);
+      box-shadow: 0 5px 12px rgba(39,100,216,.20);
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -.035em;
+      color: var(--ink);
+    }
+
+    .brand-name span {
+      color: var(--blue);
+    }
+
+    .brand-caption {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: .13em;
+      font-weight: 700;
+      margin-top: -2px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .workspace-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      color: var(--ink-2);
+      font-weight: 650;
     }
-    .btn-email { background: #2563eb; color: #fff; }
-    .btn-wa { background: #16a34a; color: #fff; }
-    .btn-copy { background: #334155; color: #f8fafc; }
-    .btn-filter { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
-    .btn-filter.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
-    .status-banner {
-      display: none;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-weight: 600;
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22a06b;
+      box-shadow: 0 0 0 3px #e7f7ef;
+    }
+
+    .wrap {
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 34px 0 56px;
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 22px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      margin: 0 0 7px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 3vw, 34px);
+      letter-spacing: -.045em;
+      line-height: 1.16;
+      font-weight: 780;
+      color: var(--ink);
+    }
+
+    .page-subtitle {
+      color: var(--muted);
+      margin: 8px 0 0;
       font-size: 14px;
     }
-    .search-input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 14px;
-      margin-bottom: 10px;
+
+    .refresh-note {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      padding-bottom: 4px;
     }
-    .lead-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
     }
-    .lead-head {
+
+    .report-panel {
+      padding: 22px 24px 20px;
+      margin-bottom: 18px;
+    }
+
+    .report-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 8px;
-      border-bottom: 1px solid #334155;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
+      gap: 18px;
     }
-    .badge {
+
+    .report-title {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+      margin: 0 0 5px;
+    }
+
+    .report-line {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .report-stamp {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .insight-lines {
+      display: grid;
+      gap: 7px;
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-radius: 11px;
+      background: #f8faff;
+      border: 1px solid #eaf0fc;
+    }
+
+    .insight-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: var(--ink-2);
+      font-size: 12px;
+    }
+
+    .insight-icon {
+      flex: 0 0 18px;
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .limitations {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 12px 0 0;
+      line-height: 1.55;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0,1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .stat-card {
+      min-width: 0;
+      padding: 13px 12px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .stat-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .stat-num {
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 24px;
+      letter-spacing: -.045em;
+      margin-top: 7px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 5px;
+      line-height: 1.3;
+    }
+
+    .stat-card.stat-success .stat-icon {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .stat-card.stat-warning .stat-icon {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .actions-section {
+      margin-top: 21px;
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-label {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 750;
+      margin: 0 0 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .button,
+    .btn-link {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      min-height: 37px;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
       font-size: 12px;
       font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #334155;
-      color: #f8fafc;
+      transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
     }
-    .badge.sent { background: #16a34a; color: #fff; }
-    .badge.score { background: #0284c7; color: #fff; }
+
+    .button:hover,
+    .btn-link:hover {
+      transform: translateY(-1px);
+    }
+
+    .button:focus-visible,
+    .btn-link:focus-visible,
+    input:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(39,100,216,.20);
+      outline-offset: 2px;
+    }
+
+    .button-primary {
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 4px 10px rgba(39,100,216,.16);
+    }
+
+    .button-primary:hover {
+      color: #fff;
+      background: var(--blue-dark);
+    }
+
+    .button-whatsapp {
+      color: #fff;
+      background: #159365;
+    }
+
+    .button-whatsapp:hover {
+      color: #fff;
+      background: #0f7650;
+    }
+
+    .button-quiet {
+      color: var(--ink-2);
+      background: #fff;
+      border-color: var(--line-strong);
+    }
+
+    .button-quiet:hover {
+      background: var(--surface-soft);
+      border-color: #c9d5e6;
+      color: var(--ink);
+    }
+
+    .button-small {
+      min-height: 32px;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .status-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .search-panel {
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .search-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .search-title {
+      margin: 0;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .search-subtitle {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 3px 0 0;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-symbol {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #8795aa;
+      font-size: 17px;
+      pointer-events: none;
+    }
+
+    .search-input {
+      display: block;
+      width: 100%;
+      height: 43px;
+      padding: 10px 13px 10px 39px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #fbfcfe;
+      color: var(--ink);
+      font-size: 13px;
+      margin: 0;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .search-input::placeholder {
+      color: #9aa6b7;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: #8db0f1;
+      box-shadow: 0 0 0 3px rgba(39,100,216,.09);
+      background: #fff;
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .btn-filter {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-2);
+      border-radius: 8px;
+      padding: 7px 11px;
+      min-height: 32px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-filter:hover {
+      border-color: #bdcce2;
+      background: #f9fbff;
+    }
+
+    .btn-filter.active {
+      background: var(--blue-soft);
+      border-color: #c8d9ff;
+      color: var(--blue-dark);
+    }
+
+    .list-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 15px;
+      margin: 0 1px 12px;
+    }
+
+    .list-heading h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 17px;
+      letter-spacing: -.025em;
+    }
+
+    .list-count {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .lead-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 19px 20px 16px;
+      margin-bottom: 13px;
+      box-shadow: 0 4px 18px rgba(31,51,84,.035);
+      transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+    }
+
+    .lead-card:hover {
+      box-shadow: var(--shadow-hover);
+      border-color: #d5dfed;
+      transform: translateY(-1px);
+    }
+
+    .lead-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .lead-identity {
+      min-width: 0;
+    }
+
+    .company-overline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted-2);
+      font-size: 9px;
+      letter-spacing: .13em;
+      font-weight: 800;
+    }
+
+    .company-number {
+      color: var(--blue);
+      letter-spacing: .02em;
+    }
+
+    .overline-divider {
+      height: 12px;
+      width: 1px;
+      background: var(--line-strong);
+    }
+
+    .lead-identity h2 {
+      margin: 5px 0 3px;
+      color: var(--ink);
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 770;
+      letter-spacing: -.025em;
+      overflow-wrap: anywhere;
+    }
+
+    .company-subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .company-subtitle span {
+      padding: 0 3px;
+      color: #b0bac8;
+    }
+
+    .score-block {
+      flex: 0 0 auto;
+      min-width: 76px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .score-block > span {
+      display: block;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: .11em;
+      font-weight: 800;
+    }
+
+    .score-block strong {
+      display: block;
+      color: var(--ink);
+      font-size: 22px;
+      letter-spacing: -.045em;
+      line-height: 1.25;
+    }
+
+    .score-block small {
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .score-high {
+      background: #eff9f4;
+      border-color: #d8f0e4;
+    }
+
+    .score-high strong {
+      color: var(--green);
+    }
+
+    .score-good {
+      background: #f0f5ff;
+      border-color: #dfe9ff;
+    }
+
+    .score-good strong {
+      color: var(--blue);
+    }
+
+    .score-review {
+      background: #fff8ec;
+      border-color: #f8e8c8;
+    }
+
+    .score-review strong {
+      color: var(--amber);
+    }
+
+    .lead-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 13px 0 15px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    .tag-neutral {
+      background: #f1f4f8;
+      color: #526176;
+    }
+
+    .tag-positive {
+      background: var(--green-soft);
+      color: #14764f;
+    }
+
+    .tag-blue {
+      background: var(--blue-soft);
+      color: #285bb7;
+    }
+
+    .tag-pending {
+      background: var(--amber-soft);
+      color: #986016;
+    }
+
     .meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 8px;
-      font-size: 13px;
-      color: #cbd5e1;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 14px 18px;
     }
-    details {
-      margin-top: 10px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
+
+    .meta-item {
+      min-width: 0;
     }
-    summary { cursor: pointer; font-weight: 600; color: #38bdf8; }
+
+    .meta-label {
+      display: block;
+      color: var(--muted-2);
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      font-size: 9px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      display: block;
+      color: var(--ink-2);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .company-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 13px;
+      padding-top: 14px;
+      margin-top: 14px;
+      border-top: 1px solid #f0f2f6;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .company-links a {
+      color: var(--blue);
+    }
+
+    .source-count,
+    .verified-mark,
+    .muted-text {
+      color: var(--muted);
+    }
+
+    .verified-mark {
+      color: var(--green);
+    }
+
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 13px;
+    }
+
+    .details-card {
+      margin-top: 13px;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+    }
+
+    .details-card summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #53647b;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .details-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details-card summary span {
+      color: var(--blue);
+      font-size: 17px;
+      font-weight: 500;
+    }
+
+    .details-card[open] summary span {
+      transform: rotate(45deg);
+    }
+
+    .details-content {
+      padding-top: 14px;
+    }
+
+    .qualification-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 13px 20px;
+    }
+
+    .qualification-grid p {
+      margin: 4px 0 0;
+      color: var(--ink-2);
+      font-size: 11px;
+    }
+
+    .source-list {
+      display: grid;
+      gap: 5px;
+      margin-top: 14px;
+    }
+
+    .source-list a {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .draft-block {
+      margin-top: 15px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+    }
+
+    .draft-block > p {
+      margin: 3px 0 10px;
+      color: var(--ink-2);
+      font-size: 11px;
+    }
+
     pre {
+      margin: 6px 0 13px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #334155;
       white-space: pre-wrap;
-      font-family: inherit;
-      background: #1e293b;
-      padding: 10px;
-      border-radius: 6px;
-      color: #e2e8f0;
-      margin: 6px 0;
+      overflow-wrap: anywhere;
+      font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+
+    .empty-state {
+      text-align: center;
+      background: #fff;
+      border: 1px dashed var(--line-strong);
+      border-radius: 14px;
+      padding: 44px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      margin: 0 auto 9px;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--surface-blue);
+      color: var(--blue);
+      font-size: 23px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 4px;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 12px;
+    }
+
+    .tracker-panel {
+      margin-top: 24px;
+      padding: 20px 22px;
+    }
+
+    .tracker-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tracker-heading h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .tracker-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
     .tracker-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap: 12px;
+      margin-top: 16px;
     }
+
+    .tracker-grid label {
+      display: block;
+      color: var(--ink-2);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
     .tracker-grid input {
       width: 100%;
-      padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      margin-top: 4px;
+      height: 37px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #fbfcfe;
+      color: var(--ink);
+      font-size: 11px;
+    }
+
+    .tracker-grid input:focus {
+      outline: none;
+      border-color: #8db0f1;
+      box-shadow: 0 0 0 3px rgba(39,100,216,.08);
+    }
+
+    .footer-note {
+      margin: 20px 0 0;
+      color: #9aa6b7;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 1050px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, minmax(0,1fr));
+      }
+
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+      }
+
+      .tracker-grid {
+        grid-template-columns: repeat(3, minmax(0,1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        height: 60px;
+      }
+
+      .topbar-inner,
+      .wrap {
+        width: min(100% - 28px, 1240px);
+      }
+
+      .topbar-right {
+        gap: 7px;
+      }
+
+      .topbar-right #lastRefresh {
+        display: none;
+      }
+
+      .workspace-pill {
+        padding: 6px 8px;
+        font-size: 10px;
+      }
+
+      .wrap {
+        padding-top: 25px;
+      }
+
+      .page-heading {
+        display: block;
+        margin-bottom: 17px;
+      }
+
+      .refresh-note {
+        display: block;
+        margin-top: 10px;
+      }
+
+      .report-panel {
+        padding: 17px 15px;
+      }
+
+      .report-header {
+        display: block;
+      }
+
+      .report-stamp {
+        display: inline-block;
+        margin-top: 9px;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 8px;
+      }
+
+      .stat-card {
+        padding: 11px;
+      }
+
+      .stat-num {
+        font-size: 22px;
+      }
+
+      .search-panel {
+        padding: 15px;
+      }
+
+      .lead-card {
+        padding: 15px 13px;
+      }
+
+      .lead-head {
+        gap: 10px;
+      }
+
+      .lead-identity h2 {
+        font-size: 15px;
+      }
+
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 12px;
+      }
+
+      .qualification-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tracker-panel {
+        padding: 16px 14px;
+      }
+
+      .tracker-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+      }
+
+      .btn-row .button {
+        flex: 1 1 auto;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .meta-grid,
+      .tracker-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .score-block {
+        min-width: 65px;
+      }
     }
   </style>
 </head>
+
 <body>
-  <div class="wrap">
-    <div class="box">
-      <div id="topReportLine" class="report-line" style="font-weight:700; color:#f8fafc;">
-        Daily Research Report: Loading...
+
+  <header class="topbar">
+    <div class="topbar-inner">
+
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">O</div>
+
+        <div>
+          <div class="brand-name">ORVEXA <span>Automation</span></div>
+          <div class="brand-caption">PROSPECT INTELLIGENCE</div>
+        </div>
       </div>
-      <div id="top5Line" class="report-line">Top 5 to Approach First: None</div>
-      <div id="pilot39kLine" class="report-line">Strong ₹39,000 Pilot Potential: None</div>
-      <div id="limitationsLine" class="report-line" style="color:#94a3b8;">
-        Gmail read-only check: Loading... | HubSpot read-only: Loading...
+
+      <div class="topbar-right">
+        <span class="workspace-pill">
+          <span class="live-dot"></span>
+          Private workspace
+        </span>
+
+        <span id="lastRefresh">Loading dashboard…</span>
       </div>
+
+    </div>
+  </header>
+
+
+  <main class="wrap">
+
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Sales intelligence / India</p>
+
+        <h1>Daily prospect dashboard</h1>
+
+        <p class="page-subtitle">
+          Research, qualify and manage CNC manufacturing prospects in one place.
+        </p>
+      </div>
+
+      <div class="refresh-note">
+        Prospect list · Up to 15 qualified companies per run
+      </div>
+    </section>
+
+
+    <section class="panel report-panel" aria-labelledby="reportTitle">
+
+      <div class="report-header">
+        <div>
+          <h2 id="reportTitle" class="report-title">
+            Research performance
+          </h2>
+
+          <p id="topReportLine" class="report-line">
+            Daily research report: Loading…
+          </p>
+        </div>
+
+        <div class="report-stamp">
+          DAILY SNAPSHOT
+        </div>
+      </div>
+
+
+      <div class="insight-lines">
+
+        <div class="insight-line">
+          <span class="insight-icon">↗</span>
+          <span id="top5Line">
+            Top prospects to approach first: None
+          </span>
+        </div>
+
+        <div class="insight-line">
+          <span class="insight-icon">₹</span>
+          <span id="pilot39kLine">
+            Strong ₹39,000 pilot potential: None
+          </span>
+        </div>
+
+      </div>
+
+
+      <p id="limitationsLine" class="limitations">
+        Gmail read-only check: Loading… | HubSpot read-only: Loading…
+      </p>
+
 
       <div class="stats-grid">
-        <div class="stat-card"><div id="stResearched" class="stat-num">0</div><div class="stat-lbl">Pool Researched</div></div>
-        <div class="stat-card"><div id="stQualified" class="stat-num">0</div><div class="stat-lbl">Qualified (up to 15)</div></div>
-        <div class="stat-card"><div id="stRejected" class="stat-num">0</div><div class="stat-lbl">Rejected</div></div>
-        <div class="stat-card"><div id="stDuplicates" class="stat-num">0</div><div class="stat-lbl">Duplicates</div></div>
-        <div class="stat-card"><div id="stEmails" class="stat-num">0</div><div class="stat-lbl">Verified Emails</div></div>
-        <div class="stat-card"><div id="stHigh1500" class="stat-num">0</div><div class="stat-lbl">High ₹1,500 Test</div></div>
-        <div class="stat-card"><div id="stHigh39k" class="stat-num">0</div><div class="stat-lbl">High ₹39k Pilot</div></div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon">⌕</span>
+          </div>
+
+          <div id="stResearched" class="stat-num">0</div>
+          <div class="stat-lbl">Companies researched</div>
+        </div>
+
+
+        <div class="stat-card stat-success">
+          <div class="stat-top">
+            <span class="stat-icon">✓</span>
+          </div>
+
+          <div id="stQualified" class="stat-num">0</div>
+          <div class="stat-lbl">Qualified prospects</div>
+        </div>
+
+
+        <div class="stat-card stat-warning">
+          <div class="stat-top">
+            <span class="stat-icon">↘</span>
+          </div>
+
+          <div id="stRejected" class="stat-num">0</div>
+          <div class="stat-lbl">Rejected candidates</div>
+        </div>
+
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon">⧉</span>
+          </div>
+
+          <div id="stDuplicates" class="stat-num">0</div>
+          <div class="stat-lbl">Duplicates detected</div>
+        </div>
+
+
+        <div class="stat-card stat-success">
+          <div class="stat-top">
+            <span class="stat-icon">✉</span>
+          </div>
+
+          <div id="stEmails" class="stat-num">0</div>
+          <div class="stat-lbl">Verified business emails</div>
+        </div>
+
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon">₹</span>
+          </div>
+
+          <div id="stHigh1500" class="stat-num">0</div>
+          <div class="stat-lbl">High ₹1,500 test fit</div>
+        </div>
+
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon">◆</span>
+          </div>
+
+          <div id="stHigh39k" class="stat-num">0</div>
+          <div class="stat-lbl">High ₹39k pilot fit</div>
+        </div>
+
       </div>
 
-      <div style="margin-top:14px; font-weight:700; font-size:14px;">1-Click Bulk Outreach:</div>
-      <div class="btn-row">
-        <button class="btn-email" onclick="sendAllEmailsWithPin()">Send All Emails (PIN)</button>
-        <button class="btn-wa" onclick="openAllWhatsApp()">Send All via WhatsApp (Open All)</button>
-        <button class="btn-copy" onclick="copyAllVerifiedEmails()">Copy All Verified Emails</button>
-        <button class="btn-copy" onclick="loadData()">Refresh Data</button>
-        <button class="btn-copy" onclick="clearLegacyBrowserToken()">Clear Old Browser Token</button>
+
+      <div class="actions-section">
+
+        <p class="section-label">Outreach actions</p>
+
+        <div class="btn-row">
+
+          <button
+            type="button"
+            class="button button-primary"
+            onclick="sendAllEmailsWithPin()"
+          >
+            Send approved emails
+            <span aria-hidden="true">→</span>
+          </button>
+
+
+          <button
+            type="button"
+            class="button button-whatsapp"
+            onclick="openAllWhatsApp()"
+          >
+            Open WhatsApp chats
+          </button>
+
+
+          <button
+            type="button"
+            class="button button-quiet"
+            onclick="copyAllVerifiedEmails()"
+          >
+            Copy verified emails
+          </button>
+
+
+          <button
+            type="button"
+            class="button button-quiet"
+            onclick="loadData()"
+          >
+            ↻ Refresh data
+          </button>
+
+
+          <button
+            type="button"
+            class="button button-quiet"
+            onclick="clearLegacyBrowserToken()"
+          >
+            Clear old browser token
+          </button>
+
+        </div>
+
+
+        <div
+          id="webOutreachBanner"
+          class="status-banner"
+          role="status"
+          aria-live="polite"
+        ></div>
+
       </div>
 
-      <div id="webOutreachBanner" class="status-banner"></div>
-    </div>
+    </section>
 
-    <div class="box">
-      <input
-        id="searchBox"
-        class="search-input"
-        type="text"
-        placeholder="Search company, city, CNC process (VMC/HMC/Turning), decision maker, or score..."
-        oninput="renderCompanies()"
-      />
-      <div class="btn-row" id="filterBar">
-        <button class="btn-filter active" data-filter="all" onclick="setFilter('all', this)">All Selected (15)</button>
-        <button class="btn-filter" data-filter="80plus" onclick="setFilter('80plus', this)">Score 80+</button>
-        <button class="btn-filter" data-filter="high1500" onclick="setFilter('high1500', this)">High ₹1,500 Test</button>
-        <button class="btn-filter" data-filter="high39k" onclick="setFilter('high39k', this)">High ₹39k Pilot</button>
-        <button class="btn-filter" data-filter="email" onclick="setFilter('email', this)">Verified Email</button>
+
+
+    <section
+      class="panel search-panel"
+      aria-label="Search and filter prospects"
+    >
+
+      <div class="search-head">
+        <div>
+          <h2 class="search-title">Find a prospect</h2>
+
+          <p class="search-subtitle">
+            Search by company, location, CNC capability or lead details.
+          </p>
+        </div>
       </div>
-    </div>
 
-    <div id="companiesContainer"></div>
 
-    <div class="box">
-      <div style="font-weight:700; font-size:15px;">100-Message Validation Tracker (Manual Outreach Log)</div>
-      <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Outreach ke baad apne real numbers yahan track karein:</div>
+      <div class="search-wrap">
+
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+
+        <input
+          id="searchBox"
+          class="search-input"
+          type="text"
+          placeholder="Search company, city, VMC, HMC, turning, decision maker…"
+          oninput="renderCompanies()"
+        />
+
+      </div>
+
+
+      <div class="filter-row" id="filterBar">
+
+        <button
+          type="button"
+          class="btn-filter active"
+          data-filter="all"
+          id="filterAllLabel"
+          onclick="setFilter('all', this)"
+        >
+          All prospects
+        </button>
+
+
+        <button
+          type="button"
+          class="btn-filter"
+          data-filter="80plus"
+          onclick="setFilter('80plus', this)"
+        >
+          Score 80+
+        </button>
+
+
+        <button
+          type="button"
+          class="btn-filter"
+          data-filter="high1500"
+          onclick="setFilter('high1500', this)"
+        >
+          High ₹1,500 test
+        </button>
+
+
+        <button
+          type="button"
+          class="btn-filter"
+          data-filter="high39k"
+          onclick="setFilter('high39k', this)"
+        >
+          High ₹39k pilot
+        </button>
+
+
+        <button
+          type="button"
+          class="btn-filter"
+          data-filter="email"
+          onclick="setFilter('email', this)"
+        >
+          Verified email
+        </button>
+
+      </div>
+
+    </section>
+
+
+
+    <section aria-labelledby="prospectsTitle">
+
+      <div class="list-heading">
+        <h2 id="prospectsTitle">Qualified prospects</h2>
+
+        <span id="visibleCount" class="list-count">
+          Loading prospects…
+        </span>
+      </div>
+
+      <div id="companiesContainer"></div>
+
+    </section>
+
+
+
+    <section class="panel tracker-panel">
+
+      <div class="tracker-heading">
+
+        <div>
+          <h2>Outreach validation tracker</h2>
+
+          <p>
+            Record real campaign results to evaluate the first 100 messages.
+          </p>
+        </div>
+
+        <span class="report-stamp">
+          MANUAL LOG
+        </span>
+
+      </div>
+
+
       <div class="tracker-grid">
+
         <div>
-          <label style="font-size:12px;">Total Messages Sent</label>
-          <input id="trkSent" type="text" placeholder="0" oninput="saveTracker()" />
+          <label for="trkSent">Total messages sent</label>
+          <input
+            id="trkSent"
+            type="text"
+            placeholder="0"
+            oninput="saveTracker()"
+          />
         </div>
+
+
         <div>
-          <label style="font-size:12px;">Replies / Positive Replies</label>
-          <input id="trkReplies" type="text" placeholder="e.g. 10 replies / 4 positive" oninput="saveTracker()" />
+          <label for="trkReplies">Replies / positive replies</label>
+          <input
+            id="trkReplies"
+            type="text"
+            placeholder="e.g. 10 replies / 4 positive"
+            oninput="saveTracker()"
+          />
         </div>
+
+
         <div>
-          <label style="font-size:12px;">Drawings Shared / Paid ₹1,500</label>
-          <input id="trkPaid" type="text" placeholder="e.g. 3 drawings / 2 paid" oninput="saveTracker()" />
+          <label for="trkPaid">Drawings shared / paid ₹1,500</label>
+          <input
+            id="trkPaid"
+            type="text"
+            placeholder="e.g. 3 drawings / 2 paid"
+            oninput="saveTracker()"
+          />
         </div>
+
+
         <div>
-          <label style="font-size:12px;">₹39,000 Pilot Pipeline</label>
-          <input id="trkPilot" type="text" placeholder="e.g. 1 demo scheduled" oninput="saveTracker()" />
+          <label for="trkPilot">₹39,000 pilot pipeline</label>
+          <input
+            id="trkPilot"
+            type="text"
+            placeholder="e.g. 1 demo scheduled"
+            oninput="saveTracker()"
+          />
         </div>
+
+
         <div>
-          <label style="font-size:12px;">Next Decision</label>
-          <input id="trkDecision" type="text" placeholder="Pending Validation" oninput="saveTracker()" />
+          <label for="trkDecision">Next decision</label>
+          <input
+            id="trkDecision"
+            type="text"
+            placeholder="Pending validation"
+            oninput="saveTracker()"
+          />
         </div>
+
       </div>
-    </div>
-  </div>
+
+    </section>
+
+
+    <p class="footer-note">
+      Orvexa Automation · Internal prospect research workspace
+    </p>
+
+  </main>
+
+
 
   <script>
-    let appData = { companies: [], daily_report: {} };
+
+    let appData = {
+      companies: [],
+      daily_report: {}
+    };
+
     let activeFilter = "all";
 
-    // Old versions stored a GitHub PAT in browser storage. Remove it without reading or reusing it.
-    function clearLegacyBrowserToken() {
+
+    // Remove old GitHub PAT values from browser storage.
+    function clearLegacyBrowserToken(silent = false) {
+
       let removed = false;
-      ["orvexa_gh_pat_permanent", "orvexa_gh_pat", "orvexa_gh_full_repo"].forEach(key => {
+
+      [
+        "orvexa_gh_pat_permanent",
+        "orvexa_gh_pat",
+        "orvexa_gh_full_repo"
+      ].forEach(key => {
+
         try {
-          if (localStorage.getItem(key) !== null) removed = true;
+
+          if (localStorage.getItem(key) !== null) {
+            removed = true;
+          }
+
           localStorage.removeItem(key);
+
         } catch (_) {}
+
       });
-      showWebBanner(
-        removed ? "Legacy browser GitHub credentials have been cleared. The workflow uses a server-side token now." : "No legacy browser GitHub token was found. The workflow uses a server-side token.",
-        "success"
-      );
-    }
 
-    function escapeHtml(value) {
-      return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      })[char]);
-    }
 
-    function safeHttpUrl(value) {
-      try {
-        const parsed = new URL(String(value || ""), window.location.origin);
-        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
-      } catch (_) {
-        return "";
+      if (!silent) {
+
+        showWebBanner(
+          removed
+            ? "Legacy browser GitHub credentials have been cleared. The workflow uses a server-side token now."
+            : "No legacy browser GitHub token was found. The workflow uses a server-side token.",
+          "success"
+        );
+
       }
+
     }
+
+
+
+    // Escape untrusted company data before inserting into HTML.
+    function escapeHtml(value) {
+
+      return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+
+    }
+
+
+
+    // Only permit HTTP and HTTPS links.
+    function safeHttpUrl(value) {
+
+      try {
+
+        const parsed = new URL(
+          String(value || ""),
+          window.location.origin
+        );
+
+        return ["http:", "https:"].includes(parsed.protocol)
+          ? parsed.href
+          : "";
+
+      } catch (_) {
+
+        return "";
+
+      }
+
+    }
+
+
 
     function showWebBanner(msg, type = "info") {
+
       const banner = document.getElementById("webOutreachBanner");
+
       banner.style.display = "block";
+
       if (type === "success") {
+
         banner.style.background = "#064e3b";
         banner.style.color = "#a7f3d0";
         banner.style.border = "1px solid #10b981";
+
       } else if (type === "error") {
+
         banner.style.background = "#7f1d1d";
         banner.style.color = "#fecaca";
         banner.style.border = "1px solid #ef4444";
+
       } else {
+
         banner.style.background = "#1e3a8a";
         banner.style.color = "#bfdbfe";
         banner.style.border = "1px solid #3b82f6";
+
       }
+
       banner.textContent = msg;
+
     }
 
+
+
+    // Generate WhatsApp click-to-chat URL.
     function formatWaLink(phone, text) {
 
-            const digits = String(phone || "").replace(/\D/g, "");
-      if (digits.length < 10) return "";
-      const number = digits.length === 10 ? "91" + digits : digits;
+      const digits = String(phone || "").replace(/\D/g, "");
+
+      if (digits.length < 10) {
+        return "";
+      }
+
+      const number = digits.length === 10
+        ? "91" + digits
+        : digits;
+
       return `https://wa.me/${number}?text=${encodeURIComponent(text || "")}`;
+
     }
 
+
+
+    // Open available prospect WhatsApp chats.
     function openAllWhatsApp() {
+
       const list = (appData.companies || []).filter(company =>
-        formatWaLink(company.contact_whatsapp, company.whatsapp_msg)
+        formatWaLink(
+          company.contact_whatsapp,
+          company.whatsapp_msg
+        )
       );
+
       if (!list.length) {
-        showWebBanner("No verified WhatsApp number found in this batch.", "error");
+
+        showWebBanner(
+          "No verified WhatsApp number found in this batch.",
+          "error"
+        );
+
         return;
+
       }
+
       list.forEach((company, index) => {
-        const url = formatWaLink(company.contact_whatsapp, company.whatsapp_msg);
-        window.setTimeout(() => window.open(url, "_blank", "noopener,noreferrer"), index * 450);
+
+        const url = formatWaLink(
+          company.contact_whatsapp,
+          company.whatsapp_msg
+        );
+
+        window.setTimeout(() => {
+
+          window.open(
+            url,
+            "_blank",
+            "noopener,noreferrer"
+          );
+
+        }, index * 450);
+
       });
-      showWebBanner(`Opened ${list.length} WhatsApp chats.`, "success");
+
+      showWebBanner(
+        `Opened ${list.length} WhatsApp chats.`,
+        "success"
+      );
+
     }
 
+
+
+    // Copy all verified prospect emails.
     async function copyAllVerifiedEmails() {
-      const emails = [...new Set((appData.companies || [])
-        .map(company => String(company.contact_email || "").trim())
-        .filter(email => email.includes("@") && email !== "Not verified"))];
+
+      const emails = [...new Set(
+        (appData.companies || [])
+          .map(company =>
+            String(company.contact_email || "").trim()
+          )
+          .filter(email =>
+            email.includes("@") && email !== "Not verified"
+          )
+      )];
+
       if (!emails.length) {
-        showWebBanner("No verified emails available to copy.", "error");
+
+        showWebBanner(
+          "No verified emails available to copy.",
+          "error"
+        );
+
         return;
+
       }
-      await copyText(emails.join(", "), "verified emails");
+
+      await copyText(
+        emails.join(", "),
+        "verified emails"
+      );
+
     }
 
+
+
+    // Request approved workflow through the server-side API.
     async function sendAllEmailsWithPin() {
-      const pin = window.prompt("Enter your server-configured approval PIN to trigger the approved outreach workflow:");
-      if (pin === null) return;
-      if (!pin.trim()) {
-        showWebBanner("Approval PIN is required. No workflow was started.", "error");
+
+      const pin = window.prompt(
+        "Enter your server-configured approval PIN to trigger the approved outreach workflow:"
+      );
+
+      if (pin === null) {
         return;
       }
 
-      showWebBanner("Checking approval and securely requesting the GitHub workflow...", "info");
-      try {
-        const response = await fetch("/api/run-workflow", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          cache: "no-store",
-          body: JSON.stringify({ pin, mode: "send_approved", approved_numbers: "ALL" })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          showWebBanner(result.error || `Workflow request failed (${response.status}).`, "error");
-          return;
-        }
-        showWebBanner("Approved outreach workflow accepted by GitHub. Refreshing for the send result...", "info");
-        pollForSentConfirmation();
-      } catch (error) {
-        showWebBanner(`Network error: ${error.message || "Unable to request workflow."}`, "error");
+      if (!pin.trim()) {
+
+        showWebBanner(
+          "Approval PIN is required. No workflow was started.",
+          "error"
+        );
+
+        return;
+
       }
+
+      showWebBanner(
+        "Checking approval and securely requesting the GitHub workflow...",
+        "info"
+      );
+
+      try {
+
+        const response = await fetch("/api/run-workflow", {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          cache: "no-store",
+
+          body: JSON.stringify({
+            pin,
+            mode: "send_approved",
+            approved_numbers: "ALL"
+          })
+
+        });
+
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+
+          showWebBanner(
+            result.error || `Workflow request failed (${response.status}).`,
+            "error"
+          );
+
+          return;
+
+        }
+
+
+        showWebBanner(
+          "Approved outreach workflow accepted by GitHub. Refreshing for the send result...",
+          "info"
+        );
+
+        pollForSentConfirmation();
+
+      } catch (error) {
+
+        showWebBanner(
+          `Network error: ${error.message || "Unable to request workflow."}`,
+          "error"
+        );
+
+      }
+
     }
 
+
+
+    // Poll the published data for the updated outreach status.
     function pollForSentConfirmation() {
+
       const previousSentAt = appData.last_outreach_at || "";
+
       let attempts = 0;
+
       const maxAttempts = 24;
+
       const timer = window.setInterval(async () => {
+
         attempts += 1;
+
         try {
-          const response = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
-          if (!response.ok) throw new Error("Could not refresh company data");
+
+          const response = await fetch(
+            `./companies.json?t=${Date.now()}`,
+            { cache: "no-store" }
+          );
+
+          if (!response.ok) {
+            throw new Error("Could not refresh company data");
+          }
+
           const data = await response.json();
-          const sentCount = (data.companies || []).filter(company => company.email_status === "SENT").length;
-          if (data.last_outreach_at && data.last_outreach_at !== previousSentAt) {
+
+          const sentCount = (data.companies || []).filter(
+            company => company.email_status === "SENT"
+          ).length;
+
+
+          if (
+            data.last_outreach_at &&
+            data.last_outreach_at !== previousSentAt
+          ) {
+
             window.clearInterval(timer);
+
             appData = data;
+
             renderReport();
             renderCompanies();
+
             showWebBanner(
+
               `Workflow finished. ${Number(data.last_outreach_sent_count || 0)} emails sent; ${Number(data.last_outreach_failed_count || 0)} failed.`,
-              Number(data.last_outreach_sent_count || 0) > 0 ? "success" : "info"
+
+              Number(data.last_outreach_sent_count || 0) > 0
+                ? "success"
+                : "info"
+
             );
+
           } else if (attempts >= maxAttempts) {
+
             window.clearInterval(timer);
-            showWebBanner(`Workflow is still running. ${sentCount} records currently show SENT. Refresh data shortly.`, "info");
+
+            showWebBanner(
+              `Workflow is still running. ${sentCount} records currently show SENT. Refresh data shortly.`,
+              "info"
+            );
+
           }
+
         } catch (_) {
+
           if (attempts >= maxAttempts) {
+
             window.clearInterval(timer);
-            showWebBanner("Workflow was requested. Its final status is not available yet; refresh data shortly.", "info");
+
+            showWebBanner(
+              "Workflow was requested. Its final status is not available yet; refresh data shortly.",
+              "info"
+            );
+
           }
+
         }
+
       }, 5000);
+
     }
 
+
+
+    // Switch prospect filters.
     function setFilter(filter, button) {
+
       activeFilter = filter;
-      document.querySelectorAll("#filterBar .btn-filter").forEach(item => item.classList.remove("active"));
-      if (button) button.classList.add("active");
+
+      document
+        .querySelectorAll("#filterBar .btn-filter")
+        .forEach(item => item.classList.remove("active"));
+
+      if (button) {
+        button.classList.add("active");
+      }
+
       renderCompanies();
+
     }
 
+
+
+    // Update report cards and summary.
     function renderReport() {
+
       const report = appData.daily_report || {};
       const companies = appData.companies || [];
-      const high1500 = companies.filter(company => String(company.test_1500_potential || "").toLowerCase() === "high").length;
-      const high39k = companies.filter(company => String(company.future_39000_pilot_potential || "").toLowerCase() === "high").length;
+
+      const high1500 = companies.filter(company =>
+        String(company.test_1500_potential || "").toLowerCase() === "high"
+      ).length;
+
+      const high39k = companies.filter(company =>
+        String(company.future_39000_pilot_potential || "").toLowerCase() === "high"
+      ).length;
+
 
       document.getElementById("topReportLine").textContent =
-        `Daily Research Report (${appData.updated_at || "N/A"}): Pool Researched: ${report.total_researched || 0}/${report.target_pool || 200} | Selected: ${report.total_qualified || 0}/${report.target_qualified || 15} | Rejected: ${report.total_rejected || 0} | Duplicates: ${report.duplicates_detected || 0} | Verified DMs: ${report.verified_decision_makers || 0} | Verified Emails: ${report.verified_business_emails || 0}`;
-      document.getElementById("top5Line").textContent =
-        `Top 5 to Approach First: ${(report.top_5_prospects || []).join(", ") || "None"}`;
-      document.getElementById("pilot39kLine").textContent =
-        `Strong ₹39,000 Pilot Potential: ${(report.strong_39000_pilot_companies || []).join(", ") || "None"}`;
-      document.getElementById("limitationsLine").textContent = report.missing_info_and_limitations ||
-        "Gmail Sent-folder check: Unavailable | HubSpot check: Unavailable";
-      document.getElementById("stResearched").textContent = report.total_researched || 0;
-      document.getElementById("stQualified").textContent = report.total_qualified || 0;
-      document.getElementById("stRejected").textContent = report.total_rejected || 0;
-      document.getElementById("stDuplicates").textContent = report.duplicates_detected || 0;
-      document.getElementById("stEmails").textContent = report.verified_business_emails || 0;
-      document.getElementById("stHigh1500").textContent = high1500;
-      document.getElementById("stHigh39k").textContent = high39k;
-    }
 
-    async function copyText(value, label) {
-      try {
-        await navigator.clipboard.writeText(String(value || ""));
-        showWebBanner(`Copied ${label}.`, "success");
-      } catch (_) {
-        showWebBanner("Clipboard access is unavailable in this browser context.", "error");
+        `Updated ${appData.updated_at || "N/A"} · ${report.total_researched || 0}/${report.target_pool || 200} companies researched · ${report.total_qualified || 0}/${report.target_qualified || 15} qualified`;
+
+
+      const allLabel = document.getElementById("filterAllLabel");
+
+      if (allLabel) {
+        allLabel.textContent = `All prospects (${companies.length})`;
       }
+
+
+      document.getElementById("top5Line").textContent =
+
+        `Top 5 to Approach First: ${(report.top_5_prospects || []).join(", ") || "None"}`;
+
+
+      document.getElementById("pilot39kLine").textContent =
+
+        `Strong ₹39,000 Pilot Potential: ${(report.strong_39000_pilot_companies || []).join(", ") || "None"}`;
+
+
+      document.getElementById("limitationsLine").textContent =
+
+        report.missing_info_and_limitations ||
+
+        "Gmail Sent-folder check: Unavailable | HubSpot check: Unavailable";
+
+
+      document.getElementById("stResearched").textContent =
+        report.total_researched || 0;
+
+      document.getElementById("stQualified").textContent =
+        report.total_qualified || 0;
+
+      document.getElementById("stRejected").textContent =
+        report.total_rejected || 0;
+
+      document.getElementById("stDuplicates").textContent =
+        report.duplicates_detected || 0;
+
+      document.getElementById("stEmails").textContent =
+        report.verified_business_emails || 0;
+
+      document.getElementById("stHigh1500").textContent =
+        high1500;
+
+      document.getElementById("stHigh39k").textContent =
+        high39k;
+
     }
 
+
+
+    // Copy text to clipboard.
+    async function copyText(value, label) {
+
+      try {
+
+        await navigator.clipboard.writeText(
+          String(value || "")
+        );
+
+        showWebBanner(
+          `Copied ${label}.`,
+          "success"
+        );
+
+      } catch (_) {
+
+        showWebBanner(
+          "Clipboard access is unavailable in this browser context.",
+          "error"
+        );
+
+      }
+
+    }
+
+
+
+    // Filter, search and display prospects.
     function renderCompanies() {
-      const query = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+
+      const query = (
+        document.getElementById("searchBox").value || ""
+      ).toLowerCase().trim();
+
+
       const filtered = (appData.companies || []).filter(company => {
-        if (activeFilter === "80plus" && Number(company.fit_score || 0) < 80) return false;
-        if (activeFilter === "high1500" && String(company.test_1500_potential || "").toLowerCase() !== "high") return false;
-        if (activeFilter === "high39k" && String(company.future_39000_pilot_potential || "").toLowerCase() !== "high") return false;
-        if (activeFilter === "email" && (!company.contact_email || !String(company.contact_email).includes("@"))) return false;
-        if (query && !JSON.stringify(company).toLowerCase().includes(query)) return false;
+
+        if (
+          activeFilter === "80plus" &&
+          Number(company.fit_score || 0) < 80
+        ) {
+          return false;
+        }
+
+
+        if (
+          activeFilter === "high1500" &&
+          String(company.test_1500_potential || "").toLowerCase() !== "high"
+        ) {
+          return false;
+        }
+
+
+        if (
+          activeFilter === "high39k" &&
+          String(company.future_39000_pilot_potential || "").toLowerCase() !== "high"
+        ) {
+          return false;
+        }
+
+
+        if (
+          activeFilter === "email" &&
+          (
+            !company.contact_email ||
+            !String(company.contact_email).includes("@")
+          )
+        ) {
+          return false;
+        }
+
+
+        if (
+          query &&
+          !JSON.stringify(company).toLowerCase().includes(query)
+        ) {
+          return false;
+        }
+
         return true;
+
       });
 
+
+
       const container = document.getElementById("companiesContainer");
-      if (!filtered.length) {
-        container.innerHTML = '<div class="box" style="color:#94a3b8;">No company matches this filter.</div>';
-        return;
+
+      const count = document.getElementById("visibleCount");
+
+      if (count) {
+
+        count.textContent =
+          `${filtered.length} ${filtered.length === 1 ? "prospect" : "prospects"}`;
+
       }
+
+
+      if (!filtered.length) {
+
+        container.innerHTML = `
+
+          <div class="empty-state">
+
+            <div class="empty-icon">⌕</div>
+
+            <h3>No matching prospects</h3>
+
+            <p>
+              Try another search term or clear the selected filter.
+            </p>
+
+          </div>
+
+        `;
+
+        return;
+
+      }
+
+
 
       container.innerHTML = filtered.map(company => {
+
         const isSent = company.email_status === "SENT";
-        const whatsappUrl = formatWaLink(company.contact_whatsapp, company.whatsapp_msg);
-        const websiteUrl = safeHttpUrl(company.website_link);
-        const sources = Array.isArray(company.sources) ? company.sources.map(safeHttpUrl).filter(Boolean) : [];
+
+        const whatsappUrl = formatWaLink(
+          company.contact_whatsapp,
+          company.whatsapp_msg
+        );
+
+        const websiteUrl = safeHttpUrl(
+          company.website_link
+        );
+
+        const sources = Array.isArray(company.sources)
+          ? company.sources.map(safeHttpUrl).filter(Boolean)
+          : [];
+
         const email = String(company.contact_email || "");
-        const display = (value, fallback = "Not verified") => escapeHtml(value || fallback);
+
+        const display = (value, fallback = "Not verified") =>
+          escapeHtml(value || fallback);
+
+
+        const score = Math.max(
+          0,
+          Math.min(100, Number(company.fit_score || 0))
+        );
+
+        const scoreClass =
+          score >= 80
+            ? "score-high"
+            : score >= 70
+              ? "score-good"
+              : "score-review";
+
+
         const copyButton = (value, label, text) =>
-          `<button type="button" class="btn-copy" data-copy="${escapeHtml(value)}" data-copy-label="${escapeHtml(label)}">${text}</button>`;
+
+          `<button type="button" class="button button-quiet button-small" data-copy="${escapeHtml(value)}" data-copy-label="${escapeHtml(label)}">${text}</button>`;
+
+
+        const emailVerified =
+          email.includes("@") &&
+          email !== "Not verified";
+
+        const location =
+          company.city_state || "India — location not verified";
+
+
         return `
-          <div class="lead-card">
+
+          <article class="lead-card">
+
             <div class="lead-head">
-              <div>
-                <strong style="font-size:16px;">#${escapeHtml(company.index)}. ${display(company.company, "Unnamed company")}</strong>
-                <div style="font-size:13px; color:#94a3b8;">${display(company.city_state, "India — location not verified")} • ${display(company.industry, "CNC Precision Machining")} • ${display(company.employee_size)}</div>
+
+              <div class="lead-identity">
+
+                <div class="company-overline">
+
+                  <span class="company-number">
+                    #${escapeHtml(company.index)}
+                  </span>
+
+                  <span class="overline-divider"></span>
+
+                  <span>PROSPECT</span>
+
+                </div>
+
+
+                <h2>
+                  ${display(company.company, "Unnamed company")}
+                </h2>
+
+
+                <p class="company-subtitle">
+
+                  ${display(location)}
+
+                  <span>•</span>
+
+                  ${display(company.industry, "CNC Precision Machining")}
+
+                </p>
+
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <span class="badge score">Score: ${escapeHtml(company.fit_score || 0)}/100</span>
-                <span class="badge">₹1,500: ${display(company.test_1500_potential, "Medium")}</span>
-                <span class="badge">₹39k Pilot: ${display(company.future_39000_pilot_potential, "Medium")}</span>
-                <span class="badge ${isSent ? "sent" : ""}">${display(company.email_status, "PENDING APPROVAL")}</span>
+
+
+
+              <div class="score-block ${scoreClass}">
+
+                <span>FIT SCORE</span>
+
+                <strong>
+                  ${score}<small>/100</small>
+                </strong>
+
               </div>
+
             </div>
+
+
+
+            <div class="lead-tags">
+
+              <span class="tag tag-neutral">
+                ${display(company.cnc_processes, "CNC process not verified")}
+              </span>
+
+
+              <span class="tag ${
+                String(company.test_1500_potential || "").toLowerCase() === "high"
+                  ? "tag-positive"
+                  : "tag-neutral"
+              }">
+
+                ₹1,500 test ·
+                ${display(company.test_1500_potential, "Medium")}
+
+              </span>
+
+
+              <span class="tag ${
+                String(company.future_39000_pilot_potential || "").toLowerCase() === "high"
+                  ? "tag-blue"
+                  : "tag-neutral"
+              }">
+
+                ₹39k pilot ·
+                ${display(company.future_39000_pilot_potential, "Medium")}
+
+              </span>
+
+
+              <span class="tag ${isSent ? "tag-positive" : "tag-pending"}">
+
+                ${display(company.email_status, "PENDING APPROVAL")}
+
+              </span>
+
+            </div>
+
+
 
             <div class="meta-grid">
-              <div><strong>Specialization:</strong> ${display(company.what_they_make)}</div>
-              <div><strong>CNC Capabilities:</strong> ${display(company.cnc_processes)}</div>
-              <div><strong>Drawing / Custom Evidence:</strong> ${display(company.drawing_based_work)}</div>
-              <div><strong>RFQ Relevance:</strong> ${display(company.buying_reason)}</div>
-              <div><strong>Decision Maker:</strong> ${display(company.decision_maker)}</div>
-              <div><strong>Email:</strong> ${display(company.contact_email)}</div>
-              <div><strong>WhatsApp / Phone:</strong> ${display(company.contact_whatsapp)}</div>
-              <div><strong>Website:</strong> ${websiteUrl ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">${escapeHtml(websiteUrl)}</a>` : "Not verified"}</div>
-            </div>
 
-            ${sources.length ? `<div style="margin-top:8px; font-size:12px; color:#94a3b8;"><strong>Sources:</strong> ${sources.map(url => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; margin-right:8px;">${escapeHtml(url)}</a>`).join("")}</div>` : ""}
-            ${company.ai_evidence_review ? `<div style="margin-top:8px; font-size:12px; color:#94a3b8;"><strong>AI evidence review:</strong> ${display(company.ai_evidence_review)}</div>` : ""}
+              <div class="meta-item">
 
-            <div class="btn-row">
-              ${whatsappUrl ? `<a class="btn-link btn-wa" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp Direct</a>` : ""}
-              ${email.includes("@") && email !== "Not verified" ? copyButton(email, "Email", "Copy Email") : ""}
-              ${copyButton(company.email_body || "", "Email Draft", "Copy Email Draft")}
-              ${copyButton(company.whatsapp_msg || "", "WhatsApp Draft", "Copy WA Draft")}
-            </div>
+                <span class="meta-label">
+                  What they make
+                </span>
 
-            <details>
-              <summary>View Q1–Q5 Qualification & Outreach Drafts</summary>
-              <div style="margin-top:8px;">
-                <p><strong>Q1 (Why share drawing):</strong> ${display(company.q1_why_share_drawing, "Not verified")}</p>
-                <p><strong>Q2 (Why pay ₹1,500):</strong> ${display(company.q2_why_pay_1500, "Not verified")}</p>
-                <p><strong>Q3 (Who to approach):</strong> ${display(company.q3_who_to_approach, "Not verified")}</p>
-                <p><strong>Q4 (Supporting evidence):</strong> ${display(company.q4_supporting_evidence, "Not verified")}</p>
-                <p><strong>Q5 (Unknown info):</strong> ${display(company.q5_unknown_info, "Not verified")}</p>
-                <strong>Email Subject:</strong> ${display(company.email_subject, "Not generated")}
-                <pre>${display(company.email_body, "Not generated")}</pre>
-                <strong>WhatsApp Message:</strong>
-                <pre>${display(company.whatsapp_msg, "Not generated")}</pre>
+                <span class="meta-value">
+                  ${display(company.what_they_make)}
+                </span>
+
               </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Manufacturing fit
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.drawing_based_work)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  RFQ relevance
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.rfq_activity || company.buying_reason)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Estimation workflow
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.costing_workflow)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Business email
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.contact_email)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Phone / WhatsApp
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.contact_whatsapp)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Decision maker
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.decision_maker)}
+                </span>
+
+              </div>
+
+
+              <div class="meta-item">
+
+                <span class="meta-label">
+                  Company size
+                </span>
+
+                <span class="meta-value">
+                  ${display(company.employee_size)}
+                </span>
+
+              </div>
+
+            </div>
+
+
+
+            <div class="company-links">
+
+              ${
+                websiteUrl
+
+                  ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer">Visit company website <span aria-hidden="true">↗</span></a>`
+
+                  : '<span class="muted-text">Website not verified</span>'
+              }
+
+
+              ${
+                sources.length
+
+                  ? `<span class="source-count">${sources.length} research ${sources.length === 1 ? "source" : "sources"}</span>`
+
+                  : ""
+              }
+
+
+              ${
+                company.ai_reviewed
+
+                  ? '<span class="verified-mark">AI evidence reviewed</span>'
+
+                  : '<span class="muted-text">AI review unavailable</span>'
+              }
+
+            </div>
+
+
+
+            <div class="lead-actions">
+
+              ${
+                whatsappUrl
+
+                  ? `<a class="button button-whatsapp button-small" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">Open WhatsApp ↗</a>`
+
+                  : ""
+              }
+
+
+              ${
+                emailVerified
+                  ? copyButton(email, "Email", "Copy email")
+                  : ""
+              }
+
+
+              ${copyButton(
+                company.email_body || "",
+                "Email Draft",
+                "Copy email draft"
+              )}
+
+
+              ${copyButton(
+                company.whatsapp_msg || "",
+                "WhatsApp Draft",
+                "Copy WhatsApp draft"
+              )}
+
+            </div>
+
+
+
+            <details class="details-card">
+
+              <summary>
+
+                View qualification notes & outreach drafts
+
+                <span>＋</span>
+
+              </summary>
+
+
+              <div class="details-content">
+
+                <div class="qualification-grid">
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      Why share a drawing?
+                    </span>
+
+                    <p>
+                      ${display(company.q1_why_share_drawing)}
+                    </p>
+
+                  </div>
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      ₹1,500 test rationale
+                    </span>
+
+                    <p>
+                      ${display(company.q2_why_pay_1500)}
+                    </p>
+
+                  </div>
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      Who to approach
+                    </span>
+
+                    <p>
+                      ${display(company.q3_who_to_approach)}
+                    </p>
+
+                  </div>
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      Supporting evidence
+                    </span>
+
+                    <p>
+                      ${display(company.q4_supporting_evidence)}
+                    </p>
+
+                  </div>
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      Unknown information
+                    </span>
+
+                    <p>
+                      ${display(company.q5_unknown_info)}
+                    </p>
+
+                  </div>
+
+
+                  <div>
+
+                    <span class="meta-label">
+                      AI evidence review
+                    </span>
+
+                    <p>
+                      ${display(company.ai_evidence_review)}
+                    </p>
+
+                  </div>
+
+
+                </div>
+
+
+
+                ${
+                  sources.length
+
+                    ? `
+
+                      <div class="source-list">
+
+                        <span class="meta-label">
+                          Research sources
+                        </span>
+
+                        ${sources.map(url => `
+
+                          <a
+                            href="${escapeHtml(url)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            ${escapeHtml(url)} ↗
+                          </a>
+
+                        `).join("")}
+
+                      </div>
+
+                    `
+
+                    : ""
+                }
+
+
+
+                <div class="draft-block">
+
+                  <span class="meta-label">
+                    Email subject
+                  </span>
+
+                  <p>
+                    ${display(company.email_subject, "Not generated")}
+                  </p>
+
+
+                  <span class="meta-label">
+                    Email draft
+                  </span>
+
+                  <pre>${display(company.email_body, "Not generated")}</pre>
+
+
+                  <span class="meta-label">
+                    WhatsApp draft
+                  </span>
+
+                  <pre>${display(company.whatsapp_msg, "Not generated")}</pre>
+
+                </div>
+
+              </div>
+
             </details>
-          </div>
+
+          </article>
+
         `;
+
       }).join("");
+
     }
 
-    // Event delegation keeps copy actions out of inline JavaScript strings.
-    document.getElementById("companiesContainer").addEventListener("click", event => {
-      const button = event.target.closest("button[data-copy]");
-      if (!button) return;
-      copyText(button.dataset.copy || "", button.dataset.copyLabel || "text");
-    });
 
+
+    // Event delegation for copy actions.
+    document
+      .getElementById("companiesContainer")
+      .addEventListener("click", event => {
+
+        const button = event.target.closest("button[data-copy]");
+
+        if (!button) {
+          return;
+        }
+
+        copyText(
+          button.dataset.copy || "",
+          button.dataset.copyLabel || "text"
+        );
+
+      });
+
+
+
+    // Save manual outreach tracker values.
     function saveTracker() {
+
       try {
-        localStorage.setItem("orvexa_tracker", JSON.stringify({
-          sent: document.getElementById("trkSent").value,
-          replies: document.getElementById("trkReplies").value,
-          paid: document.getElementById("trkPaid").value,
-          pilot: document.getElementById("trkPilot").value,
-          decision: document.getElementById("trkDecision").value
-        }));
+
+        localStorage.setItem(
+          "orvexa_tracker",
+
+          JSON.stringify({
+
+            sent: document.getElementById("trkSent").value,
+
+            replies: document.getElementById("trkReplies").value,
+
+            paid: document.getElementById("trkPaid").value,
+
+            pilot: document.getElementById("trkPilot").value,
+
+            decision: document.getElementById("trkDecision").value
+
+          })
+
+        );
+
       } catch (_) {}
+
     }
 
+
+
+    // Restore saved outreach tracker values.
     function loadTracker() {
+
       try {
-        const tracker = JSON.parse(localStorage.getItem("orvexa_tracker") || "{}");
-        document.getElementById("trkSent").value = tracker.sent || "0";
-        document.getElementById("trkReplies").value = tracker.replies || "";
-        document.getElementById("trkPaid").value = tracker.paid || "";
-        document.getElementById("trkPilot").value = tracker.pilot || "";
-        document.getElementById("trkDecision").value = tracker.decision || "Pending Validation";
+
+        const tracker = JSON.parse(
+          localStorage.getItem("orvexa_tracker") || "{}"
+        );
+
+        document.getElementById("trkSent").value =
+          tracker.sent || "0";
+
+        document.getElementById("trkReplies").value =
+          tracker.replies || "";
+
+        document.getElementById("trkPaid").value =
+          tracker.paid || "";
+
+        document.getElementById("trkPilot").value =
+          tracker.pilot || "";
+
+        document.getElementById("trkDecision").value =
+          tracker.decision || "Pending validation";
+
       } catch (_) {}
+
     }
 
+
+
+    // Fetch latest published companies data.
     async function loadData() {
+
       try {
-        const response = await fetch(`./companies.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) throw new Error("companies.json not found");
+
+        const response = await fetch(
+          `./companies.json?t=${Date.now()}`,
+          { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("companies.json not found");
+        }
+
         const data = await response.json();
-        appData = data && typeof data === "object" ? data : { companies: [], daily_report: {} };
-        if (!Array.isArray(appData.companies)) appData.companies = [];
+
+        appData = (
+          data && typeof data === "object"
+        )
+          ? data
+          : {
+              companies: [],
+              daily_report: {}
+            };
+
+
+        if (!Array.isArray(appData.companies)) {
+          appData.companies = [];
+        }
+
+
         renderReport();
         renderCompanies();
+
+
+        const refreshed = document.getElementById("lastRefresh");
+
+        if (refreshed) {
+
+          refreshed.textContent =
+            `Last refreshed ${appData.updated_at || "just now"}`;
+
+        }
+
       } catch (error) {
+
         document.getElementById("topReportLine").textContent =
+
           `Daily Research Report: Error loading data (${error.message || "unknown error"})`;
+
       }
+
     }
 
-    // Purge credentials left behind by the previous insecure browser-token implementation.
-    clearLegacyBrowserToken();
+
+
+    // Remove any legacy browser token and initialise the dashboard.
+    clearLegacyBrowserToken(true);
+
     loadTracker();
+
     loadData();
+
   </script>
+
 </body>
 </html>
