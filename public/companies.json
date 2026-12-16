@@ -1,63 +1,20 @@
 {
-  "updated_at": "2026-12-15 10:46 IST",
-  "top_3_summary": "Exactech Aerospace Bengaluru",
-  "source_check": "Pool Researched: 5/250 | Qualified: 1/15 | Rejected: 4 | Duplicates: 87",
+  "updated_at": "2026-12-16 01:00 IST",
+  "top_3_summary": "None",
+  "source_check": "Pool Researched: 4/250 | Qualified: 0/15 | Rejected: 4 | Duplicates: 89",
   "daily_report": {
     "target_pool": 250,
     "target_qualified": 15,
-    "total_researched": 5,
-    "total_qualified": 1,
+    "total_researched": 4,
+    "total_qualified": 0,
     "total_rejected": 4,
-    "duplicates_detected": 87,
+    "duplicates_detected": 89,
     "verified_decision_makers": 0,
-    "verified_business_emails": 1,
+    "verified_business_emails": 0,
     "strong_1500_test_companies": [],
-    "top_5_prospects": [
-      "Exactech Aerospace Bengaluru (66/100)"
-    ],
+    "top_5_prospects": [],
     "strong_39000_pilot_companies": [],
-    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 5/250 candidates across 45 rounds and selected top 1/15."
+    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 4/250 candidates across 45 rounds and selected top 0/15."
   },
-  "companies": [
-    {
-      "index": 1,
-      "company": "Exactech Aerospace Bengaluru",
-      "city_state": "India (verify city/state on contact page)",
-      "industry": "CNC Precision Machining & Engineering",
-      "what_they_make": "Custom CNC machined precision components",
-      "cnc_processes": "CNC Turning / Milling / VMC / HMC (verified on site)",
-      "employee_size": "ESTIMATE: 15–150 employees (SME manufacturer)",
-      "drawing_based_work": "Assumed from custom precision machining profile",
-      "rfq_activity": "Standard B2B enquiry channel on website",
-      "costing_workflow": "Assumption: Prepares manual material + machining rate quotations per customer drawing",
-      "decision_maker": "Not verified",
-      "linkedin": "Not verified",
-      "contact_email": "info@exactechaerospace.com",
-      "contact_whatsapp": "Not verified",
-      "website_link": "https://www.exactechaerospace.com/",
-      "sources": [
-        "https://www.exactechaerospace.com/",
-        "https://www.exactechaerospace.com/contact",
-        "https://www.exactechaerospace.com/contact-us"
-      ],
-      "fit_score": 66,
-      "test_1500_potential": "Medium",
-      "future_39000_pilot_potential": "Medium",
-      "buying_reason": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "personalization": "Manufactures custom CNC machined components (exactechaerospace.com) with customer enquiry workflow.",
-      "website_gap": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "fit_reason": "Score 66/100 | ₹1,500 Test: Medium | ₹39k Pilot: Medium",
-      "q1_why_share_drawing": "To offload manual weight/cycle-time costing on a pending customer RFQ without disrupting current shop floor work.",
-      "q2_why_pay_1500": "₹1,500 is low-risk with a full refund guarantee if the 24-hour costing sheet is not useful.",
-      "q3_who_to_approach": "Owner / Managing Director / Estimation Head via info@exactechaerospace.com",
-      "q4_supporting_evidence": "Live manufacturing website (https://www.exactechaerospace.com/) showing CNC machining capabilities.",
-      "q5_unknown_info": "Exact monthly RFQ volume, current estimation headcount, and named decision-maker details.",
-      "duplicate_status": "Verified New (History + Gmail + Seen checked)",
-      "email_subject": "Costing & weight sheet for Exactech Aerospace Bengaluru drawings",
-      "email_body": "Dear Exactech Aerospace Bengaluru team,\n\nI saw your work in Custom CNC machined precision components.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
-      "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
-      "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
-    }
-  ]
+  "companies": []
 }
