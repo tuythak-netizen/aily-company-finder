@@ -1,20 +1,20 @@
 {
-  "updated_at": "2026-12-16 01:00 IST",
+  "updated_at": "2026-12-16 04:44 IST",
   "top_3_summary": "None",
-  "source_check": "Pool Researched: 4/250 | Qualified: 0/15 | Rejected: 4 | Duplicates: 89",
+  "source_check": "Pool Researched: 3/250 | Qualified: 0/15 | Rejected: 3 | Duplicates: 85",
   "daily_report": {
     "target_pool": 250,
     "target_qualified": 15,
-    "total_researched": 4,
+    "total_researched": 3,
     "total_qualified": 0,
-    "total_rejected": 4,
-    "duplicates_detected": 89,
+    "total_rejected": 3,
+    "duplicates_detected": 85,
     "verified_decision_makers": 0,
     "verified_business_emails": 0,
     "strong_1500_test_companies": [],
     "top_5_prospects": [],
     "strong_39000_pilot_companies": [],
-    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 4/250 candidates across 45 rounds and selected top 0/15."
+    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 3/250 candidates across 45 rounds and selected top 0/15."
   },
   "companies": []
 }
