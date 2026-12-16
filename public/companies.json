@@ -1,105 +1,65 @@
 {
-  "updated_at": "2026-12-16 06:20 IST",
-  "top_3_summary": "Phoenix Industries India, Supplier of Closed Die Forged & CNC Machined Components",
-  "source_check": "Pool Researched: 6/250 | Qualified: 2/15 | Rejected: 3 | Duplicates: 84",
+  "updated_at": "2026-12-16 06:49 IST",
+  "top_3_summary": "AYAS — Custom CNC machined parts, made to your drawing",
+  "source_check": "Pool Researched: 5/250 | Qualified: 1/15 | Rejected: 4 | Duplicates: 87",
   "daily_report": {
     "target_pool": 250,
     "target_qualified": 15,
-    "total_researched": 6,
-    "total_qualified": 2,
-    "total_rejected": 3,
-    "duplicates_detected": 84,
+    "total_researched": 5,
+    "total_qualified": 1,
+    "total_rejected": 4,
+    "duplicates_detected": 87,
     "verified_decision_makers": 0,
     "verified_business_emails": 1,
-    "strong_1500_test_companies": [],
-    "top_5_prospects": [
-      "Phoenix Industries India (71/100)",
-      "Supplier of Closed Die Forged & CNC Machined Components (69/100)"
+    "strong_1500_test_companies": [
+      "AYAS — Custom CNC machined parts, made to your drawing"
     ],
-    "strong_39000_pilot_companies": [],
-    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 6/250 candidates across 45 rounds and selected top 2/15."
+    "top_5_prospects": [
+      "AYAS — Custom CNC machined parts, made to your drawing (86/100)"
+    ],
+    "strong_39000_pilot_companies": [
+      "AYAS — Custom CNC machined parts, made to your drawing"
+    ],
+    "missing_info_and_limitations": "Gmail read-only check: Active | HubSpot read-only: Unavailable | Private RFQ volume, exact headcount, and unstated owner contacts marked 'Not verified'. | Pool note: Collected 5/250 candidates across 45 rounds and selected top 1/15."
   },
   "companies": [
     {
       "index": 1,
-      "company": "Phoenix Industries India",
-      "city_state": "India (verify city/state on contact page)",
-      "industry": "CNC Precision Machining & Engineering",
-      "what_they_make": "Custom CNC machined precision components",
-      "cnc_processes": "CNC Turning / Milling / VMC / HMC (verified on site)",
-      "employee_size": "ESTIMATE: 15–150 employees (SME manufacturer)",
-      "drawing_based_work": "Assumed from custom precision machining profile",
-      "rfq_activity": "Verified enquiry / OEM supply evidence on website",
-      "costing_workflow": "Assumption: Prepares manual material + machining rate quotations per customer drawing",
-      "decision_maker": "Not verified",
-      "linkedin": "Not verified",
-      "contact_email": "marketing@phoenixindustriesindia.com",
-      "contact_whatsapp": "+918623966965",
-      "website_link": "https://phoenixindustriesindia.com/",
-      "sources": [
-        "https://phoenixindustriesindia.com/",
-        "https://phoenixindustriesindia.com/contact"
-      ],
-      "fit_score": 71,
-      "test_1500_potential": "Medium",
-      "future_39000_pilot_potential": "Medium",
-      "buying_reason": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "personalization": "Manufactures custom CNC machined components (phoenixindustriesindia.com) with customer enquiry workflow.",
-      "website_gap": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "fit_reason": "Score 71/100 | ₹1,500 Test: Medium | ₹39k Pilot: Medium",
-      "q1_why_share_drawing": "To offload manual weight/cycle-time costing on a pending customer RFQ without disrupting current shop floor work.",
-      "q2_why_pay_1500": "₹1,500 is low-risk with a full refund guarantee if the 24-hour costing sheet is not useful.",
-      "q3_who_to_approach": "Owner / Managing Director / Estimation Head via marketing@phoenixindustriesindia.com",
-      "q4_supporting_evidence": "Live manufacturing website (https://phoenixindustriesindia.com/) showing CNC machining capabilities.",
-      "q5_unknown_info": "Exact monthly RFQ volume, current estimation headcount, and named decision-maker details.",
-      "duplicate_status": "Verified New (History + Gmail + Seen checked)",
-      "email_subject": "Costing & weight sheet for Phoenix Industries India drawings",
-      "email_body": "Dear Phoenix Industries India team,\n\nI saw your work in Custom CNC machined precision components.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
-      "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
-      "pipeline_stage": "NEW",
-      "email_status": "SENT"
-    },
-    {
-      "index": 2,
-      "company": "Supplier of Closed Die Forged & CNC Machined Components",
+      "company": "AYAS — Custom CNC machined parts, made to your drawing",
       "city_state": "India (verify city/state on contact page)",
       "industry": "CNC Precision Machining & Engineering",
       "what_they_make": "Custom CNC machined precision components",
       "cnc_processes": "CNC Turning / Milling / VMC / HMC (verified on site)",
       "employee_size": "ESTIMATE: 15–150 employees (SME manufacturer)",
       "drawing_based_work": "Verified on site: custom / drawing-based components",
-      "rfq_activity": "Standard B2B enquiry channel on website",
+      "rfq_activity": "Verified enquiry / OEM supply evidence on website",
       "costing_workflow": "Assumption: Prepares manual material + machining rate quotations per customer drawing",
       "decision_maker": "Not verified",
       "linkedin": "Not verified",
-      "contact_email": "Not verified",
-      "contact_whatsapp": "Not verified",
-      "website_link": "https://kspauto.com/",
+      "contact_email": "info@ayas.works",
+      "contact_whatsapp": "+918490838432",
+      "website_link": "https://ayas.works/",
       "sources": [
-        "https://kspauto.com/",
-        "https://kspauto.com/contact-us"
+        "https://ayas.works/"
       ],
-      "fit_score": 69,
-      "test_1500_potential": "Medium",
-      "future_39000_pilot_potential": "Medium",
+      "fit_score": 86,
+      "test_1500_potential": "High",
+      "future_39000_pilot_potential": "High",
       "buying_reason": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "personalization": "Manufactures custom CNC machined components (kspauto.com) with customer enquiry workflow.",
+      "personalization": "Manufactures custom CNC machined components (ayas.works) with customer enquiry workflow.",
       "website_gap": "Drawing-based custom CNC components require per-drawing material and machining costing before quoting.",
-      "fit_reason": "Score 69/100 | ₹1,500 Test: Medium | ₹39k Pilot: Medium",
+      "fit_reason": "Score 86/100 | ₹1,500 Test: High | ₹39k Pilot: High",
       "q1_why_share_drawing": "To offload manual weight/cycle-time costing on a pending customer RFQ without disrupting current shop floor work.",
       "q2_why_pay_1500": "₹1,500 is low-risk with a full refund guarantee if the 24-hour costing sheet is not useful.",
-      "q3_who_to_approach": "Owner / Managing Director / Estimation Head via https://kspauto.com/",
-      "q4_supporting_evidence": "Live manufacturing website (https://kspauto.com/) showing CNC machining capabilities.",
+      "q3_who_to_approach": "Owner / Managing Director / Estimation Head via info@ayas.works",
+      "q4_supporting_evidence": "Live manufacturing website (https://ayas.works/) showing CNC machining capabilities.",
       "q5_unknown_info": "Exact monthly RFQ volume, current estimation headcount, and named decision-maker details.",
       "duplicate_status": "Verified New (History + Gmail + Seen checked)",
-      "email_subject": "Costing & weight sheet for Supplier of Closed Die Forged & CNC Machined Components drawings",
-      "email_body": "Dear Supplier of Closed Die Forged & CNC Machined Components team,\n\nI saw your work in Custom CNC machined precision components.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
+      "email_subject": "Costing & weight sheet for AYAS — Custom CNC machined parts, made to your drawing drawings",
+      "email_body": "Dear AYAS — Custom CNC machined parts, made to your drawing team,\n\nI saw your work in Custom CNC machined precision components.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
       "email_status": "PENDING APPROVAL"
     }
-  ],
-  "last_outreach_sent_count": 1,
-  "last_outreach_failed_count": 0,
-  "last_outreach_at": "2026-12-16 06:25 IST"
+  ]
 }
