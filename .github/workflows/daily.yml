@@ -1,4 +1,3 @@
-
 name: Daily Orvexa Prospect Finder
 
 on:
@@ -15,9 +14,9 @@ on:
           - discover
           - send_approved
       approved_numbers:
-        description: 'Company numbers like 1,2,5 or ALL (maximum 15 emails per run)'
+        description: 'Company numbers like 1,2,5 or ALL (maximum 15 approved emails per run)'
         required: false
-        default: ''
+        default: 'ALL'
         type: string
 
 permissions:
@@ -30,8 +29,7 @@ concurrency:
 jobs:
   run-agent:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -61,7 +59,7 @@ jobs:
           test -n "$GMAIL_APP_PASSWORD" || (echo "GMAIL_APP_PASSWORD secret is missing; refusing to continue." && exit 1)
 
       - name: Run Orvexa Agent (Gmail Sent check first)
-        timeout-minutes: 17
+        timeout-minutes: 11
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
@@ -73,27 +71,28 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
           RUN_MODE: ${{ github.event.inputs.mode || 'discover' }}
-          APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || '' }}
+          APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || 'ALL' }}
 
-          TARGET_CANDIDATE_POOL: '200'
+          TARGET_CANDIDATE_POOL: '80'
           TARGET_QUALIFIED: '15'
           MAX_OUTREACH_EMAILS_PER_RUN: '15'
+          MIN_QUALIFY_SCORE: '70'
+          QUALIFICATION_STOP_BUFFER: '0'
 
-          RUN_BUDGET_SECONDS: '780'
-          SEARCH_STOP_RESERVE_SECONDS: '180'
-          SCRAPE_STOP_RESERVE_SECONDS: '60'
+          RUN_BUDGET_SECONDS: '600'
+          SEARCH_STOP_RESERVE_SECONDS: '90'
+          SCRAPE_STOP_RESERVE_SECONDS: '45'
 
-          MAX_SEARCH_ROUNDS: '80'
-          MAX_CANDIDATE_SCAN_CAP: '1800'
-          SEARCH_BATCH_SIZE: '4'
-          MAX_NEW_HITS_PER_BATCH: '30'
-          MAX_SCRAPE_WORKERS: '12'
+          MAX_SEARCH_ROUNDS: '60'
+          MAX_CANDIDATE_SCAN_CAP: '1200'
+          SEARCH_BATCH_SIZE: '3'
+          MAX_NEW_HITS_PER_BATCH: '24'
+          MAX_SCRAPE_WORKERS: '14'
           MAX_DEEP_PAGES: '3'
 
           GMAIL_SENT_SCAN_LIMIT: '5000'
-          AI_REQUEST_TIMEOUT_SECONDS: '10'
-          AI_BATCH_SIZE: '40'
-
+          AI_REQUEST_TIMEOUT_SECONDS: '8'
+          AI_BATCH_SIZE: '15'
         run: python fetch_daily.py
 
       - name: Commit updated data
@@ -104,9 +103,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/companies.json data/seen_companies.json data/company_history.json data/learnings.json data/pending_outreach.json
           if git diff --cached --quiet; then
-            echo "No new data changes to commit."
+            echo "No data changes to commit."
             exit 0
           fi
-          git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
+          git commit -m "Orvexa complete 15-company batch (${{ github.event.inputs.mode || 'discover' }})"
           git pull --rebase origin main
           git push origin HEAD:main
