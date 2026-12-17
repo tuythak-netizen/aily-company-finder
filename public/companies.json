@@ -3,11 +3,14 @@
   "batch_complete": true,
   "batch_size": 15,
   "last_attempt": {
-    "status": "complete",
-    "attempted_at": "2026-12-17 06:03 IST",
-    "qualified_found": 15,
+    "status": "incomplete",
+    "attempted_at": "2026-12-17 11:19 IST",
+    "qualified_found": 0,
     "required": 15,
-    "message": "Complete batch: 15 new companies passed qualification and Gmail/history duplicate checks."
+    "websites_researched": 0,
+    "search_rounds": 33,
+    "duplicates_detected": 0,
+    "message": "Only 0 of 15 qualified new companies were found. No partial company list was published. The previous complete 15-company batch was retained, if available."
   },
   "top_3_summary": "Meck Industries, BRASS PRECISION TURNED COMPONENTS - CNC Turned Parts Manufacturer in Jamnagar India, Brass Precision Turned Components Manufacturer",
   "source_check": "Pool Researched: 22/80 | Qualified: 15/15 | Rejected: 4 | Duplicates: 23",
