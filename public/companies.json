@@ -1,78 +1,29 @@
 {
-  "updated_at": "2026-12-17 05:15 IST",
-  "top_3_summary": "Atelier",
-  "source_check": "Pool Researched: 63/200 | Qualified: 1/15 | Rejected: 62 | Duplicates: 119",
+  "updated_at": "2026-12-17 05:28 IST",
+  "top_3_summary": "None",
+  "source_check": "Pool Researched: 60/200 | Qualified: 0/15 | Rejected: 60 | Duplicates: 106",
   "daily_report": {
     "target_pool": 200,
     "target_qualified": 15,
-    "total_researched": 63,
-    "total_qualified": 1,
-    "total_rejected": 62,
-    "duplicates_detected": 119,
+    "total_researched": 60,
+    "total_qualified": 0,
+    "total_rejected": 60,
+    "duplicates_detected": 106,
     "verified_decision_makers": 0,
-    "verified_business_emails": 1,
-    "strong_1500_test_companies": [
-      "Atelier"
-    ],
-    "top_5_prospects": [
-      "Atelier (94/100)"
-    ],
-    "strong_39000_pilot_companies": [
-      "Atelier"
-    ],
+    "verified_business_emails": 0,
+    "strong_1500_test_companies": [],
+    "top_5_prospects": [],
+    "strong_39000_pilot_companies": [],
     "gmail_duplicate_check": "Verified — Sent folder only",
     "hubspot_duplicate_check": "Unavailable / not configured",
     "ai_analysis_available": false,
     "ai_batches_completed": 0,
     "ai_batches_attempted": 2,
-    "search_rounds": 35,
-    "unique_domains_checked": 193,
+    "search_rounds": 28,
+    "unique_domains_checked": 178,
     "agent_runtime_budget_seconds": 780,
-    "agent_time_remaining_at_report_seconds": 173.8,
-    "missing_info_and_limitations": "Gmail Sent-folder duplicate check: Active | HubSpot read-only: Unavailable | Decision makers, exact employee count, RFQ volume, and costing workflow are not invented; they remain marked Not verified until confirmed. Candidate pool incomplete: deeply researched 63/200 real websites after 35 search rounds and 193 domain checks. The system will not fabricate companies to fill the 15-lead shortlist."
+    "agent_time_remaining_at_report_seconds": 174.4,
+    "missing_info_and_limitations": "Gmail Sent-folder duplicate check: Active | HubSpot read-only: Unavailable | Decision makers, exact employee count, RFQ volume, and costing workflow are not invented; they remain marked Not verified until confirmed. Candidate pool incomplete: deeply researched 60/200 real websites after 28 search rounds and 178 domain checks. The system will not fabricate companies to fill the 15-lead shortlist."
   },
-  "companies": [
-    {
-      "index": 1,
-      "company": "Atelier",
-      "city_state": "Pune (mentioned on website; address not confirmed), India",
-      "industry": "CNC Precision Machining & Engineering",
-      "what_they_make": "Custom CNC machined components; exact part family to be confirmed",
-      "cnc_processes": "CNC Turning, CNC Milling",
-      "employee_size": "Not verified from public website",
-      "drawing_based_work": "Website evidence: customer drawings / build-to-print / drawing-to-spec references",
-      "rfq_activity": "Website evidence: RFQ / enquiry / quotation / OEM references",
-      "costing_workflow": "Not verified; confirm current drawing-estimation workflow with the company",
-      "decision_maker": "Not verified",
-      "linkedin": "Not verified",
-      "contact_email": "sales@atelierautocomp.com",
-      "contact_whatsapp": "+917219828522",
-      "website_link": "https://www.atelierautocomp.com/",
-      "sources": [
-        "https://www.atelierautocomp.com/",
-        "https://www.atelierautocomp.com/capabilities"
-      ],
-      "fit_score": 94,
-      "test_1500_potential": "High",
-      "future_39000_pilot_potential": "High",
-      "buying_reason": "Verified CNC manufacturing plus customer-specific work and quotation/RFQ evidence; manual costing process still requires confirmation.",
-      "personalization": "Website evidence indicates CNC Turning, CNC Milling and customer-specific component work.",
-      "website_gap": "Confirm monthly RFQ volume, estimation process, and decision-maker during discovery.",
-      "fit_reason": "Evidence score 94/100 | ₹1,500 Test: High | ₹39k Pilot: High",
-      "q1_why_share_drawing": "The website shows customer-specific CNC work; confirm whether the prospect has a live drawing requiring costing.",
-      "q2_why_pay_1500": "Potential fit only; explain the 24-hour costing deliverable and refund condition before asking for payment.",
-      "q3_who_to_approach": "Owner / Managing Director / Estimation Head — identity not verified; use the published business contact.",
-      "q4_supporting_evidence": "https://www.atelierautocomp.com/ | https://www.atelierautocomp.com/capabilities",
-      "q5_unknown_info": "Monthly RFQ volume, current estimating process, employee count, and decision-maker remain unverified.",
-      "ai_evidence_review": "AI unavailable for this batch; deterministic website-evidence checks used.",
-      "ai_reviewed": false,
-      "research_pages_scanned": 2,
-      "duplicate_status": "History + Seen + Gmail Sent checked",
-      "email_subject": "Costing & weight sheet for Atelier drawings",
-      "email_body": "Dear Atelier team,\n\nI saw your work in Custom CNC machined components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
-      "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
-      "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
-    }
-  ]
+  "companies": []
 }
