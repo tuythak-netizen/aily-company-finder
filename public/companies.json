@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-17 05:28 IST",
+  "updated_at": "2026-12-17 05:43 IST",
   "top_3_summary": "None",
-  "source_check": "Pool Researched: 60/200 | Qualified: 0/15 | Rejected: 60 | Duplicates: 106",
+  "source_check": "Pool Researched: 70/200 | Qualified: 0/15 | Rejected: 70 | Duplicates: 125",
   "daily_report": {
     "target_pool": 200,
     "target_qualified": 15,
-    "total_researched": 60,
+    "total_researched": 70,
     "total_qualified": 0,
-    "total_rejected": 60,
-    "duplicates_detected": 106,
+    "total_rejected": 70,
+    "duplicates_detected": 125,
     "verified_decision_makers": 0,
     "verified_business_emails": 0,
     "strong_1500_test_companies": [],
@@ -19,11 +19,11 @@
     "ai_analysis_available": false,
     "ai_batches_completed": 0,
     "ai_batches_attempted": 2,
-    "search_rounds": 28,
-    "unique_domains_checked": 178,
+    "search_rounds": 37,
+    "unique_domains_checked": 206,
     "agent_runtime_budget_seconds": 780,
     "agent_time_remaining_at_report_seconds": 174.4,
-    "missing_info_and_limitations": "Gmail Sent-folder duplicate check: Active | HubSpot read-only: Unavailable | Decision makers, exact employee count, RFQ volume, and costing workflow are not invented; they remain marked Not verified until confirmed. Candidate pool incomplete: deeply researched 60/200 real websites after 28 search rounds and 178 domain checks. The system will not fabricate companies to fill the 15-lead shortlist."
+    "missing_info_and_limitations": "Gmail Sent-folder duplicate check: Active | HubSpot read-only: Unavailable | Decision makers, exact employee count, RFQ volume, and costing workflow are not invented; they remain marked Not verified until confirmed. Candidate pool incomplete: deeply researched 70/200 real websites after 37 search rounds and 206 domain checks. The system will not fabricate companies to fill the 15-lead shortlist."
   },
   "companies": []
 }
