@@ -3,11 +3,14 @@
   "batch_complete": true,
   "batch_size": 15,
   "last_attempt": {
-    "status": "complete",
-    "attempted_at": "2026-12-18 10:52 IST",
-    "qualified_found": 15,
+    "status": "incomplete",
+    "attempted_at": "2026-12-19 05:00 IST",
+    "qualified_found": 8,
     "required": 15,
-    "message": "Complete batch: 15 new companies passed qualification and Gmail/history duplicate checks."
+    "websites_researched": 28,
+    "search_rounds": 32,
+    "duplicates_detected": 115,
+    "message": "Only 8 of 15 qualified new companies were found. No partial company list was published. The previous complete 15-company batch was retained, if available."
   },
   "top_3_summary": "Parekh Wire Cut, Pandurang Auto Industries, About our CNC Machined Components",
   "source_check": "Pool Researched: 47/80 | Qualified: 15/15 | Rejected: 32 | Duplicates: 137",
