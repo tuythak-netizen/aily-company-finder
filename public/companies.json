@@ -3,11 +3,14 @@
   "batch_complete": true,
   "batch_size": 15,
   "last_attempt": {
-    "status": "complete",
-    "attempted_at": "2026-12-19 10:18 IST",
-    "qualified_found": 15,
+    "status": "incomplete",
+    "attempted_at": "2026-12-20 10:28 IST",
+    "qualified_found": 11,
     "required": 15,
-    "message": "Complete batch: 15 new companies passed qualification and Gmail/history duplicate checks."
+    "websites_researched": 35,
+    "search_rounds": 44,
+    "duplicates_detected": 132,
+    "message": "Only 11 of 15 qualified new companies were found. No partial company list was published. The previous complete 15-company batch was retained, if available."
   },
   "top_3_summary": "Precision CNC Milling Job Work, Precision Turned Components Manufacturers in Ahmedabad, Precision Turned Parts India, Engineering Dream to Reality",
   "source_check": "Pool Researched: 37/80 | Qualified: 15/15 | Rejected: 22 | Duplicates: 110",
