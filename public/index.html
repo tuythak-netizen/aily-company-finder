@@ -378,6 +378,73 @@
       font-size: 10px;
     }
 
+    .buffered-panel {
+      padding: 18px 20px;
+      margin: 0 0 20px;
+      border-color: #f0dfbf;
+      background: #fffdf8;
+    }
+
+    .buffered-panel[hidden] {
+      display: none;
+    }
+
+    .buffered-panel p {
+      margin: 5px 0 13px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .buffered-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .buffered-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 12px;
+      border: 1px solid #eee4d3;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .buffered-item h3 {
+      margin: 0 0 3px;
+      color: var(--ink);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .buffered-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .buffered-score {
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .provisional-note {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: var(--amber-soft);
+      border: 1px solid #f0dfbf;
+      border-radius: 9px;
+      color: #805116;
+      font-size: 11px;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0,1fr));
@@ -1076,6 +1143,10 @@
         grid-template-columns: repeat(2, minmax(0,1fr));
       }
 
+      .buffered-item {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
       .tracker-grid {
         grid-template-columns: repeat(3, minmax(0,1fr));
       }
@@ -1412,6 +1483,7 @@
           <button
             type="button"
             class="button button-primary"
+            id="sendApprovedButton"
             onclick="sendAllEmailsWithPin()"
           >
             Send approved emails
@@ -1559,10 +1631,19 @@
 
 
 
+    <section class="panel buffered-panel" id="bufferedProspectsPanel" hidden aria-labelledby="bufferedProspectsTitle">
+      <div class="list-heading">
+        <h2 id="bufferedProspectsTitle">Newly discovered prospects · awaiting batch completion</h2>
+        <span id="bufferedVisibleCount" class="list-count">0 prospects</span>
+      </div>
+      <p id="bufferedIntro">These prospects were found in recent discovery runs and are saved separately until the new 15-company batch is complete.</p>
+      <div id="bufferedProspectsContainer" class="buffered-list"></div>
+    </section>
+
     <section aria-labelledby="prospectsTitle">
 
       <div class="list-heading">
-        <h2 id="prospectsTitle">Qualified prospects</h2>
+        <h2 id="prospectsTitle">Last completed published batch</h2>
 
         <span id="visibleCount" class="list-count">
           Loading prospects…
@@ -1887,6 +1968,15 @@
     // Request approved workflow through the server-side API.
     async function sendAllEmailsWithPin() {
 
+      if (
+        appData.batch_complete !== true ||
+        (appData.last_attempt || {}).status !== "complete" ||
+        (appData.companies || []).length !== 15
+      ) {
+        showWebBanner("Sending is blocked: the latest discovery does not have a complete 15-company batch yet.", "error");
+        return;
+      }
+
       const pin = window.prompt(
         "Enter your server-configured approval PIN to trigger the approved outreach workflow:"
       );
@@ -2070,6 +2160,55 @@
 
 
 
+    // Display provisional discoveries separately. These records are not send-approved.
+    function renderBufferedProspects() {
+      const panel = document.getElementById("bufferedProspectsPanel");
+      const container = document.getElementById("bufferedProspectsContainer");
+      const count = document.getElementById("bufferedVisibleCount");
+      const intro = document.getElementById("bufferedIntro");
+      const rows = Array.isArray(appData.buffered_companies)
+        ? appData.buffered_companies
+        : [];
+      const attempt = appData.last_attempt || {};
+
+      if (!rows.length) {
+        panel.hidden = true;
+        container.innerHTML = "";
+        count.textContent = "0 prospects";
+        return;
+      }
+
+      panel.hidden = false;
+      count.textContent = `${rows.length} saved prospect${rows.length === 1 ? "" : "s"}`;
+      intro.textContent = attempt.search_provider_issue
+        ? "The previous leads are preserved below. The latest search providers returned no usable URLs, so no new lead was added in that run. These prospects remain provisional and are not available for email sending."
+        : "These are newly discovered prospects accumulated across incomplete research runs. They are shown separately from the last completed batch and are not available for email sending until all 15 pass qualification and duplicate checks.";
+
+      container.innerHTML = rows.map((company, index) => {
+        const website = safeHttpUrl(company.website_link);
+        const companyName = escapeHtml(company.company || "Company name not verified");
+        const location = escapeHtml(company.city_state || "India — location not verified");
+        const score = Math.max(0, Math.min(100, Number(company.fit_score || 0)));
+        const email = escapeHtml(company.contact_email || "Email not verified");
+        const cnc = escapeHtml(company.cnc_processes || "CNC process not verified");
+        const websiteMarkup = website
+          ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">Open website ↗</a>`
+          : "Website not verified";
+
+        return `
+          <article class="buffered-item">
+            <div>
+              <h3>${index + 1}. ${companyName}</h3>
+              <small>${location} · ${cnc} · ${email}</small>
+              <small>${websiteMarkup}</small>
+            </div>
+            <span class="buffered-score">${score}/100 · Provisional</span>
+          </article>
+        `;
+      }).join("");
+    }
+
+
     // Show the latest attempt separately from the last complete published batch.
     function renderAttemptStatus(attempt = {}) {
       const report = appData.daily_report || {};
@@ -2106,12 +2245,14 @@
         statusEl.textContent = "No run data";
       }
 
-      messageEl.textContent = attempt.message ||
+      messageEl.textContent = attempt.search_provider_issue
+        ? "Search providers returned zero usable URLs. Existing buffered prospects are preserved; the previous complete batch remains unchanged."
+        : (attempt.message ||
         (status === "incomplete"
           ? "The latest run did not complete the 15-company batch. The previous complete batch remains published."
           : status === "complete"
             ? "The latest run completed and published a full 15-company batch."
-            : "No latest-attempt summary is available in companies.json.");
+            : "No latest-attempt summary is available in companies.json."));
 
       timestampEl.textContent = attempt.attempted_at
         ? `Last attempt: ${attempt.attempted_at}`
@@ -2141,7 +2282,19 @@
         `Last complete batch: ${appData.updated_at || "Not published yet"} · ${publishedCount}/15 companies currently published`;
 
       renderAttemptStatus(latestAttempt);
-
+      renderBufferedProspects();
+      const sendButton = document.getElementById("sendApprovedButton");
+      if (sendButton) {
+        const batchReady = appData.batch_complete === true &&
+          (appData.last_attempt || {}).status === "complete" &&
+          companies.length === 15;
+        sendButton.disabled = !batchReady;
+        sendButton.title = batchReady
+          ? "Send the current completed 15-company batch"
+          : "Sending is disabled until a new complete 15-company batch is published.";
+        sendButton.style.opacity = batchReady ? "1" : ".45";
+        sendButton.style.cursor = batchReady ? "pointer" : "not-allowed";
+      }
 
       const allLabel = document.getElementById("filterAllLabel");
 
