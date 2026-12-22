@@ -90,22 +90,27 @@ jobs:
           MAX_SCRAPE_WORKERS: '14'
           MAX_DEEP_PAGES: '3'
 
+          # First discovery run bootstraps up to 5,000 recent Sent messages.
+          # Later discovery runs use the Gmail UID cache and fetch only newer messages.
           GMAIL_SENT_SCAN_LIMIT: '5000'
           AI_REQUEST_TIMEOUT_SECONDS: '8'
           AI_BATCH_SIZE: '15'
+          PYTHONUNBUFFERED: '1'
+          PYTHONUTF8: '1'
         run: python fetch_daily.py
 
-      - name: Commit updated data
+      - name: Commit updated data (including Gmail UID cache and prospect buffer)
         if: success()
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # data/learnings.json stores both gmail_sent_cache and prospect_buffer.
           git add public/companies.json data/seen_companies.json data/company_history.json data/learnings.json data/pending_outreach.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0
           fi
-          git commit -m "Orvexa complete 15-company batch (${{ github.event.inputs.mode || 'discover' }})"
+          git commit -m "Orvexa agent update (${{ github.event.inputs.mode || 'discover' }})"
           git pull --rebase origin main
           git push origin HEAD:main
