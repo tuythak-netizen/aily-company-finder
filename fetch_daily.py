@@ -1419,8 +1419,14 @@ def _candidate_evidence_text(candidate):
 
 
 def _company_name_is_generic(name):
-    """Reject page labels that contain no distinctive company/brand token."""
-    tokens = re.findall(r"[a-z0-9]+", (name or "").lower())
+    """Reject generic page labels and location-based SEO headlines."""
+    normalized = " ".join((name or "").lower().split())
+    if re.fullmatch(
+        r"(?:cnc|precision|vmc|hmc|custom|swiss type)?\s*(?:machining|turning|milling|components?|manufacturing|job work)\s+in\s+[a-z ]+",
+        normalized,
+    ):
+        return True
+    tokens = re.findall(r"[a-z0-9]+", normalized)
     if not tokens:
         return True
 
@@ -1490,6 +1496,7 @@ def _candidate_company_name(candidate, allow_domain_fallback=True):
         ))
         for segment in segments:
             segment = re.sub(r"\s+(home|official website)$", "", segment, flags=re.I).strip()
+            segment = re.sub(r"^(home|welcome)\s*[-:|]\s*", "", segment, flags=re.I).strip()
             if len(segment) < 3 or _company_name_is_generic(segment):
                 continue
             if re.search(r"\b(directory|list of|top 10|near me)\b", segment, re.I):
@@ -2176,49 +2183,44 @@ def main():
     if not isinstance(learnings, dict):
         learnings = {"notes": [], "best_queries": []}
 
-    # Keep qualified leads from incomplete attempts. They are NOT added to
-    # seen/history until a complete 15-company batch is published.
+    # FRESH-RUN MODE:
+    # A discovery run must never carry prospects forward from an earlier run.
+    # Migrate any legacy buffer entries into permanent duplicate history, then
+    # clear that buffer so the current run starts with zero prior-run prospects.
     raw_buffer = learnings.get("prospect_buffer", [])
     if not isinstance(raw_buffer, list):
         raw_buffer = []
-    prospect_buffer = [item for item in raw_buffer if isinstance(item, dict)]
+    archived_buffer_count = 0
+    for item in raw_buffer:
+        if not isinstance(item, dict):
+            continue
+        domain = normalize_domain(item.get("website_link", ""))
+        company_label = str(item.get("company", "")).strip()
+        if _company_name_is_generic(company_label):
+            company_label = _domain_company_name(domain)
+        key = normalize_company_key(company_label)
+        if domain:
+            seen.add(domain)
+            history_domains.add(domain)
+        if len(key) >= 3:
+            history_keys.add(key)
+        if domain or key:
+            archived_buffer_count += 1
+
+    # No previous buffer is reused in the next visible batch.
     buffered_companies = []
     buffered_domains = set()
     buffered_names = set()
     buffered_emails = set()
-    for item in prospect_buffer:
-        domain = normalize_domain(item.get("website_link", ""))
-        company_item = dict(item)
-        company_label = str(company_item.get("company", "")).strip()
-        if _company_name_is_generic(company_label):
-            replacement_name = _domain_company_name(domain)
-            if not replacement_name:
-                print(f"Buffer lead removed: generic/location-only name cannot be grounded ({domain}).")
-                continue
-            company_item["company"] = replacement_name
-            company_item["company_name_basis"] = (
-                "Provisional first-party domain brand; legal entity name not confirmed"
-            )
-            print(f"Buffer name normalized from website domain: '{company_label}' -> '{replacement_name}'.")
-        key = normalize_company_key(company_item.get("company", ""))
-        address = str(company_item.get("contact_email", "")).strip().lower()
-        if not domain or not key:
-            continue
-        if domain in GMAIL_SENT_DOMAINS or key in GMAIL_SENT_COMPANY_NAMES:
-            continue
-        if address and address != "Not verified" and address in GMAIL_SENT_EMAILS:
-            continue
-        if domain in buffered_domains or key in buffered_names:
-            continue
-        if address and address != "Not verified" and address in buffered_emails:
-            continue
-        buffered_companies.append(company_item)
-        buffered_domains.add(domain)
-        buffered_names.add(key)
-        if address and address != "Not verified":
-            buffered_emails.add(address)
+    learnings["prospect_buffer"] = []
+    learnings["prospect_buffer_archived_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+    if archived_buffer_count:
+        print(
+            f"Archived {archived_buffer_count} prospects from the previous run into duplicate history; "
+            "they will not be carried into this run's visible list."
+        )
 
-    # Save the completed Gmail UID checkpoint immediately; the workflow already commits learnings.json.
+    # Save the completed Gmail UID checkpoint and cleared legacy buffer.
     learnings = persist_gmail_cache(learnings)
 
     # HubSpot is an additional source; Gmail is the mandatory first duplicate check.
@@ -2231,14 +2233,12 @@ def main():
         | history_domains
         | gmail_domains
         | hubspot_domains
-        | buffered_domains
     )
 
     full_banned_names = (
         history_keys
         | gmail_names
         | hubspot_names
-        | buffered_names
     )
 
     extra_queries = learnings.get("best_queries", [])[-5:]
@@ -2336,11 +2336,7 @@ def main():
         eligible_now, _ = deterministic_strict_qualify(
             candidate_pool, target_count=TARGET_QUALIFIED
         )
-        needed_this_run = max(0, TARGET_QUALIFIED - len(buffered_companies))
-
-        if needed_this_run == 0:
-            print("Early stop: the retained buffer already contains a complete 15-company batch.")
-            break
+        needed_this_run = TARGET_QUALIFIED
 
         # Mirror the final name/domain/email checks before deciding to stop discovery.
         candidate_map = {item.get("domain"): item for item in candidate_pool}
@@ -2390,7 +2386,7 @@ def main():
         if final_check_ready >= required_ready:
             print(
                 f"Early stop: {final_check_ready} new leads passed final duplicate/name/email checks; "
-                f"{len(buffered_companies)} valid leads were already buffered."
+                "No prospects from earlier runs were counted."
             )
             break
 
@@ -2429,7 +2425,7 @@ def main():
     used_keys = set()
     used_emails = set()
 
-    max_new_needed = max(0, TARGET_QUALIFIED - len(buffered_companies))
+    max_new_needed = TARGET_QUALIFIED
     for item in qualified_raw:
         if len(final_companies) >= max_new_needed or time_remaining_seconds() < 5:
             break
@@ -2617,17 +2613,11 @@ def main():
                 "sent": False,
             })
 
-    # Merge previous incomplete leads with this run's new qualified leads.
-    # This allows a 13-company run followed by 2 new companies to publish 15.
+    # Publish only companies discovered in THIS run. Never merge old prospects.
     new_companies_this_run = len(final_companies)
-    final_companies = merge_prospect_batches(
-        buffered_companies,
-        final_companies,
-        TARGET_QUALIFIED,
-    )
+    final_companies = final_companies[:TARGET_QUALIFIED]
 
-    # Rebuild the pending email queue from the merged company batch, never just
-    # from the latest run's new discoveries.
+    # Rebuild the pending email queue from this run's records only.
     pending_queue = []
     for index, company in enumerate(final_companies, start=1):
         company["index"] = index
@@ -2642,8 +2632,7 @@ def main():
                 "sent": False,
             })
 
-    batch_is_complete = len(final_companies) == TARGET_QUALIFIED
-    learnings["prospect_buffer"] = [] if batch_is_complete else final_companies[:TARGET_QUALIFIED]
+    learnings["prospect_buffer"] = []
     learnings["prospect_buffer_updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
     learnings = persist_gmail_cache(learnings)
 
@@ -2706,7 +2695,7 @@ def main():
     elif len(candidate_pool) < TARGET_CANDIDATE_POOL:
         pool_note = (
             f"Only {len(candidate_pool)} real websites were deeply researched after {round_num} search rounds "
-            f"and {len(already_checked_domains)} domain checks. A partial list will not be published."
+            f"and {len(already_checked_domains)} domain checks. Only this run's fresh qualified prospects will be displayed."
         )
 
     daily_report = {
@@ -2714,7 +2703,8 @@ def main():
         "target_qualified": TARGET_QUALIFIED,
         "total_researched": len(candidate_pool),
         "total_qualified": len(final_companies),
-        "published_company_count": TARGET_QUALIFIED if len(final_companies) == TARGET_QUALIFIED else 0,
+        "published_company_count": len(final_companies),
+        "batch_complete_this_run": len(final_companies) == TARGET_QUALIFIED,
         "buffered_from_previous_runs": len(buffered_companies),
         "newly_qualified_this_run": new_companies_this_run,
         "remaining_to_complete": max(0, TARGET_QUALIFIED - len(final_companies)),
@@ -2757,80 +2747,14 @@ def main():
         provider_note = (
             "Search-provider issue: DDGS multi-engine search and the independent HTML/RSS fallbacks "
             f"returned zero usable URLs in {consecutive_zero_result_rounds} consecutive rounds. "
-            "The existing prospect buffer was preserved; no new prospect was fabricated."
+            "Previous incomplete-run prospects remain in duplicate history and are not carried forward; no new prospect was fabricated."
         )
         pool_note = (pool_note + " " + provider_note).strip()
 
     today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
-    previous_data = load_json(OUT_FILE, {})
-    previous_companies = previous_data.get("companies", []) if isinstance(previous_data, dict) else []
-    previous_is_complete = (
-        isinstance(previous_companies, list)
-        and len(previous_companies) == TARGET_QUALIFIED
-        and len({normalize_domain(item.get("website_link", "")) for item in previous_companies if isinstance(item, dict)}) == TARGET_QUALIFIED
-    )
-
-    # Strict all-or-nothing publication: never replace a complete 15 with 1..14.
-    if len(final_companies) != TARGET_QUALIFIED:
-        if not previous_is_complete:
-            previous_companies = []
-
-        attempt_summary = {
-            "status": "incomplete",
-            "attempted_at": today_str,
-            "qualified_found": len(final_companies),
-            "required": TARGET_QUALIFIED,
-            "buffered_from_previous_runs": len(buffered_companies),
-            "newly_qualified_this_run": new_companies_this_run,
-            "remaining_to_complete": max(0, TARGET_QUALIFIED - len(final_companies)),
-            "websites_researched": len(candidate_pool),
-            "search_rounds": round_num,
-            "duplicates_detected": total_duplicates_detected,
-            "search_provider_results": total_search_results,
-            "search_provider_issue": search_provider_issue,
-            "search_provider_zero_result_rounds": consecutive_zero_result_rounds,
-            "message": (
-                f"Only {len(final_companies)} of {TARGET_QUALIFIED} qualified new companies were found. "
-                "No partial company list was published. The previous complete 15-company batch was retained, if available."
-            ),
-        }
-
-        safe_output = previous_data if isinstance(previous_data, dict) else {}
-        safe_output["batch_complete"] = bool(previous_is_complete)
-        safe_output["batch_size"] = len(previous_companies)
-        safe_output["companies"] = previous_companies
-        safe_output["last_attempt"] = attempt_summary
-
-        if not previous_is_complete:
-            safe_output["top_3_summary"] = "No complete 15-company batch available"
-            safe_output["source_check"] = attempt_summary["message"]
-            safe_output["daily_report"] = {
-                "target_pool": TARGET_CANDIDATE_POOL,
-                "target_qualified": TARGET_QUALIFIED,
-                "total_researched": len(candidate_pool),
-                "total_qualified": 0,
-                "total_rejected": total_rejected_count,
-                "duplicates_detected": total_duplicates_detected,
-                "gmail_duplicate_check": "Verified — Sent folder only",
-                "missing_info_and_limitations": attempt_summary["message"],
-            }
-
-        safe_output["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
-        safe_output["buffered_companies"] = [
-            dict(item) for item in learnings.get("prospect_buffer", [])
-            if isinstance(item, dict)
-        ]
-        safe_output["last_attempt"]["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
-        save_json(LEARNINGS_FILE, learnings)
-        save_json(OUT_FILE, safe_output)
-        print(attempt_summary["message"])
-        print(
-            f"Prospect buffer saved: {len(learnings.get('prospect_buffer', []))}/{TARGET_QUALIFIED}. "
-            "Seen/history/pending files were not changed because the complete batch is not ready."
-        )
-        return
-
-    # Only a full merged batch advances history and becomes visible on the dashboard.
+    # Every run is a fresh batch. Show only the qualifying companies found now,
+    # even when fewer than 15 were available. Add them to history immediately so
+    # the next run cannot show these same companies again.
     for company in final_companies:
         domain = normalize_domain(company.get("website_link", ""))
         key = normalize_company_key(company.get("company", ""))
@@ -2841,7 +2765,7 @@ def main():
             history_keys.add(key)
 
     learnings["prospect_buffer"] = []
-    learnings["prospect_buffer_completed_at"] = today_str
+    learnings["prospect_buffer_updated_at"] = today_str
     save_json(SEEN_FILE, sorted(seen))
     save_json(
         HISTORY_FILE,
@@ -2851,6 +2775,61 @@ def main():
             "company_keys": sorted(history_keys),
         },
     )
+    save_json(LEARNINGS_FILE, learnings)
+
+    # Incomplete is not an excuse to display the previous completed batch.
+    # The dashboard's companies array always contains this run's fresh records.
+    if len(final_companies) != TARGET_QUALIFIED:
+        attempt_summary = {
+            "status": "incomplete",
+            "attempted_at": today_str,
+            "qualified_found": len(final_companies),
+            "required": TARGET_QUALIFIED,
+            "buffered_from_previous_runs": 0,
+            "newly_qualified_this_run": len(final_companies),
+            "remaining_to_complete": max(0, TARGET_QUALIFIED - len(final_companies)),
+            "websites_researched": len(candidate_pool),
+            "search_rounds": round_num,
+            "duplicates_detected": total_duplicates_detected,
+            "search_provider_results": total_search_results,
+            "search_provider_issue": search_provider_issue,
+            "search_provider_zero_result_rounds": consecutive_zero_result_rounds,
+            "buffered_prospect_count": 0,
+            "message": (
+                f"This Discover run found {len(final_companies)} new qualified companies out of {TARGET_QUALIFIED}. "
+                "Only this run's new companies are displayed. Previous-run prospects are excluded and will not be reused."
+            ),
+        }
+
+        safe_output = {
+            "updated_at": today_str,
+            "batch_complete": False,
+            "batch_size": len(final_companies),
+            "buffered_prospect_count": 0,
+            "buffered_companies": [],
+            "last_attempt": attempt_summary,
+            "top_3_summary": ", ".join(company["company"] for company in final_companies[:3]) or "No new qualified prospects found in this run",
+            "source_check": (
+                f"Pool Researched: {len(candidate_pool)}/{TARGET_CANDIDATE_POOL} | "
+                f"New qualified this run: {len(final_companies)}/{TARGET_QUALIFIED} | "
+                f"Duplicates excluded: {total_duplicates_detected}"
+            ),
+            "daily_report": daily_report,
+            "last_outreach_sent_count": 0,
+            "last_outreach_failed_count": 0,
+            "companies": final_companies,
+        }
+        save_json(OUT_FILE, safe_output)
+        print(attempt_summary["message"])
+        print(
+            f"Published {len(final_companies)} fresh companies from this run only; "
+            "previously displayed prospects were added to duplicate history."
+        )
+        return
+
+    # This run produced all 15; history was already advanced above.
+    learnings["prospect_buffer"] = []
+    learnings["prospect_buffer_completed_at"] = today_str
     save_json(LEARNINGS_FILE, learnings)
     save_json(PENDING_FILE, pending_queue)
 
