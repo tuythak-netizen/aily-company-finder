@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1325,7 +1326,7 @@
       <div class="report-header">
         <div>
           <h2 id="reportTitle" class="report-title">
-            Published batch performance
+            Latest Discover run performance
           </h2>
 
           <p id="topReportLine" class="report-line">
@@ -1379,7 +1380,7 @@
             <strong id="attemptQualified">0 / 15</strong>
           </div>
           <div class="attempt-metric">
-            <span>Saved in prospect buffer</span>
+            <span>Previous-run prospects reused</span>
             <strong id="attemptBuffered">0 / 15</strong>
           </div>
           <div class="attempt-metric">
@@ -1643,7 +1644,7 @@
     <section aria-labelledby="prospectsTitle">
 
       <div class="list-heading">
-        <h2 id="prospectsTitle">Last completed published batch</h2>
+        <h2 id="prospectsTitle">Companies found in latest Discover run</h2>
 
         <span id="visibleCount" class="list-count">
           Loading prospects…
@@ -2209,7 +2210,7 @@
     }
 
 
-    // Show the latest attempt separately from the last complete published batch.
+    // Show the latest discovery attempt; company cards contain only this run's new prospects.
     function renderAttemptStatus(attempt = {}) {
       const report = appData.daily_report || {};
       const required = Math.max(1, Number(attempt.required || report.target_qualified || 15));
@@ -2246,12 +2247,12 @@
       }
 
       messageEl.textContent = attempt.search_provider_issue
-        ? "Search providers returned zero usable URLs. Existing buffered prospects are preserved; the previous complete batch remains unchanged."
+        ? "Search providers returned zero usable URLs. No old company list is reused; only fresh results from this run are shown."
         : (attempt.message ||
         (status === "incomplete"
-          ? "The latest run did not complete the 15-company batch. The previous complete batch remains published."
+          ? "This run found fewer than 15 new companies. Only the companies found in this run are shown; previous companies are excluded."
           : status === "complete"
-            ? "The latest run completed and published a full 15-company batch."
+            ? "This run completed and published 15 new companies."
             : "No latest-attempt summary is available in companies.json."));
 
       timestampEl.textContent = attempt.attempted_at
@@ -2279,7 +2280,7 @@
       const publishedCount = Number(appData.batch_size || companies.length || 0);
 
       document.getElementById("topReportLine").textContent =
-        `Last complete batch: ${appData.updated_at || "Not published yet"} · ${publishedCount}/15 companies currently published`;
+        `Latest Discover run: ${appData.updated_at || "Not run yet"} · ${companies.length} new companies shown (target 15)`;
 
       renderAttemptStatus(latestAttempt);
       renderBufferedProspects();
@@ -2291,7 +2292,7 @@
         sendButton.disabled = !batchReady;
         sendButton.title = batchReady
           ? "Send the current completed 15-company batch"
-          : "Sending is disabled until a new complete 15-company batch is published.";
+          : "Sending is disabled until this Discover run produces a complete 15-company batch.";
         sendButton.style.opacity = batchReady ? "1" : ".45";
         sendButton.style.cursor = batchReady ? "pointer" : "not-allowed";
       }
