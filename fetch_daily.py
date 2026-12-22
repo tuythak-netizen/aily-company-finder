@@ -65,6 +65,8 @@ AI_BATCH_SIZE = 15
 RUN_DEADLINE = None
 GMAIL_SENT_EMAILS = set()
 GMAIL_SENT_DOMAINS = set()
+GMAIL_SENT_COMPANY_NAMES = set()
+GMAIL_CACHE_STATE = {}
 
 EXACT_WHATSAPP_OFFER = (
     "Hi Sir, I saw your company makes CNC machined parts. I help fabricators"
@@ -253,12 +255,47 @@ def decode_mime(val):
     return " ".join(out)
 
 
+def _imap_numeric_response(mail, key):
+    """Read a numeric IMAP response such as UIDVALIDITY safely."""
+    try:
+        _, values = mail.response(key)
+    except Exception:
+        return ""
+
+    for value in values or []:
+        raw = value.decode("ascii", errors="ignore") if isinstance(value, bytes) else str(value)
+        match = re.search(r"\d+", raw)
+        if match:
+            return match.group(0)
+    return ""
+
+
+def _uid_values(search_data):
+    if not search_data or not search_data[0]:
+        return []
+    raw = search_data[0]
+    if isinstance(raw, bytes):
+        values = raw.split()
+    else:
+        values = str(raw).encode("ascii", errors="ignore").split()
+    return [value for value in values if value.isdigit()]
+
+
 def check_gmail_banned():
-    """Read only Gmail's Sent folder; never ban prospects from Inbox/All Mail."""
+    """Incrementally read Gmail Sent using IMAP UIDs and a cache in data/learnings.json.
+
+    First run bootstraps the latest configured number of Sent messages. Later runs
+    fetch only UIDs greater than the last successfully scanned UID. Recipient,
+    company-domain and subject-derived company-name history is retained between runs.
+    The Sent folder is opened read-only; Inbox and All Mail are never scanned.
+    """
     global GMAIL_SENT_EMAILS, GMAIL_SENT_DOMAINS
+    global GMAIL_SENT_COMPANY_NAMES, GMAIL_CACHE_STATE
 
     GMAIL_SENT_EMAILS = set()
     GMAIL_SENT_DOMAINS = set()
+    GMAIL_SENT_COMPANY_NAMES = set()
+    GMAIL_CACHE_STATE = {}
     banned_domains = set()
     banned_names = set()
 
@@ -266,14 +303,38 @@ def check_gmail_banned():
         print("Gmail duplicate check failed closed: credentials are missing.")
         return banned_domains, banned_names, False
 
+    learnings = load_json(LEARNINGS_FILE, {})
+    if not isinstance(learnings, dict):
+        learnings = {}
+    previous_cache = learnings.get("gmail_sent_cache", {})
+    if not isinstance(previous_cache, dict):
+        previous_cache = {}
+
+    cached_emails = {
+        str(value).strip().lower()
+        for value in previous_cache.get("recipients", [])
+        if "@" in str(value)
+    }
+    cached_domains = {
+        normalize_domain(value)
+        for value in previous_cache.get("domains", [])
+        if normalize_domain(value)
+    }
+    cached_names = {
+        normalize_company_key(value)
+        for value in previous_cache.get("company_names", [])
+        if len(normalize_company_key(value)) >= 3
+    }
+
     mail = None
     selected_folder = None
+    new_cache = None
 
     try:
-        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=10)
+        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=12)
         mail.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
 
-        # Prefer Gmail's Sent label. Fallbacks are sent-only folder names, never Inbox.
+        # Only Sent folders are valid here. Keep the folder read-only.
         for folder in ('"[Gmail]/Sent Mail"', '"Sent"', '"Sent Items"'):
             status, _ = mail.select(folder, readonly=True)
             if status == "OK":
@@ -284,34 +345,65 @@ def check_gmail_banned():
             print("Gmail duplicate check failed: Sent folder could not be opened.")
             return banned_domains, banned_names, False
 
-        status, all_data = mail.search(None, "ALL")
-        if status != "OK":
-            raise RuntimeError("Could not search Gmail Sent folder")
+        uidvalidity = _imap_numeric_response(mail, "UIDVALIDITY")
+        old_uidvalidity = str(previous_cache.get("uidvalidity") or "")
+        try:
+            last_uid = int(previous_cache.get("last_uid") or 0)
+        except (TypeError, ValueError):
+            last_uid = 0
 
-        ids = (all_data[0].split() if all_data and all_data[0] else [])
-        ids = ids[-max(1, min(GMAIL_SENT_SCAN_LIMIT, 5000)):]
+        same_mailbox = bool(uidvalidity and old_uidvalidity and uidvalidity == old_uidvalidity and last_uid > 0)
 
-        if not ids:
-            print("Gmail Sent folder checked: no sent messages found.")
-
-        # Fetch message headers in small batches to reduce IMAP round trips.
-        for offset in range(0, len(ids), GMAIL_FETCH_BATCH_SIZE):
-            if time_remaining_seconds() < 25:
-                raise TimeoutError("Time budget too low to complete Gmail Sent duplicate scan safely")
-            batch = ids[offset:offset + GMAIL_FETCH_BATCH_SIZE]
-            sequence = b",".join(batch)
-
-            status, msg_data = mail.fetch(
-                sequence,
-                "(BODY.PEEK[HEADER.FIELDS (TO CC BCC SUBJECT)])",
+        if same_mailbox:
+            search_status, search_data = mail.uid(
+                "search", None, f"UID {last_uid + 1}:*"
             )
+            if search_status != "OK":
+                raise RuntimeError("Could not search for new Gmail Sent UIDs")
+            ids = [uid for uid in _uid_values(search_data) if int(uid) > last_uid]
+            scan_mode = "incremental"
+        else:
+            search_status, search_data = mail.uid("search", None, "ALL")
+            if search_status != "OK":
+                raise RuntimeError("Could not bootstrap Gmail Sent UID history")
+            all_ids = _uid_values(search_data)
+            ids = all_ids[-max(1, min(GMAIL_SENT_SCAN_LIMIT, 5000)):]
+            scan_mode = "initial bootstrap" if not previous_cache else "UIDVALIDITY reset/rebuild"
 
-            if status != "OK" or not msg_data:
-                continue
+        # Start with the retained cache so old recipients remain excluded even when
+        # an incremental run finds no new messages.
+        GMAIL_SENT_EMAILS = set(cached_emails)
+        GMAIL_SENT_DOMAINS = set(cached_domains)
+        GMAIL_SENT_COMPANY_NAMES = set(cached_names)
+        banned_domains.update(cached_domains)
+        banned_names.update(cached_names)
 
-            for part in msg_data:
+        scanned_count = 0
+        max_scanned_uid = last_uid if same_mailbox else 0
+        batch_size = min(max(50, GMAIL_FETCH_BATCH_SIZE), 250)
+
+        for offset in range(0, len(ids), batch_size):
+            if time_remaining_seconds() < 20:
+                raise TimeoutError("Time budget too low to complete the Gmail Sent scan safely")
+
+            batch = ids[offset:offset + batch_size]
+            sequence = b",".join(batch).decode("ascii")
+            status, msg_data = mail.uid(
+                "fetch",
+                sequence,
+                "(UID BODY.PEEK[HEADER.FIELDS (TO CC BCC SUBJECT)])",
+            )
+            if status != "OK":
+                raise RuntimeError("Gmail Sent UID fetch failed; cache was not advanced")
+
+            for part in msg_data or []:
                 if not isinstance(part, tuple) or not part[1]:
                     continue
+
+                metadata = part[0] if isinstance(part[0], bytes) else b""
+                uid_match = re.search(rb"\bUID\s+(\d+)\b", metadata)
+                if uid_match:
+                    max_scanned_uid = max(max_scanned_uid, int(uid_match.group(1)))
 
                 msg = email.message_from_bytes(part[1])
                 recipient_headers = [
@@ -320,16 +412,18 @@ def check_gmail_banned():
                     decode_mime(msg.get("Bcc", "")),
                 ]
                 subject = decode_mime(msg.get("Subject", ""))
-                # Recover company names from the Orvexa-style personalized subject
-                # when a previous prospect was contacted at a free email address.
+
+                # Catch Orvexa's company-specific subject text even when the
+                # recipient used a public mailbox such as Gmail or Outlook.
                 subject_match = re.search(
-                    r"(?:costing\s*&\s*weight\s*sheet\s+for|for)\s+(.+?)\s+(?:drawings?|drawing|rfq|quotation)\b",
+                    r"costing\s*&\s*weight\s*sheet\s+for\s+(.+?)\s+drawings?\b",
                     subject,
                     flags=re.I,
                 )
                 if subject_match:
                     subject_company = normalize_company_key(subject_match.group(1))
                     if len(subject_company) >= 3:
+                        GMAIL_SENT_COMPANY_NAMES.add(subject_company)
                         banned_names.add(subject_company)
 
                 for display_name, address in getaddresses(
@@ -341,35 +435,51 @@ def check_gmail_banned():
 
                     GMAIL_SENT_EMAILS.add(address)
                     domain = normalize_domain(address.rsplit("@", 1)[-1])
-
                     if domain and domain not in FREE_EMAIL_DOMAINS:
-                        banned_domains.add(domain)
                         GMAIL_SENT_DOMAINS.add(domain)
+                        banned_domains.add(domain)
 
-                    # Only retain clearly company-like recipient display names.
                     display_key = normalize_company_key(display_name)
                     display_low = (display_name or "").lower()
-
                     business_terms = (
                         "pvt", "private", "limited", "ltd", "industries",
                         "engineering", "works", "manufacturing", "components",
                         "precision", "technologies", "automation",
                     )
-
-                    if len(display_key) >= 4 and any(
-                        term in display_low for term in business_terms
-                    ):
+                    if len(display_key) >= 4 and any(term in display_low for term in business_terms):
+                        GMAIL_SENT_COMPANY_NAMES.add(display_key)
                         banned_names.add(display_key)
 
-        print(
-            f"Gmail Sent-only duplicate check complete: {len(banned_domains)} business domains "
-            f"excluded from {len(ids)} scanned sent messages."
-        )
+                scanned_count += 1
 
+        # Advance the high-water UID only after every requested batch succeeded.
+        if same_mailbox:
+            final_last_uid = max(last_uid, max_scanned_uid, max((int(x) for x in ids), default=0))
+        else:
+            final_last_uid = max((int(x) for x in ids), default=0)
+
+        new_cache = {
+            "uidvalidity": uidvalidity or old_uidvalidity,
+            "last_uid": final_last_uid,
+            "recipients": sorted(GMAIL_SENT_EMAILS),
+            "domains": sorted(GMAIL_SENT_DOMAINS),
+            "company_names": sorted(GMAIL_SENT_COMPANY_NAMES),
+            "last_checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S IST"),
+            "last_scan_mode": scan_mode,
+            "last_scan_count": scanned_count,
+        }
+        GMAIL_CACHE_STATE = new_cache
+        print(
+            f"Gmail Sent incremental check complete: mode={scan_mode}; "
+            f"new messages scanned={scanned_count}; "
+            f"cached recipients={len(GMAIL_SENT_EMAILS)}; "
+            f"excluded business domains={len(GMAIL_SENT_DOMAINS)}."
+        )
         return banned_domains, banned_names, True
 
     except Exception as exc:
-        print(f"Gmail Sent-only duplicate check failed: {type(exc).__name__}: {exc}")
+        print(f"Gmail Sent duplicate check failed: {type(exc).__name__}: {exc}")
+        # A failed scan must not advance the cache high-water UID.
         return banned_domains, banned_names, False
 
     finally:
@@ -378,6 +488,65 @@ def check_gmail_banned():
                 mail.logout()
             except Exception:
                 pass
+
+
+def persist_gmail_cache(learnings=None):
+    """Persist the incremental Gmail cache in the already-committed learnings file."""
+    if not GMAIL_CACHE_STATE:
+        return learnings if isinstance(learnings, dict) else {}
+    if not isinstance(learnings, dict):
+        learnings = load_json(LEARNINGS_FILE, {})
+    if not isinstance(learnings, dict):
+        learnings = {}
+    learnings["gmail_sent_cache"] = GMAIL_CACHE_STATE
+    save_json(LEARNINGS_FILE, learnings)
+    return learnings
+
+
+
+def merge_prospect_batches(buffered_companies, new_companies, target_count=TARGET_QUALIFIED):
+    """Merge saved partial leads with fresh leads, excluding duplicates and sent contacts."""
+    merged = []
+    seen_domains = set()
+    seen_names = set()
+    seen_emails = set()
+
+    for source_list in (buffered_companies or [], new_companies or []):
+        for company in source_list:
+            if len(merged) >= target_count:
+                break
+            if not isinstance(company, dict):
+                continue
+
+            domain = normalize_domain(company.get("website_link", ""))
+            key = normalize_company_key(company.get("company", ""))
+            address = str(company.get("contact_email", "")).strip().lower()
+            email_domain = normalize_domain(address.rsplit("@", 1)[-1]) if "@" in address else ""
+
+            if not domain or not key:
+                continue
+            if domain in seen_domains or key in seen_names:
+                continue
+            if domain in GMAIL_SENT_DOMAINS or key in GMAIL_SENT_COMPANY_NAMES:
+                continue
+            if address and address != "Not verified":
+                if address in GMAIL_SENT_EMAILS or address in seen_emails:
+                    continue
+                if email_domain in GMAIL_SENT_DOMAINS:
+                    continue
+
+            record = dict(company)
+            record["index"] = len(merged) + 1
+            merged.append(record)
+            seen_domains.add(domain)
+            seen_names.add(key)
+            if address and address != "Not verified":
+                seen_emails.add(address)
+
+        if len(merged) >= target_count:
+            break
+
+    return merged
 
 
 def check_hubspot_banned():
@@ -1854,6 +2023,7 @@ def main():
         )
 
     if RUN_MODE == "send_approved":
+        persist_gmail_cache()
         run_send_approved()
         return
 
@@ -1890,6 +2060,41 @@ def main():
             "best_queries": [],
         },
     )
+    if not isinstance(learnings, dict):
+        learnings = {"notes": [], "best_queries": []}
+
+    # Keep qualified leads from incomplete attempts. They are NOT added to
+    # seen/history until a complete 15-company batch is published.
+    raw_buffer = learnings.get("prospect_buffer", [])
+    if not isinstance(raw_buffer, list):
+        raw_buffer = []
+    prospect_buffer = [item for item in raw_buffer if isinstance(item, dict)]
+    buffered_companies = []
+    buffered_domains = set()
+    buffered_names = set()
+    buffered_emails = set()
+    for item in prospect_buffer:
+        domain = normalize_domain(item.get("website_link", ""))
+        key = normalize_company_key(item.get("company", ""))
+        address = str(item.get("contact_email", "")).strip().lower()
+        if not domain or not key:
+            continue
+        if domain in GMAIL_SENT_DOMAINS or key in GMAIL_SENT_COMPANY_NAMES:
+            continue
+        if address and address != "Not verified" and address in GMAIL_SENT_EMAILS:
+            continue
+        if domain in buffered_domains or key in buffered_names:
+            continue
+        if address and address != "Not verified" and address in buffered_emails:
+            continue
+        buffered_companies.append(dict(item))
+        buffered_domains.add(domain)
+        buffered_names.add(key)
+        if address and address != "Not verified":
+            buffered_emails.add(address)
+
+    # Save the completed Gmail UID checkpoint immediately; the workflow already commits learnings.json.
+    learnings = persist_gmail_cache(learnings)
 
     # HubSpot is an additional source; Gmail is the mandatory first duplicate check.
     hubspot_domains, hubspot_names, hubspot_ok = check_hubspot_banned()
@@ -1901,12 +2106,14 @@ def main():
         | history_domains
         | gmail_domains
         | hubspot_domains
+        | buffered_domains
     )
 
     full_banned_names = (
         history_keys
         | gmail_names
         | hubspot_names
+        | buffered_names
     )
 
     extra_queries = learnings.get("best_queries", [])[-5:]
@@ -1984,11 +2191,12 @@ def main():
         eligible_now, _ = deterministic_strict_qualify(
             candidate_pool, target_count=TARGET_QUALIFIED
         )
-        required_buffer = TARGET_QUALIFIED + max(0, QUALIFICATION_STOP_BUFFER)
+        needed_this_run = max(0, TARGET_QUALIFIED - len(buffered_companies))
+        required_buffer = needed_this_run + max(0, QUALIFICATION_STOP_BUFFER)
         if len(eligible_now) >= required_buffer:
             print(
-                f"Early stop: {len(eligible_now)} qualified new companies found; "
-                f"selecting the top {TARGET_QUALIFIED}."
+                f"Early stop: {len(eligible_now)} new qualified companies found; "
+                f"{len(buffered_companies)} were already buffered, so only {needed_this_run} more are needed."
             )
             break
 
@@ -2027,8 +2235,9 @@ def main():
     used_keys = set()
     used_emails = set()
 
+    max_new_needed = max(0, TARGET_QUALIFIED - len(buffered_companies))
     for item in qualified_raw:
-        if len(final_companies) >= TARGET_QUALIFIED or time_remaining_seconds() < 5:
+        if len(final_companies) >= max_new_needed or time_remaining_seconds() < 5:
             break
 
         domain = normalize_domain(
@@ -2066,6 +2275,7 @@ def main():
                 email_value in GMAIL_SENT_EMAILS
                 or email_domain in full_banned_domains
                 or email_value in used_emails
+                or email_value in buffered_emails
             ):
                 total_duplicates_detected += 1
                 continue
@@ -2199,10 +2409,6 @@ def main():
         if "@" in email_value:
             used_emails.add(email_value)
 
-        seen.add(domain)
-        history_domains.add(domain)
-        history_keys.add(company_key)
-
         full_banned_domains.add(domain)
         full_banned_names.add(company_key)
 
@@ -2215,6 +2421,36 @@ def main():
                 "email_body": drafts["email_body"],
                 "sent": False,
             })
+
+    # Merge previous incomplete leads with this run's new qualified leads.
+    # This allows a 13-company run followed by 2 new companies to publish 15.
+    new_companies_this_run = len(final_companies)
+    final_companies = merge_prospect_batches(
+        buffered_companies,
+        final_companies,
+        TARGET_QUALIFIED,
+    )
+
+    # Rebuild the pending email queue from the merged company batch, never just
+    # from the latest run's new discoveries.
+    pending_queue = []
+    for index, company in enumerate(final_companies, start=1):
+        company["index"] = index
+        address = str(company.get("contact_email", "")).strip().lower()
+        if address and address != "Not verified" and "@" in address:
+            pending_queue.append({
+                "index": index,
+                "company": company.get("company", ""),
+                "contact_email": address,
+                "email_subject": company.get("email_subject", ""),
+                "email_body": company.get("email_body", ""),
+                "sent": False,
+            })
+
+    batch_is_complete = len(final_companies) == TARGET_QUALIFIED
+    learnings["prospect_buffer"] = [] if batch_is_complete else final_companies[:TARGET_QUALIFIED]
+    learnings["prospect_buffer_updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M IST")
+    learnings = persist_gmail_cache(learnings)
 
     learnings.setdefault("notes", [])
     learnings.setdefault("best_queries", [])
@@ -2284,6 +2520,9 @@ def main():
         "total_researched": len(candidate_pool),
         "total_qualified": len(final_companies),
         "published_company_count": TARGET_QUALIFIED if len(final_companies) == TARGET_QUALIFIED else 0,
+        "buffered_from_previous_runs": len(buffered_companies),
+        "newly_qualified_this_run": new_companies_this_run,
+        "remaining_to_complete": max(0, TARGET_QUALIFIED - len(final_companies)),
         "total_rejected": total_rejected_count,
         "duplicates_detected": total_duplicates_detected,
         "verified_decision_makers": verified_decision_makers,
@@ -2335,6 +2574,9 @@ def main():
             "attempted_at": today_str,
             "qualified_found": len(final_companies),
             "required": TARGET_QUALIFIED,
+            "buffered_from_previous_runs": len(buffered_companies),
+            "newly_qualified_this_run": new_companies_this_run,
+            "remaining_to_complete": max(0, TARGET_QUALIFIED - len(final_companies)),
             "websites_researched": len(candidate_pool),
             "search_rounds": round_num,
             "duplicates_detected": total_duplicates_detected,
@@ -2364,12 +2606,29 @@ def main():
                 "missing_info_and_limitations": attempt_summary["message"],
             }
 
+        safe_output["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
+        safe_output["last_attempt"]["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
+        save_json(LEARNINGS_FILE, learnings)
         save_json(OUT_FILE, safe_output)
         print(attempt_summary["message"])
-        print("Seen/history/pending files were not changed because a full new batch was not ready.")
+        print(
+            f"Prospect buffer saved: {len(learnings.get('prospect_buffer', []))}/{TARGET_QUALIFIED}. "
+            "Seen/history/pending files were not changed because the complete batch is not ready."
+        )
         return
 
-    # Only a full batch advances history and becomes visible on the dashboard.
+    # Only a full merged batch advances history and becomes visible on the dashboard.
+    for company in final_companies:
+        domain = normalize_domain(company.get("website_link", ""))
+        key = normalize_company_key(company.get("company", ""))
+        if domain:
+            seen.add(domain)
+            history_domains.add(domain)
+        if key:
+            history_keys.add(key)
+
+    learnings["prospect_buffer"] = []
+    learnings["prospect_buffer_completed_at"] = today_str
     save_json(SEEN_FILE, sorted(seen))
     save_json(
         HISTORY_FILE,
@@ -2388,6 +2647,7 @@ def main():
             "updated_at": today_str,
             "batch_complete": True,
             "batch_size": TARGET_QUALIFIED,
+            "buffered_prospect_count": 0,
             "last_attempt": {
                 "status": "complete",
                 "attempted_at": today_str,
