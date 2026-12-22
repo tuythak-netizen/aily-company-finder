@@ -53,6 +53,10 @@ QUALIFICATION_STOP_BUFFER = int(os.getenv("QUALIFICATION_STOP_BUFFER", "0"))
 MAX_SEARCH_ROUNDS = int(os.getenv("MAX_SEARCH_ROUNDS", "60"))
 MAX_CANDIDATE_SCAN_CAP = int(os.getenv("MAX_CANDIDATE_SCAN_CAP", "1200"))
 SEARCH_BATCH_SIZE = int(os.getenv("SEARCH_BATCH_SIZE", "3"))
+DDGS_SEARCH_TIMEOUT_SECONDS = max(8, int(os.getenv("DDGS_SEARCH_TIMEOUT_SECONDS", "12")))
+DDGS_SEARCH_BACKENDS = os.getenv("DDGS_SEARCH_BACKENDS", "auto").strip() or "auto"
+HTML_SEARCH_TIMEOUT_SECONDS = max(4, int(os.getenv("HTML_SEARCH_TIMEOUT_SECONDS", "7")))
+SEARCH_PROVIDER_ZERO_STOP_ROUNDS = max(2, int(os.getenv("SEARCH_PROVIDER_ZERO_STOP_ROUNDS", "3")))
 MAX_SCRAPE_WORKERS = int(os.getenv("MAX_SCRAPE_WORKERS", "14"))
 GMAIL_SENT_SCAN_LIMIT = int(os.getenv("GMAIL_SENT_SCAN_LIMIT", "5000"))
 GMAIL_FETCH_BATCH_SIZE = 500
@@ -763,27 +767,27 @@ def prioritize_emails(emails_set):
     return sorted(list(emails_set), key=score)[:3]
 
 
-def ddg_html_search(query, max_results=30):
+def ddg_html_search(query, max_results=30, timeout=HTML_SEARCH_TIMEOUT_SECONDS):
     results = []
 
     try:
         url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
-
         headers = {
             "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                " Chrome/124.0 Safari/537.36"
-            )
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "Chrome/124.0 Safari/537.36"
+            ),
+            "Accept-Language": "en-IN,en;q=0.9",
         }
-
-        response = requests.get(url, headers=headers, timeout=4)
+        response = requests.get(url, headers=headers, timeout=timeout)
 
         if response.status_code != 200:
+            print(f"DuckDuckGo HTML fallback returned HTTP {response.status_code}.")
             return results
 
         soup = BeautifulSoup(response.text, "html.parser")
-
-        for anchor in soup.select("a.result__a")[:max_results]:
+        anchors = soup.select("a.result__a, a[data-testid='result-title-a']")
+        for anchor in anchors[:max_results]:
             href = (anchor.get("href") or "").strip()
 
             if "uddg=" in href:
@@ -792,126 +796,217 @@ def ddg_html_search(query, max_results=30):
                     href = unquote(match.group(1))
 
             title = " ".join(anchor.get_text(" ").split())
-            parent = anchor.find_parent("div", class_="result")
-            snippet_element = parent.select_one(".result__snippet") if parent else None
+            parent = anchor.find_parent("div", class_="result") or anchor.parent
+            snippet_element = (
+                parent.select_one(".result__snippet, [data-result='snippet']")
+                if parent else None
+            )
             snippet = (
                 " ".join(snippet_element.get_text(" ").split())
                 if snippet_element else ""
             )
 
-            if href:
-                results.append({
-                    "href": href,
-                    "title": title,
-                    "body": snippet,
-                })
+            if href.startswith("//"):
+                href = "https:" + href
+            if href.startswith(("http://", "https://")):
+                results.append({"href": href, "title": title, "body": snippet})
 
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"DuckDuckGo HTML fallback failed: {type(exc).__name__}: {exc}")
 
     return results
 
 
-def bing_html_search(query, max_results=30):
+def bing_html_search(query, max_results=30, timeout=HTML_SEARCH_TIMEOUT_SECONDS):
     results = []
 
     try:
         url = f"https://www.bing.com/search?q={quote_plus(query)}&count={max_results}"
-
         headers = {
             "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                " (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
             ),
-            "Accept-Language": "en-US,en;q=0.9",
+            "Accept-Language": "en-IN,en;q=0.9",
         }
-
-        response = requests.get(url, headers=headers, timeout=4)
+        response = requests.get(url, headers=headers, timeout=timeout)
 
         if response.status_code != 200:
+            print(f"Bing HTML fallback returned HTTP {response.status_code}.")
             return results
 
         soup = BeautifulSoup(response.text, "html.parser")
-
-        for item in soup.select("li.b_algo")[:max_results]:
+        items = soup.select("li.b_algo")
+        for item in items[:max_results]:
             anchor = item.select_one("h2 a")
             if not anchor:
                 continue
 
             href = (anchor.get("href") or "").strip()
             title = " ".join(anchor.get_text(" ").split())
-            snippet_element = item.select_one(".b_caption p")
+            snippet_element = item.select_one(".b_caption p, .b_algoSlug")
             snippet = (
                 " ".join(snippet_element.get_text(" ").split())
                 if snippet_element else ""
             )
 
-            if href:
-                results.append({
-                    "href": href,
-                    "title": title,
-                    "body": snippet,
-                })
+            if href.startswith("//"):
+                href = "https:" + href
+            if href.startswith(("http://", "https://")):
+                results.append({"href": href, "title": title, "body": snippet})
 
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"Bing HTML fallback failed: {type(exc).__name__}: {exc}")
 
     return results
 
 
+def bing_rss_search(query, max_results=30, timeout=HTML_SEARCH_TIMEOUT_SECONDS):
+    """Bing's RSS endpoint is a parser-independent fallback for the HTML result page."""
+    results = []
+    try:
+        url = f"https://www.bing.com/search?format=rss&q={quote_plus(query)}"
+        headers = {
+            "User-Agent": "Mozilla/5.0 (compatible; OrvexaProspectResearch/2.0)",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*",
+        }
+        response = requests.get(url, headers=headers, timeout=timeout)
+        if response.status_code != 200:
+            print(f"Bing RSS fallback returned HTTP {response.status_code}.")
+            return results
+
+        soup = BeautifulSoup(response.text, "xml")
+        for item in soup.find_all("item")[:max_results]:
+            link = item.find("link")
+            title = item.find("title")
+            description = item.find("description")
+            href = (link.get_text(" ").strip() if link else "")
+            if href.startswith(("http://", "https://")):
+                results.append({
+                    "href": href,
+                    "title": title.get_text(" ").strip() if title else "",
+                    "body": description.get_text(" ").strip() if description else "",
+                })
+    except Exception as exc:
+        print(f"Bing RSS fallback failed: {type(exc).__name__}: {exc}")
+    return results
+
+
+def _normalize_search_row(item, query):
+    if not isinstance(item, dict):
+        return None
+
+    href = (
+        item.get("href")
+        or item.get("url")
+        or item.get("link")
+        or item.get("website")
+        or ""
+    )
+    href = str(href).strip()
+    if href.startswith("//"):
+        href = "https:" + href
+    if not href.startswith(("http://", "https://")):
+        return None
+
+    return {
+        "href": href,
+        "title": str(item.get("title") or item.get("name") or "").strip(),
+        "body": str(item.get("body") or item.get("snippet") or "").strip(),
+        "query": query,
+    }
+
+
+def _search_one_query(query):
+    """Try DDGS' configured metasearch backends, then independent HTML/RSS fallbacks."""
+    results = []
+    ddgs_error = ""
+
+    try:
+        with DDGS(timeout=DDGS_SEARCH_TIMEOUT_SECONDS) as ddgs:
+            rows = list(ddgs.text(
+                query,
+                backend=DDGS_SEARCH_BACKENDS,
+                region="in-en",
+                safesearch="moderate",
+                max_results=22,
+            ))
+
+        for item in rows:
+            normalized = _normalize_search_row(item, query)
+            if normalized:
+                results.append(normalized)
+
+        if results:
+            print(
+                f"DDGS search returned {len(results)} usable URLs "
+                f"for query: {query[:90]}"
+            )
+            return results
+        ddgs_error = "DDGS returned no usable result URLs"
+
+    except Exception as exc:
+        ddgs_error = f"{type(exc).__name__}: {exc}"
+
+    print(f"DDGS search failed for query {query[:90]}: {ddgs_error}")
+
+    # HTML/RSS fallback providers are only called when DDGS does not return URLs.
+    fallback = ddg_html_search(query, max_results=14)
+    if not fallback:
+        fallback = bing_rss_search(query, max_results=14)
+    if not fallback:
+        fallback = bing_html_search(query, max_results=14)
+
+    for item in fallback:
+        normalized = _normalize_search_row(item, query)
+        if normalized:
+            results.append(normalized)
+
+    if results:
+        print(f"Fallback search returned {len(results)} usable URLs for query: {query[:90]}")
+    else:
+        print(f"All search providers returned zero usable URLs for query: {query[:90]}")
+    return results
+
+
 def search_web_batch(queries):
+    """Search independent queries concurrently and log result counts instead of hiding provider errors."""
+    queries = [str(query).strip() for query in queries if str(query).strip()]
+    if not queries:
+        return []
+
     raw_items = []
-
-    for query in queries:
-        if run_budget_nearly_exhausted(SEARCH_STOP_RESERVE_SECONDS):
-            print("Search phase stopping early to preserve time for AI review and saving.")
-            break
-
-        found = False
-
-        try:
-            with DDGS(timeout=4) as ddgs:
-                rows = list(
-                    ddgs.text(query, region="in-en", max_results=22)
+    workers = min(max(1, SEARCH_BATCH_SIZE), len(queries), 3)
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        future_map = {
+            executor.submit(_search_one_query, query): query
+            for query in queries
+        }
+        for future in as_completed(future_map):
+            query = future_map[future]
+            try:
+                raw_items.extend(future.result())
+            except Exception as exc:
+                print(
+                    f"Search task failed for {query[:90]}: "
+                    f"{type(exc).__name__}: {exc}"
                 )
 
-                if rows:
-                    for item in rows:
-                        href = (item.get("href") or "").strip()
+    deduplicated = []
+    seen_links = set()
+    for item in raw_items:
+        href = (item.get("href") or "").strip()
+        key = href.lower().split("#", 1)[0]
+        if not key or key in seen_links:
+            continue
+        seen_links.add(key)
+        deduplicated.append(item)
 
-                        if href:
-                            raw_items.append({
-                                "href": href,
-                                "title": (item.get("title") or "").strip(),
-                                "body": (item.get("body") or "").strip(),
-                                "query": query,
-                            })
-
-                    found = True
-
-        except Exception:
-            found = False
-
-        if not found:
-            for item in ddg_html_search(query, max_results=18):
-                raw_items.append({
-                    "href": item["href"],
-                    "title": item["title"],
-                    "body": item["body"],
-                    "query": query,
-                })
-                found = True
-
-        if not found:
-            for item in bing_html_search(query, max_results=18):
-                raw_items.append({
-                    "href": item["href"],
-                    "title": item["title"],
-                    "body": item["body"],
-                    "query": query,
-                })
-
-    return raw_items
+    print(
+        f"Search batch returned {len(deduplicated)} unique URLs from "
+        f"{len(queries)} queries (DDGS backend={DDGS_SEARCH_BACKENDS})."
+    )
+    return deduplicated
 
 
 def scrape_website_details(url):
@@ -1138,6 +1233,7 @@ def collect_candidates(
 ):
     """Search, deduplicate, and deeply inspect actual company websites."""
     raw_items = search_web_batch(query_batch)
+    raw_result_count = len(raw_items)
     queued_hits = []
     duplicates_detected = 0
 
@@ -1178,8 +1274,13 @@ def collect_candidates(
 
     candidates = []
 
+    print(
+        f"Search providers returned {raw_result_count} URLs; "
+        f"{len(queued_hits)} passed company-site/domain filtering."
+    )
+
     if run_budget_nearly_exhausted(SCRAPE_STOP_RESERVE_SECONDS):
-        return candidates, duplicates_detected
+        return candidates, duplicates_detected, raw_result_count, len(queued_hits)
 
     with ThreadPoolExecutor(max_workers=MAX_SCRAPE_WORKERS) as executor:
         future_map = {
@@ -1245,7 +1346,7 @@ def collect_candidates(
     )
 
     # Return both the candidate list and duplicate count.
-    return candidates, duplicates_detected
+    return candidates, duplicates_detected, raw_result_count, len(queued_hits)
 
 
 def extract_json_object(text):
@@ -1317,74 +1418,87 @@ def _candidate_evidence_text(candidate):
     return _candidate_text(candidate)
 
 
-def _candidate_company_name(candidate):
-    options = [
-        candidate.get("page_title", ""),
-        *(candidate.get("headings") or []),
-    ]
+def _company_name_is_generic(name):
+    """Reject page labels that contain no distinctive company/brand token."""
+    tokens = re.findall(r"[a-z0-9]+", (name or "").lower())
+    if not tokens:
+        return True
 
-    generic = (
-        "home", "welcome", "official website", "index",
-        "cnc machining", "precision machining",
-    )
+    generic = {
+        "about", "home", "welcome", "contact", "contacts", "product", "products",
+        "service", "services", "company", "official", "website", "india",
+        "vadodara", "gujarat", "ahmedabad", "surat", "indore", "maharashtra",
+        "mumbai", "pune", "chennai", "delhi", "noida", "faridabad", "gurugram",
+        "cnc", "vmc", "hmc", "precision", "component", "components", "custom",
+        "manufacturing", "manufacturer", "manufacturers", "machining", "machined",
+        "turned", "turning", "forged", "forging", "swiss", "type", "industrial",
+        "industry", "industries", "engineering", "engineer", "engineers", "works",
+        "work", "job", "supplier", "suppliers", "parts", "part", "gear", "blank",
+        "bearing", "shifter", "sleeve", "sleeves", "etc", "pvt", "private", "ltd",
+        "limited", "co", "corp", "corporation", "technology", "technologies",
+        "and", "the", "for", "of", "in", "to", "a", "an",
+    }
+    return not any(token not in generic for token in tokens)
 
+
+def _domain_company_name(raw_url_or_domain):
+    """Build a clearly provisional brand label from the first-party domain."""
+    domain = normalize_domain(raw_url_or_domain)
+    if not domain:
+        return ""
+
+    label = domain.split(".")[0].lower()
+    if not re.fullmatch(r"[a-z0-9-]{4,}", label):
+        return ""
+
+    suffix_labels = {
+        "manufacturing": "Manufacturing", "precision": "Precision",
+        "industries": "Industries", "engineering": "Engineering",
+        "engineers": "Engineers", "components": "Components",
+        "machines": "Machines", "machine": "Machine", "parts": "Parts",
+        "tools": "Tools", "technologies": "Technologies",
+        "technology": "Technology", "india": "India", "cnc": "CNC",
+        "eng": "Eng",
+    }
+    remaining = label
+    suffixes = []
+    for suffix in sorted(suffix_labels, key=len, reverse=True):
+        if remaining.endswith(suffix) and len(remaining) - len(suffix) >= 3:
+            remaining = remaining[:-len(suffix)]
+            suffixes.insert(0, suffix_labels[suffix])
+            break
+
+    prefix = remaining.upper() if len(remaining) <= 3 else remaining.title()
+    name = " ".join(([prefix] if prefix else []) + suffixes).strip()
+    return "" if _company_name_is_generic(name) else name
+
+
+def _candidate_company_name(candidate, allow_domain_fallback=True):
+    """Prefer first-party business identity; never treat location/service text as a name."""
+    options = [candidate.get("page_title", ""), *(candidate.get("headings") or [])]
     for value in options:
         segments = [
             part.strip(" -|•")
             for part in re.split(r"\s*[|–—:]\s*", value or "")
         ]
-
-        # Prefer a segment that resembles an actual business identity over a service keyword.
         segments.sort(key=lambda part: (
             0 if re.search(
                 r"\b(pvt|private|ltd|limited|industries|engineering|works|technologies|components)\b",
-                part,
-                re.I,
+                part, re.I,
             ) else 1,
             len(part),
         ))
-
         for segment in segments:
-            segment = re.sub(
-                r"\s+(home|official website)$",
-                "",
-                segment,
-                flags=re.I,
-            ).strip()
-
-            low = segment.lower()
-
-            if len(segment) < 4 or low in generic:
+            segment = re.sub(r"\s+(home|official website)$", "", segment, flags=re.I).strip()
+            if len(segment) < 3 or _company_name_is_generic(segment):
                 continue
-
-            if any(
-                token in low
-                for token in ("directory", "list of", "top 10", "near me")
-            ):
+            if re.search(r"\b(directory|list of|top 10|near me)\b", segment, re.I):
                 continue
-
-            if re.fullmatch(
-                r"(?i)(cnc|precision|manufacturer|machining|components?|supplier|job work)",
-                segment,
-            ):
-                continue
-
-            if (
-                re.search(
-                    r"\b(cnc machining|precision machining|machined components manufacturer|cnc job work)\b",
-                    low,
-                )
-                and not re.search(
-                    r"\b(pvt|private|ltd|limited|industries|engineering|works|technologies)\b",
-                    low,
-                )
-            ):
-                continue
-
             return segment[:120]
 
+    if allow_domain_fallback:
+        return _domain_company_name(candidate.get("domain") or candidate.get("url") or "")
     return ""
-
 
 def _candidate_locations(text):
     locations = [
@@ -1518,18 +1632,17 @@ def deterministic_strict_qualify(candidates, target_count=TARGET_QUALIFIED):
             rejected += 1
             continue
 
-        name = _candidate_company_name(candidate)
+        website_name = _candidate_company_name(candidate, allow_domain_fallback=False)
         domain = normalize_domain(candidate.get("domain", ""))
         website = candidate.get("url") or ("https://" + domain if domain else "")
+        name = website_name or _domain_company_name(domain)
+        name_basis = (
+            "Website title/headings"
+            if website_name
+            else "Provisional first-party domain brand; legal entity name not confirmed"
+        )
 
-        # If the site's title is generic, use the actual website's registered
-        # domain label as a provisional display name rather than inventing a legal name.
-        if not name and domain:
-            domain_label = domain.split(".")[0]
-            if len(domain_label) >= 4 and not domain_label.isdigit():
-                name = re.sub(r"[-_]+", " ", domain_label).strip().title()
-
-        if not name or not domain or not website:
+        if not name or _company_name_is_generic(name) or not domain or not website:
             rejected += 1
             continue
 
@@ -1547,7 +1660,7 @@ def deterministic_strict_qualify(candidates, target_count=TARGET_QUALIFIED):
         eligible.append({
             "domain": domain,
             "company_name": name,
-            "company_name_basis": "Website title/headings" if _candidate_company_name(candidate) else "Provisional website domain label; legal name to confirm",
+            "company_name_basis": name_basis,
             "website": website,
             "location": (
                 ", ".join(locations) + " (mentioned on website; address not confirmed), India"
@@ -2075,8 +2188,20 @@ def main():
     buffered_emails = set()
     for item in prospect_buffer:
         domain = normalize_domain(item.get("website_link", ""))
-        key = normalize_company_key(item.get("company", ""))
-        address = str(item.get("contact_email", "")).strip().lower()
+        company_item = dict(item)
+        company_label = str(company_item.get("company", "")).strip()
+        if _company_name_is_generic(company_label):
+            replacement_name = _domain_company_name(domain)
+            if not replacement_name:
+                print(f"Buffer lead removed: generic/location-only name cannot be grounded ({domain}).")
+                continue
+            company_item["company"] = replacement_name
+            company_item["company_name_basis"] = (
+                "Provisional first-party domain brand; legal entity name not confirmed"
+            )
+            print(f"Buffer name normalized from website domain: '{company_label}' -> '{replacement_name}'.")
+        key = normalize_company_key(company_item.get("company", ""))
+        address = str(company_item.get("contact_email", "")).strip().lower()
         if not domain or not key:
             continue
         if domain in GMAIL_SENT_DOMAINS or key in GMAIL_SENT_COMPANY_NAMES:
@@ -2087,7 +2212,7 @@ def main():
             continue
         if address and address != "Not verified" and address in buffered_emails:
             continue
-        buffered_companies.append(dict(item))
+        buffered_companies.append(company_item)
         buffered_domains.add(domain)
         buffered_names.add(key)
         if address and address != "Not verified":
@@ -2130,6 +2255,9 @@ def main():
     all_new_notes = []
     all_suggested_queries = []
     round_num = 0
+    total_search_results = 0
+    consecutive_zero_result_rounds = 0
+    search_provider_issue = False
 
     while (
         len(candidate_pool) < TARGET_CANDIDATE_POOL
@@ -2154,7 +2282,7 @@ def main():
             f"URLs checked {len(already_checked_domains)}/{MAX_CANDIDATE_SCAN_CAP} ---"
         )
 
-        candidates, duplicate_count = collect_candidates(
+        candidates, duplicate_count, raw_result_count, usable_site_count = collect_candidates(
             full_banned_domains,
             full_banned_names,
             query_batch,
@@ -2163,6 +2291,23 @@ def main():
         )
 
         total_duplicates_detected += duplicate_count
+        total_search_results += raw_result_count
+
+        if raw_result_count == 0:
+            consecutive_zero_result_rounds += 1
+            print(
+                f"No search-provider URLs in consecutive round "
+                f"{consecutive_zero_result_rounds}/{SEARCH_PROVIDER_ZERO_STOP_ROUNDS}."
+            )
+            if consecutive_zero_result_rounds >= SEARCH_PROVIDER_ZERO_STOP_ROUNDS:
+                search_provider_issue = True
+                print(
+                    "Stopping discovery early: every search provider returned zero URLs "
+                    "for consecutive rounds. Preserving buffer and saving diagnostics."
+                )
+                break
+        else:
+            consecutive_zero_result_rounds = 0
 
         for candidate in candidates:
             domain = candidate.get("domain")
@@ -2192,11 +2337,60 @@ def main():
             candidate_pool, target_count=TARGET_QUALIFIED
         )
         needed_this_run = max(0, TARGET_QUALIFIED - len(buffered_companies))
-        required_buffer = needed_this_run + max(0, QUALIFICATION_STOP_BUFFER)
-        if len(eligible_now) >= required_buffer:
+
+        if needed_this_run == 0:
+            print("Early stop: the retained buffer already contains a complete 15-company batch.")
+            break
+
+        # Mirror the final name/domain/email checks before deciding to stop discovery.
+        candidate_map = {item.get("domain"): item for item in candidate_pool}
+        final_check_domains = set()
+        final_check_names = set()
+        final_check_emails = set()
+        final_check_ready = 0
+        for prospect in eligible_now:
+            prospect_domain = normalize_domain(prospect.get("domain") or prospect.get("website") or "")
+            prospect_name = str(prospect.get("company_name") or "").strip()
+            prospect_key = normalize_company_key(prospect_name)
+            source = candidate_map.get(prospect_domain)
+
+            if (
+                not source or not prospect_domain or not prospect_name
+                or _company_name_is_generic(prospect_name)
+                or prospect_domain in full_banned_domains
+                or prospect_domain in final_check_domains
+                or len(prospect_key) < 3
+                or prospect_key in full_banned_names
+                or prospect_key in final_check_names
+            ):
+                continue
+
+            email_values = [
+                str(value).strip().lower()
+                for value in (source.get("emails") or [])
+                if "@" in str(value)
+            ]
+            prospect_email = email_values[0] if email_values else ""
+            email_domain = normalize_domain(prospect_email.rsplit("@", 1)[-1]) if prospect_email else ""
+            if prospect_email and (
+                prospect_email in GMAIL_SENT_EMAILS
+                or prospect_email in buffered_emails
+                or prospect_email in final_check_emails
+                or email_domain in full_banned_domains
+            ):
+                continue
+
+            final_check_ready += 1
+            final_check_domains.add(prospect_domain)
+            final_check_names.add(prospect_key)
+            if prospect_email:
+                final_check_emails.add(prospect_email)
+
+        required_ready = needed_this_run + max(0, QUALIFICATION_STOP_BUFFER)
+        if final_check_ready >= required_ready:
             print(
-                f"Early stop: {len(eligible_now)} new qualified companies found; "
-                f"{len(buffered_companies)} were already buffered, so only {needed_this_run} more are needed."
+                f"Early stop: {final_check_ready} new leads passed final duplicate/name/email checks; "
+                f"{len(buffered_companies)} valid leads were already buffered."
             )
             break
 
@@ -2311,6 +2505,7 @@ def main():
         final_record = {
             "index": index,
             "company": company_name,
+            "company_name_basis": item.get("company_name_basis", "Website identity; verify legal entity name if not stated"),
             "city_state": item.get(
                 "location",
                 "India (city not verified)",
@@ -2544,6 +2739,9 @@ def main():
         "ai_batches_completed": ai_meta.get("ai_batches_completed", 0),
         "ai_batches_attempted": ai_meta.get("ai_batches_attempted", 0),
         "search_rounds": round_num,
+        "search_provider_results": total_search_results,
+        "search_provider_issue": search_provider_issue,
+        "search_provider_zero_result_rounds": consecutive_zero_result_rounds,
         "unique_domains_checked": len(already_checked_domains),
         "agent_runtime_budget_seconds": RUN_BUDGET_SECONDS,
         "agent_time_remaining_at_report_seconds": round(time_remaining_seconds(), 1),
@@ -2554,6 +2752,14 @@ def main():
             "they remain marked Not verified until confirmed. " + pool_note
         ).strip(),
     }
+
+    if search_provider_issue:
+        provider_note = (
+            "Search-provider issue: DDGS multi-engine search and the independent HTML/RSS fallbacks "
+            f"returned zero usable URLs in {consecutive_zero_result_rounds} consecutive rounds. "
+            "The existing prospect buffer was preserved; no new prospect was fabricated."
+        )
+        pool_note = (pool_note + " " + provider_note).strip()
 
     today_str = datetime.now().strftime("%Y-%m-%d %H:%M IST")
     previous_data = load_json(OUT_FILE, {})
@@ -2580,6 +2786,9 @@ def main():
             "websites_researched": len(candidate_pool),
             "search_rounds": round_num,
             "duplicates_detected": total_duplicates_detected,
+            "search_provider_results": total_search_results,
+            "search_provider_issue": search_provider_issue,
+            "search_provider_zero_result_rounds": consecutive_zero_result_rounds,
             "message": (
                 f"Only {len(final_companies)} of {TARGET_QUALIFIED} qualified new companies were found. "
                 "No partial company list was published. The previous complete 15-company batch was retained, if available."
@@ -2607,6 +2816,10 @@ def main():
             }
 
         safe_output["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
+        safe_output["buffered_companies"] = [
+            dict(item) for item in learnings.get("prospect_buffer", [])
+            if isinstance(item, dict)
+        ]
         safe_output["last_attempt"]["buffered_prospect_count"] = len(learnings.get("prospect_buffer", []))
         save_json(LEARNINGS_FILE, learnings)
         save_json(OUT_FILE, safe_output)
@@ -2648,6 +2861,7 @@ def main():
             "batch_complete": True,
             "batch_size": TARGET_QUALIFIED,
             "buffered_prospect_count": 0,
+            "buffered_companies": [],
             "last_attempt": {
                 "status": "complete",
                 "attempted_at": today_str,
