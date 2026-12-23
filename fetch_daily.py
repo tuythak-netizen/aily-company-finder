@@ -1913,48 +1913,40 @@ def send_telegram_digest(companies, report, today_str):
 
 
 def run_send_approved():
-    pending = load_json(PENDING_FILE, [])
     latest = load_json(OUT_FILE, {})
     raw = APPROVED_NUMBERS.strip().upper()
     sent_in_gmail = set(GMAIL_SENT_EMAILS)
 
+    # Always build the send queue from the CURRENT Discover run. Never reuse an
+    # old pending_outreach.json list, which could contain prospects from an older run.
     latest_companies = latest.get("companies", []) if isinstance(latest, dict) else []
-    if not (
-        isinstance(latest_companies, list)
-        and len(latest_companies) == TARGET_QUALIFIED
-        and latest.get("batch_complete") is True
-    ):
-        print(
-            f"SEND BLOCKED: a complete {TARGET_QUALIFIED}-company batch is not published. "
-            "No email was sent."
-        )
+    if not isinstance(latest_companies, list) or not latest_companies:
+        print("SEND BLOCKED: the latest Discover run contains no prospects. No email was sent.")
         return
 
-    # Legacy fallback retained for installations where the pending queue is empty.
-    if (
-        not pending
-        and isinstance(latest, dict)
-        and isinstance(latest.get("companies"), list)
-    ):
-        for company in latest["companies"]:
-            address = (company.get("contact_email") or "").strip().lower()
-
-            if "@" in address:
-                pending.append({
-                    "index": company.get("index"),
-                    "company": company.get("company", ""),
-                    "contact_email": address,
-                    "email_subject": (
-                        company.get("email_subject")
-                        or f"Costing & weight sheet for {company.get('company', '')} drawings"
-                    ),
-                    "email_body": company.get("email_body") or "",
-                    "sent": company.get("email_status") == "SENT",
-                })
+    pending = []
+    for company in latest_companies:
+        if not isinstance(company, dict):
+            continue
+        address = str(company.get("contact_email") or "").strip().lower()
+        if not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", address):
+            continue
+        pending.append({
+            "index": company.get("index"),
+            "company": company.get("company", ""),
+            "contact_email": address,
+            "email_subject": (
+                company.get("email_subject")
+                or f"Costing & weight sheet for {company.get('company', '')} drawings"
+            ),
+            "email_body": company.get("email_body") or "",
+            "sent": company.get("email_status") == "SENT",
+        })
 
     print(
-        f"RUN_MODE=send_approved | APPROVED_NUMBERS='{raw}' | "
-        f"Queue count: {len(pending)}"
+        f"Current Discover run: {len(latest_companies)} prospects; "
+        f"{len(pending)} with valid email addresses; "
+        f"APPROVED_NUMBERS='{raw}'."
     )
 
     if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
@@ -2819,6 +2811,9 @@ def main():
             "last_outreach_failed_count": 0,
             "companies": final_companies,
         }
+        # Keep only the current run's email queue. The send workflow rebuilds
+        # from companies.json as a second safeguard against stale queue data.
+        save_json(PENDING_FILE, pending_queue)
         save_json(OUT_FILE, safe_output)
         print(attempt_summary["message"])
         print(
