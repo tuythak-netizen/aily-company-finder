@@ -1281,12 +1281,12 @@
       "wecaterto",
       "weldmentsinc"
     ],
-    "last_checked_at": "2026-12-23 11:44:45 IST",
+    "last_checked_at": "2026-12-23 15:23:23 IST",
     "last_scan_mode": "incremental",
-    "last_scan_count": 1
+    "last_scan_count": 0
   },
   "prospect_buffer": [],
-  "prospect_buffer_updated_at": "2026-12-23 11:53 IST",
+  "prospect_buffer_updated_at": "2026-12-23 15:32 IST",
   "prospect_buffer_completed_at": "2026-12-22 10:27 IST",
-  "prospect_buffer_archived_at": "2026-12-23 11:44 IST"
+  "prospect_buffer_archived_at": "2026-12-23 15:23 IST"
 }
