@@ -1966,15 +1966,22 @@
 
 
 
+    // Return only valid, unsent business emails from the latest Discover run.
+    function getSendableCurrentRunCompanies() {
+      return (appData.companies || []).filter(company => {
+        const email = String(company.contact_email || "").trim();
+        const validEmail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email);
+        return validEmail && company.email_status !== "SENT";
+      });
+    }
+
+
     // Request approved workflow through the server-side API.
     async function sendAllEmailsWithPin() {
 
-      if (
-        appData.batch_complete !== true ||
-        (appData.last_attempt || {}).status !== "complete" ||
-        (appData.companies || []).length !== 15
-      ) {
-        showWebBanner("Sending is blocked: the latest discovery does not have a complete 15-company batch yet.", "error");
+      const sendableCompanies = getSendableCurrentRunCompanies();
+      if (!sendableCompanies.length) {
+        showWebBanner("No unsent, valid business email is available in the latest Discover run.", "error");
         return;
       }
 
@@ -2286,15 +2293,17 @@
       renderBufferedProspects();
       const sendButton = document.getElementById("sendApprovedButton");
       if (sendButton) {
-        const batchReady = appData.batch_complete === true &&
-          (appData.last_attempt || {}).status === "complete" &&
-          companies.length === 15;
-        sendButton.disabled = !batchReady;
-        sendButton.title = batchReady
-          ? "Send the current completed 15-company batch"
-          : "Sending is disabled until this Discover run produces a complete 15-company batch.";
-        sendButton.style.opacity = batchReady ? "1" : ".45";
-        sendButton.style.cursor = batchReady ? "pointer" : "not-allowed";
+        const sendableCount = getSendableCurrentRunCompanies().length;
+        const canSend = sendableCount > 0;
+        sendButton.disabled = !canSend;
+        sendButton.innerHTML = canSend
+          ? `Send ${sendableCount} available email${sendableCount === 1 ? "" : "s"} <span aria-hidden="true">→</span>`
+          : `No sendable emails <span aria-hidden="true">—</span>`;
+        sendButton.title = canSend
+          ? `Send ${sendableCount} valid, unsent email(s) from the latest Discover run`
+          : "The latest Discover run has no valid unsent business email addresses.";
+        sendButton.style.opacity = canSend ? "1" : ".45";
+        sendButton.style.cursor = canSend ? "pointer" : "not-allowed";
       }
 
       const allLabel = document.getElementById("filterAllLabel");
@@ -2401,7 +2410,7 @@
 
         if (
           activeFilter === "high39k" &&
-          String(company.future_39000_pilot_potential || "").toLowerCase() !== "high"
+          String(company.future_39000_potential || "").toLowerCase() !== "high"
         ) {
           return false;
         }
