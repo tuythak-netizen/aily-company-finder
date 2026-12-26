@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "owner_approved": true,
+  "sender": {
+    "name": "Lalit",
+    "role": "Founder, Orvexa Intelligence",
+    "phone": "8929941676",
+    "email": "lalitautomations@gmail.com"
+  },
+  "pricing_policy": {
+    "entry_offer_inr": 1500,
+    "premium_offer_inr": 3000,
+    "lead_with_entry_offer": true,
+    "guarantee": "24-hour delivery; full refund if not useful"
+  },
+  "guardrails": {
+    "block_scraped_blog_titles": true,
+    "require_zero_unreplaced_brackets": true,
+    "whatsapp_signature_allowed": false,
+    "linkedin_connection_max_chars": 300,
+    "linkedin_pricing_in_connection_note": false,
+    "email_followup_same_thread_only": true,
+    "max_unanswered_email_followups": 1,
+    "human_approval_required": true
+  },
+  "templates": {
+    "email_1_subject": "24-hour costing sheet for your customer drawings",
+    "email_2_subject": "Re: 24-hour costing sheet for your customer drawings",
+    "whatsapp_no_signature": true,
+    "linkedin_connection_under_300": true
+  }
+}

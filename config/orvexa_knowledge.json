@@ -1,0 +1,149 @@
+{
+    "version":  "1.0.0",
+    "business":  {
+                     "name":  "Orvexa Intelligence",
+                     "founder":  "Lalit",
+                     "email":  "lalitautomations@gmail.com",
+                     "secondary_email":  "orvexa.intelligence@gmail.com",
+                     "phone":  "8929941676",
+                     "focus":  [
+                                   "AI-powered manufacturing intelligence",
+                                   "Engineering drawing analysis",
+                                   "Manufacturing costing",
+                                   "RFQ handling",
+                                   "Quotation preparation"
+                               ]
+                 },
+    "offers":  [
+                   {
+                       "id":  "drawing_costing_standard",
+                       "name":  "Per-Drawing Costing",
+                       "price_inr":  1500,
+                       "unit":  "per_drawing",
+                       "turnaround_hours":  24,
+                       "deliverables":  [
+                                            "Drawing spec sheet",
+                                            "Manufacturing costing sheet",
+                                            "Buyer-ready reply draft"
+                                        ]
+                   },
+                   {
+                       "id":  "drawing_costing_premium",
+                       "name":  "Premium Costing",
+                       "price_inr":  3000,
+                       "unit":  "per_drawing"
+                   }
+               ],
+    "target_customers":  [
+                             "CNC machining companies",
+                             "Precision engineering manufacturers",
+                             "Forging companies",
+                             "Casting manufacturers",
+                             "Fabrication companies",
+                             "Fastener and spring manufacturers",
+                             "Build-to-print manufacturers",
+                             "Industrial suppliers and exporters"
+                         ],
+    "target_geography":  {
+                             "country":  "India",
+                             "scope":  "All India",
+                             "pan_india":  true
+                         },
+    "sales_rules":  {
+                        "tone":  "Short, professional, natural",
+                        "never_fabricate_company_facts":  true,
+                        "require_verified_website_evidence":  true,
+                        "no_assumed_pain_points_without_evidence":  true,
+                        "preferred_channels":  [
+                                                   "email",
+                                                   "linkedin"
+                                               ],
+                        "whatsapp_mode":  "manual_owner_send_only",
+                        "mark_missing_phone_as":  "Not Verified",
+                        "deduplicate_previously_contacted":  true
+                    },
+    "message_templates_gate":  {
+                                   "require_owner_confirmation_before_build":  true,
+                                   "email_followup_confirmed":  true,
+                                   "linkedin_messages_confirmed":  true,
+                                   "whatsapp_messages_confirmed":  true
+                               },
+    "schedule_rules":  {
+                           "outreach_days":  [
+                                                 "Mon",
+                                                 "Tue",
+                                                 "Wed",
+                                                 "Thu",
+                                                 "Fri",
+                                                 "Sat"
+                                             ],
+                           "off_days":  [
+                                            "Sun"
+                                        ],
+                           "daily_email_cap":  20,
+                           "followup_days":  [
+                                                 0,
+                                                 3,
+                                                 7,
+                                                 12
+                                             ],
+                           "human_approval_required":  true
+                       },
+    "agent_permissions":  {
+                              "sellbird_sales":  {
+                                                     "can_read":  [
+                                                                      "orvexa_knowledge",
+                                                                      "leads"
+                                                                  ],
+                                                     "can_write":  [
+                                                                       "email_drafts",
+                                                                       "whatsapp_drafts",
+                                                                       "followup_queue"
+                                                                   ],
+                                                     "can_send_external":  false
+                                                 },
+                              "linkedin":  {
+                                               "can_read":  [
+                                                                "orvexa_knowledge",
+                                                                "leads"
+                                                            ],
+                                               "can_write":  [
+                                                                 "linkedin_drafts",
+                                                                 "content_calendar"
+                                                             ],
+                                               "can_publish_external":  false
+                                           },
+                              "geo_seo":  {
+                                              "can_read":  [
+                                                               "orvexa_knowledge"
+                                                           ],
+                                              "can_write":  [
+                                                                "geo_briefs",
+                                                                "seo_reports"
+                                                            ],
+                                              "can_publish_external":  false
+                                          },
+                              "claude_ads":  {
+                                                 "can_read":  [
+                                                                  "orvexa_knowledge"
+                                                              ],
+                                                 "can_write":  [
+                                                                   "ad_concepts",
+                                                                   "campaign_drafts",
+                                                                   "budget_proposals"
+                                                               ],
+                                                 "can_spend_money":  false
+                                             },
+                              "claude_seo":  {
+                                                 "can_read":  [
+                                                                  "orvexa_knowledge"
+                                                              ],
+                                                 "can_write":  [
+                                                                   "seo_audits",
+                                                                   "keyword_lists",
+                                                                   "blog_drafts"
+                                                               ],
+                                                 "can_publish_external":  false
+                                             }
+                          }
+}
