@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "global_locks": {
+    "can_send_external": false,
+    "can_publish_external": false,
+    "can_spend_money": false,
+    "require_human_approval": true
+  },
+  "agents": {
+    "sellbird_sales": {
+      "role": "Draft qualification notes, ₹1,500-first outreach drafts, and same-thread follow-up queue",
+      "read": ["config/orvexa_knowledge.json", "config/outreach_playbook.json", "data/leads"],
+      "write": ["drafts/email", "drafts/whatsapp", "queue/followups"],
+      "can_send_external": false
+    },
+    "linkedin": {
+      "role": "Draft <300-char connection notes and post-accept DMs",
+      "read": ["config/orvexa_knowledge.json", "config/outreach_playbook.json"],
+      "write": ["drafts/linkedin"],
+      "can_publish_external": false
+    },
+    "geo_seo": {
+      "role": "Draft GEO briefs and visibility reports",
+      "read": ["config/orvexa_knowledge.json"],
+      "write": ["reports/geo_seo"],
+      "can_publish_external": false
+    },
+    "claude_ads": {
+      "role": "Draft ad concepts and budget proposals for review",
+      "read": ["config/orvexa_knowledge.json", "config/outreach_playbook.json"],
+      "write": ["drafts/ads"],
+      "can_spend_money": false
+    },
+    "claude_seo": {
+      "role": "Draft SEO audits, keywords, and outlines",
+      "read": ["config/orvexa_knowledge.json"],
+      "write": ["drafts/seo"],
+      "can_publish_external": false
+    }
+  }
+}
