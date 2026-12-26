@@ -74,7 +74,7 @@ jobs:
           APPROVED_NUMBERS: ${{ github.event.inputs.approved_numbers || 'ALL' }}
 
           TARGET_CANDIDATE_POOL: '80'
-          TARGET_QUALIFIED: '15'
+          TARGET_QUALIFIED: '20'
           MAX_OUTREACH_EMAILS_PER_RUN: '15'
           MIN_QUALIFY_SCORE: '70'
           QUALIFICATION_STOP_BUFFER: '0'
