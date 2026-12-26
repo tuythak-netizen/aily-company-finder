@@ -2,7 +2,7 @@
   "notes": [],
   "best_queries": [],
   "prospect_buffer": [],
-  "prospect_buffer_archived_at": "2026-12-26 12:51 IST",
+  "prospect_buffer_archived_at": "2026-12-26 13:15 IST",
   "gmail_sent_cache": {
     "uidvalidity": "5",
     "last_uid": 977,
@@ -1362,10 +1362,10 @@
       "wecaterto",
       "weldmentsinc"
     ],
-    "last_checked_at": "2026-12-26 12:51:04 IST",
-    "last_scan_mode": "initial bootstrap",
-    "last_scan_count": 927
+    "last_checked_at": "2026-12-26 13:15:05 IST",
+    "last_scan_mode": "incremental",
+    "last_scan_count": 0
   },
-  "prospect_buffer_updated_at": "2026-12-26 12:53 IST",
-  "prospect_buffer_completed_at": "2026-12-26 12:53 IST"
+  "prospect_buffer_updated_at": "2026-12-26 13:19 IST",
+  "prospect_buffer_completed_at": "2026-12-26 13:19 IST"
 }
