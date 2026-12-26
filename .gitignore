@@ -6,12 +6,15 @@ venv/
 
 # Node
 node_modules/
-
 # Local secrets and environment
 .env
 .env.*
 !.env.example
-
 # Local logs / generated temporary files
 *.log
 .DS_Store
+public/companies.json
+data/company_history.json
+data/learnings.json
+data/pending_outreach.json
+data/seen_companies.json
