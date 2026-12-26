@@ -46,7 +46,7 @@ OUT_FILE = "public/companies.json"
 # Research stops as soon as a complete shortlist can be assembled; it does not
 # need to scrape 200 websites before selecting 15 qualified new companies.
 TARGET_CANDIDATE_POOL = int(os.getenv("TARGET_CANDIDATE_POOL", "80"))
-TARGET_QUALIFIED = int(os.getenv("TARGET_QUALIFIED", "15"))
+TARGET_QUALIFIED = int(os.getenv("TARGET_QUALIFIED", "20"))
 MAX_OUTREACH_EMAILS_PER_RUN = int(os.getenv("MAX_OUTREACH_EMAILS_PER_RUN", "15"))
 MIN_QUALIFY_SCORE = int(os.getenv("MIN_QUALIFY_SCORE", "70"))
 QUALIFICATION_STOP_BUFFER = int(os.getenv("QUALIFICATION_STOP_BUFFER", "0"))
