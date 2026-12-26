@@ -13,7 +13,7 @@ BAD_NAME_PATTERNS = [
 
 def check_lead(lead: dict, seen_names: set) -> list[str]:
     issues = []
-    name = str(lead.get("company_name") or lead.get("name") or "").strip()
+    name = str(lead.get("company") or lead.get("company_name") or lead.get("name") or "").strip()
     norm = re.sub(r"\s+", " ", name.lower())
 
     if not name or len(name) < 2:
@@ -27,7 +27,7 @@ def check_lead(lead: dict, seen_names: set) -> list[str]:
     elif norm:
         seen_names.add(norm)
 
-    phone = str(lead.get("phone") or "").strip()
+    phone = str(lead.get("contact_whatsapp") or lead.get("phone") or "").strip()
     if not phone or phone.lower() in {"na", "n/a", "none", "null", "-"}:
         issues.append("phone_not_verified")
 
