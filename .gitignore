@@ -13,7 +13,3 @@ node_modules/
 # Local logs / generated temporary files
 *.log
 .DS_Store
-company_history.json
-learnings.json
-pending_outreach.json
-seen_companies.json
