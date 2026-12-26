@@ -9,7 +9,7 @@
   "best_queries": [],
   "gmail_sent_cache": {
     "uidvalidity": "5",
-    "last_uid": 969,
+    "last_uid": 970,
     "recipients": [
       "%20info@globaluniqueengineering.com",
       "%20info@gtengineeringsolutions.com",
@@ -1351,12 +1351,12 @@
       "wecaterto",
       "weldmentsinc"
     ],
-    "last_checked_at": "2026-12-25 11:43:29 IST",
+    "last_checked_at": "2026-12-26 04:42:46 IST",
     "last_scan_mode": "incremental",
-    "last_scan_count": 7
+    "last_scan_count": 1
   },
   "prospect_buffer": [],
-  "prospect_buffer_updated_at": "2026-12-25 11:52 IST",
+  "prospect_buffer_updated_at": "2026-12-26 04:51 IST",
   "prospect_buffer_completed_at": "2026-12-22 10:27 IST",
-  "prospect_buffer_archived_at": "2026-12-25 11:43 IST"
+  "prospect_buffer_archived_at": "2026-12-26 04:42 IST"
 }
