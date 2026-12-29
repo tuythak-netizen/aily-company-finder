@@ -1,0 +1,30 @@
+import { getState, saveState, setLinkedInToken } from "../../../lib/linkedinStore";
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ ok: false });
+
+  const secret = req.headers["x-cron-secret"] || req.body?.secret;
+  if (secret !== process.env.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: "Unauthorized" });
+  }
+
+  const newToken = req.body?.token;
+  if (!newToken || newToken.trim().length < 20) {
+    return res.status(400).json({ ok: false, error: "Invalid token" });
+  }
+
+  await setLinkedInToken(newToken);
+  const state = await getState();
+  state.token_status = "ACTIVE";
+
+  // रुके हुए ड्राफ्ट्स को वापस Approve के लिए तैयार करें (auto-publish नहीं)
+  for (const item of state.resume_queue || []) {
+    if (state.slots[item.slot]) {
+      state.slots[item.slot].status = "PENDING_APPROVAL";
+    }
+  }
+  state.resume_queue = [];
+  await saveState(state);
+
+  return res.status(200).json({ ok: true, message: "Token updated. Drafts ready for approval." });
+}
