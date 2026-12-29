@@ -1,16 +1,18 @@
 import { getState, saveState } from "../../../lib/linkedinStore";
+import { getLearnedRules } from "../../../lib/linkedinMetrics";
 import { buildPrompt } from "../../../lib/linkedinPrompt";
 
 export default async function handler(req, res) {
   const secret = req.query.secret || req.headers["x-cron-secret"];
-  if (secret !== process.env.CRON_SECRET) {
+  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
     return res.status(401).json({ ok: false, error: "Unauthorized" });
   }
 
   const slot = req.query.slot === "7pm" ? "7pm" : "10am";
   const state = await getState();
+  const learnedRules = await getLearnedRules();
 
-  const prompt = buildPrompt(state.past_angles || []);
+  const prompt = buildPrompt(state.past_angles || [], learnedRules);
   const gemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
   const gemRes = await fetch(gemUrl, {
@@ -23,13 +25,21 @@ export default async function handler(req, res) {
   });
 
   if (!gemRes.ok) {
-    return res.status(502).json({ ok: false, error: "Gemini API failed" });
+    const errText = await gemRes.text();
+    return res.status(502).json({ ok: false, error: `Gemini API failed: ${errText}` });
   }
 
   const data = await gemRes.json();
   const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-  const draft = JSON.parse(rawText);
 
+  let draft;
+  try {
+    draft = JSON.parse(rawText);
+  } catch {
+    return res.status(502).json({ ok: false, error: "Invalid JSON from Gemini", rawText });
+  }
+
+  state.slots = state.slots || { "10am": null, "7pm": null };
   state.slots[slot] = {
     ...draft,
     status: "PENDING_APPROVAL",
