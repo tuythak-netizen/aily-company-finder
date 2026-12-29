@@ -1604,7 +1604,7 @@ def deterministic_strict_qualify(candidates, target_count=TARGET_QUALIFIED):
         has_rfq = any(term in text for term in rfq_terms)
 
         # Directories, resellers and dealers remain excluded separately.
-        if not (has_cnc and has_manufacturing and has_custom_work):
+        if not (has_cnc and (has_manufacturing or has_custom_work)):
             rejected += 1
             continue
 

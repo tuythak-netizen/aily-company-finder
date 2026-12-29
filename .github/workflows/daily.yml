@@ -86,7 +86,7 @@ jobs:
           MAX_SEARCH_ROUNDS: '60'
           MAX_CANDIDATE_SCAN_CAP: '1200'
           SEARCH_BATCH_SIZE: '3'
-          MAX_NEW_HITS_PER_BATCH: '24'
+          MAX_NEW_HITS_PER_BATCH: '50'
           MAX_SCRAPE_WORKERS: '14'
           MAX_DEEP_PAGES: '3'
 
