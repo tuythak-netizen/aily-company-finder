@@ -2,10 +2,10 @@
   "notes": [],
   "best_queries": [],
   "prospect_buffer": [],
-  "prospect_buffer_archived_at": "2026-12-29 05:09 IST",
+  "prospect_buffer_archived_at": "2026-12-29 05:31 IST",
   "gmail_sent_cache": {
     "uidvalidity": "5",
-    "last_uid": 999,
+    "last_uid": 1001,
     "recipients": [
       "%20info@globaluniqueengineering.com",
       "%20info@gtengineeringsolutions.com",
@@ -362,6 +362,7 @@
       "info@weldmentsinc.com",
       "info@wemarto.de",
       "info@zanvargroup.com",
+      "info@zenithprecision.in",
       "infoepc@elecon.com",
       "infokpc@kirloskar.com",
       "inquiry.springs@winnewtech.com",
@@ -577,6 +578,7 @@
       "sales@preipolar.com",
       "sales@premixtechnologies.com",
       "sales@ptcil.com",
+      "sales@qepl.co.in",
       "sales@radiantprecicom.com",
       "sales@rajog.in",
       "sales@relieng.com",
@@ -1055,6 +1057,7 @@
       "proforweb.com",
       "protechindia.in",
       "ptcil.com",
+      "qepl.co.in",
       "qualityprecision.in",
       "rachamallu.com",
       "raclgeartech.com",
@@ -1230,6 +1233,7 @@
       "winnewtech.com",
       "yahoo.in",
       "zanvargroup.com",
+      "zenithprecision.in",
       "zetford.com",
       "zomwavemetal.com"
     ],
@@ -1365,6 +1369,7 @@
       "precizen",
       "protech",
       "protoproductionparts",
+      "qualmetrics",
       "questionsanswered",
       "radiantprecicom",
       "rag",
@@ -1409,12 +1414,13 @@
       "vmsl",
       "walchandnagar",
       "wecaterto",
-      "weldmentsinc"
+      "weldmentsinc",
+      "zenithhomezenithprecision"
     ],
-    "last_checked_at": "2026-12-29 05:22:31 IST",
+    "last_checked_at": "2026-12-29 05:31:59 IST",
     "last_scan_mode": "incremental",
-    "last_scan_count": 0
+    "last_scan_count": 2
   },
-  "prospect_buffer_updated_at": "2026-12-29 05:13 IST",
+  "prospect_buffer_updated_at": "2026-12-29 05:35 IST",
   "prospect_buffer_completed_at": "2026-12-27 11:23 IST"
 }
