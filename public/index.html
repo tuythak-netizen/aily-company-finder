@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,12 +28,16 @@
       --green-soft: #e8f7f0;
       --amber: #a56513;
       --amber-soft: #fff6e7;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
       --shadow: 0 8px 30px rgba(31, 51, 84, .055);
       --shadow-hover: 0 14px 36px rgba(31, 51, 84, .10);
       --radius: 16px;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
@@ -53,7 +56,8 @@
     }
 
     button,
-    input {
+    input,
+    textarea {
       font: inherit;
     }
 
@@ -436,16 +440,6 @@
       white-space: nowrap;
     }
 
-    .provisional-note {
-      margin: 0 0 12px;
-      padding: 10px 12px;
-      background: var(--amber-soft);
-      border: 1px solid #f0dfbf;
-      border-radius: 9px;
-      color: #805116;
-      font-size: 11px;
-    }
-
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0,1fr));
@@ -554,6 +548,7 @@
     .button:focus-visible,
     .btn-link:focus-visible,
     input:focus-visible,
+    textarea:focus-visible,
     summary:focus-visible {
       outline: 3px solid rgba(39,100,216,.20);
       outline-offset: 2px;
@@ -590,6 +585,11 @@
       background: var(--surface-soft);
       border-color: #c9d5e6;
       color: var(--ink);
+    }
+
+    .button-danger {
+      color: #fff;
+      background: var(--red);
     }
 
     .button-small {
@@ -1131,6 +1131,135 @@
       text-align: center;
     }
 
+    /* Unified LinkedIn Agent Tab styles */
+    .main-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 18px;
+    }
+
+    .main-tab-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--ink-2);
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .main-tab-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(39,100,216,.18);
+    }
+
+    .li-panel {
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    .li-panel[hidden] {
+      display: none;
+    }
+
+    .li-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .li-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 750;
+      background: var(--surface-soft);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+    }
+
+    .li-badge.paused {
+      background: var(--red-soft);
+      border-color: #fecaca;
+      color: var(--red);
+    }
+
+    .li-secret-row {
+      display: flex;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .li-input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 8px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: #fbfcfe;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .li-expired-box {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #fecaca;
+      background: var(--red-soft);
+      margin-bottom: 16px;
+    }
+
+    .li-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .li-slot-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px;
+      background: #fbfcff;
+    }
+
+    .li-review-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface-soft);
+    }
+
+    .li-metric-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+
+    .li-proposal-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #f0dfbf;
+      background: var(--amber-soft);
+    }
+
     @media (max-width: 1050px) {
       .stats-grid {
         grid-template-columns: repeat(4, minmax(0,1fr));
@@ -1150,6 +1279,10 @@
 
       .tracker-grid {
         grid-template-columns: repeat(3, minmax(0,1fr));
+      }
+
+      .li-slots-grid {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -1190,7 +1323,8 @@
         margin-top: 10px;
       }
 
-      .report-panel {
+      .report-panel,
+      .li-panel {
         padding: 17px 15px;
       }
 
@@ -1303,483 +1437,568 @@
 
 
   <main class="wrap">
-  <section id="orvexa-command-center" style="margin:12px 0 18px;padding:12px 14px;border:1px solid rgba(148,163,184,.35);border-radius:10px;background:rgba(15,23,42,.04);">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-      <strong>AI Command Center (5 Agents)</strong>
-      <span id="occ-locks" style="font-size:12px;opacity:.85;">DRAFT_ONLY_SAFE · Approval Gate ON</span>
-    </div>
-    <div id="occ-agents" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:12px;"></div>
-    <script>
-      (async function () {
-        const fallback = [
-          ["sellbird_sales", "Sellbird Sales", "Drafts & follow-up queue"],
-          ["linkedin", "LinkedIn", "<300-char notes & DMs"],
-          ["geo_seo", "GEO SEO", "Visibility briefs"],
-          ["claude_ads", "Claude Ads", "Ad concepts (no spend)"],
-          ["claude_seo", "Claude SEO", "Audits & outlines"]
-        ];
-        const target = document.getElementById("occ-agents");
-        const locksEl = document.getElementById("occ-locks");
-        if (!target) return;
-        try {
-          const res = await fetch(`./agent_contracts.json?t=${Date.now()}`);
-          if (!res.ok) throw new Error("no contract");
-          const data = await res.json();
-          const gl = data.global_locks || {};
-          if (locksEl) {
-            locksEl.textContent = `Send:${gl.can_send_external} · Publish:${gl.can_publish_external} · Spend:${gl.can_spend_money} · Approval:${gl.require_human_approval}`;
+    <section id="orvexa-command-center" style="margin:12px 0 18px;padding:12px 14px;border:1px solid rgba(148,163,184,.35);border-radius:10px;background:rgba(15,23,42,.04);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
+        <strong>AI Command Center (5 Agents)</strong>
+        <span id="occ-locks" style="font-size:12px;opacity:.85;">DRAFT_ONLY_SAFE · Approval Gate ON</span>
+      </div>
+      <div id="occ-agents" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:12px;"></div>
+      <script>
+        (async function () {
+          const fallback = [
+            ["sellbird_sales", "Sellbird Sales", "Drafts & follow-up queue"],
+            ["linkedin", "LinkedIn", "<300-char notes & DMs"],
+            ["geo_seo", "GEO SEO", "Visibility briefs"],
+            ["claude_ads", "Claude Ads", "Ad concepts (no spend)"],
+            ["claude_seo", "Claude SEO", "Audits & outlines"]
+          ];
+          const target = document.getElementById("occ-agents");
+          const locksEl = document.getElementById("occ-locks");
+          if (!target) return;
+          try {
+            const res = await fetch(`./agent_contracts.json?t=${Date.now()}`);
+            if (!res.ok) throw new Error("no contract");
+            const data = await res.json();
+            const gl = data.global_locks || {};
+            if (locksEl) {
+              locksEl.textContent = `Send:${gl.can_send_external} · Publish:${gl.can_publish_external} · Spend:${gl.can_spend_money} · Approval:${gl.require_human_approval}`;
+            }
+            const entries = Object.entries(data.agents || {});
+            target.innerHTML = entries.map(([k, v]) =>
+              `<div style="padding:8px 10px;border:1px solid rgba(148,163,184,.25);border-radius:8px;">
+                <div style="font-weight:600;">${k.replaceAll("_"," ")}</div>
+                <div style="opacity:.8;margin-top:2px;">${v.role || ""}</div>
+              </div>`
+            ).join("");
+          } catch (_) {
+            target.innerHTML = fallback.map(([k, title, role]) =>
+              `<div style="padding:8px 10px;border:1px solid rgba(148,163,184,.25);border-radius:8px;">
+                <div style="font-weight:600;">${title}</div>
+                <div style="opacity:.8;margin-top:2px;">${role}</div>
+              </div>`
+            ).join("");
           }
-          const entries = Object.entries(data.agents || {});
-          target.innerHTML = entries.map(([k, v]) =>
-            `<div style="padding:8px 10px;border:1px solid rgba(148,163,184,.25);border-radius:8px;">
-              <div style="font-weight:600;">${k.replaceAll("_"," ")}</div>
-              <div style="opacity:.8;margin-top:2px;">${v.role || ""}</div>
-            </div>`
-          ).join("");
-        } catch (_) {
-          target.innerHTML = fallback.map(([k, title, role]) =>
-            `<div style="padding:8px 10px;border:1px solid rgba(148,163,184,.25);border-radius:8px;">
-              <div style="font-weight:600;">${title}</div>
-              <div style="opacity:.8;margin-top:2px;">${role}</div>
-            </div>`
-          ).join("");
-        }
-      })();
-    </script>
-  </section>
-
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow">Sales intelligence / India</p>
-
-        <h1>Daily prospect dashboard</h1>
-
-        <p class="page-subtitle">
-          Research, qualify and manage CNC manufacturing prospects in one place.
-        </p>
-      </div>
-
-      <div class="refresh-note">
-        Prospect list · Up to 15 qualified companies per run
-      </div>
+        })();
+      </script>
     </section>
 
+    <nav class="main-tabs" aria-label="Workspace views">
+      <button type="button" id="mainTabFinder" class="main-tab-btn active" onclick="switchMainTab('finder')">
+        Prospect Finder
+      </button>
+      <button type="button" id="mainTabLinkedin" class="main-tab-btn" onclick="switchMainTab('linkedin')">
+        LinkedIn Agent & Sunday Review
+      </button>
+    </nav>
 
-    <section class="panel report-panel" aria-labelledby="reportTitle">
-
-      <div class="report-header">
+    <div id="finderWorkspace">
+      <section class="page-heading">
         <div>
-          <h2 id="reportTitle" class="report-title">
-            Latest Discover run performance
-          </h2>
+          <p class="eyebrow">Sales intelligence / India</p>
 
-          <p id="topReportLine" class="report-line">
-            Daily research report: Loading…
+          <h1>Daily prospect dashboard</h1>
+
+          <p class="page-subtitle">
+            Research, qualify and manage CNC manufacturing prospects in one place.
           </p>
         </div>
 
-        <div class="report-stamp">
-          DAILY SNAPSHOT
+        <div class="refresh-note">
+          Prospect list · Up to 15 qualified companies per run
         </div>
-      </div>
+      </section>
 
 
-      <div class="insight-lines">
+      <section class="panel report-panel" aria-labelledby="reportTitle">
 
-        <div class="insight-line">
-          <span class="insight-icon">↗</span>
-          <span id="top5Line">
-            Top prospects to approach first: None
-          </span>
-        </div>
-
-        <div class="insight-line">
-          <span class="insight-icon">₹</span>
-          <span id="pilot39kLine">
-            Strong ₹39,000 pilot potential: None
-          </span>
-        </div>
-
-      </div>
-
-
-      <p id="limitationsLine" class="limitations">
-        Gmail read-only check: Loading… | HubSpot read-only: Loading…
-      </p>
-
-      <div class="attempt-panel" aria-live="polite" aria-label="Latest research attempt status">
-        <div class="attempt-head">
+        <div class="report-header">
           <div>
-            <p class="attempt-title">Latest research attempt</p>
-            <p id="attemptMessage" class="attempt-message">
-              Waiting for the latest run information…
+            <h2 id="reportTitle" class="report-title">
+              Latest Discover run performance
+            </h2>
+
+            <p id="topReportLine" class="report-line">
+              Daily research report: Loading…
             </p>
           </div>
-          <span id="attemptStatus" class="attempt-status">No run data</span>
+
+          <div class="report-stamp">
+            DAILY SNAPSHOT
+          </div>
         </div>
 
-        <div class="attempt-metrics">
-          <div class="attempt-metric">
-            <span>Qualified leads collected</span>
-            <strong id="attemptQualified">0 / 15</strong>
+
+        <div class="insight-lines">
+
+          <div class="insight-line">
+            <span class="insight-icon">↗</span>
+            <span id="top5Line">
+              Top prospects to approach first: None
+            </span>
           </div>
-          <div class="attempt-metric">
-            <span>Previous-run prospects reused</span>
-            <strong id="attemptBuffered">0 / 15</strong>
+
+          <div class="insight-line">
+            <span class="insight-icon">₹</span>
+            <span id="pilot39kLine">
+              Strong ₹39,000 pilot potential: None
+            </span>
           </div>
-          <div class="attempt-metric">
-            <span>Newly qualified this run</span>
-            <strong id="attemptNew">0</strong>
-          </div>
-          <div class="attempt-metric">
-            <span>Websites researched</span>
-            <strong id="attemptResearched">0</strong>
-          </div>
-          <div class="attempt-metric">
-            <span>Still needed</span>
-            <strong id="attemptRemaining">15</strong>
-          </div>
+
         </div>
-        <p id="attemptTimestamp" class="attempt-timestamp">
-          Last attempt time: Not available
+
+
+        <p id="limitationsLine" class="limitations">
+          Gmail read-only check: Loading… | HubSpot read-only: Loading…
         </p>
-      </div>
 
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <span class="stat-icon">⌕</span>
+        <div class="attempt-panel" aria-live="polite" aria-label="Latest research attempt status">
+          <div class="attempt-head">
+            <div>
+              <p class="attempt-title">Latest research attempt</p>
+              <p id="attemptMessage" class="attempt-message">
+                Waiting for the latest run information…
+              </p>
+            </div>
+            <span id="attemptStatus" class="attempt-status">No run data</span>
           </div>
 
-          <div id="stResearched" class="stat-num">0</div>
-          <div class="stat-lbl">Companies researched</div>
-        </div>
-
-
-        <div class="stat-card stat-success">
-          <div class="stat-top">
-            <span class="stat-icon">✓</span>
+          <div class="attempt-metrics">
+            <div class="attempt-metric">
+              <span>Qualified leads collected</span>
+              <strong id="attemptQualified">0 / 15</strong>
+            </div>
+            <div class="attempt-metric">
+              <span>Previous-run prospects reused</span>
+              <strong id="attemptBuffered">0 / 15</strong>
+            </div>
+            <div class="attempt-metric">
+              <span>Newly qualified this run</span>
+              <strong id="attemptNew">0</strong>
+            </div>
+            <div class="attempt-metric">
+              <span>Websites researched</span>
+              <strong id="attemptResearched">0</strong>
+            </div>
+            <div class="attempt-metric">
+              <span>Still needed</span>
+              <strong id="attemptRemaining">15</strong>
+            </div>
           </div>
-
-          <div id="stQualified" class="stat-num">0</div>
-          <div class="stat-lbl">Qualified prospects</div>
-        </div>
-
-
-        <div class="stat-card stat-warning">
-          <div class="stat-top">
-            <span class="stat-icon">↘</span>
-          </div>
-
-          <div id="stRejected" class="stat-num">0</div>
-          <div class="stat-lbl">Rejected candidates</div>
-        </div>
-
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <span class="stat-icon">⧉</span>
-          </div>
-
-          <div id="stDuplicates" class="stat-num">0</div>
-          <div class="stat-lbl">Duplicates detected</div>
-        </div>
-
-
-        <div class="stat-card stat-success">
-          <div class="stat-top">
-            <span class="stat-icon">✉</span>
-          </div>
-
-          <div id="stEmails" class="stat-num">0</div>
-          <div class="stat-lbl">Verified business emails</div>
-        </div>
-
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <span class="stat-icon">₹</span>
-          </div>
-
-          <div id="stHigh1500" class="stat-num">0</div>
-          <div class="stat-lbl">High ₹1,500 test fit</div>
-        </div>
-
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <span class="stat-icon">◆</span>
-          </div>
-
-          <div id="stHigh39k" class="stat-num">0</div>
-          <div class="stat-lbl">High ₹39k pilot fit</div>
-        </div>
-
-      </div>
-
-
-      <div class="actions-section">
-
-        <p class="section-label">Outreach actions</p>
-
-        <div class="btn-row">
-
-          <button
-            type="button"
-            class="button button-primary"
-            id="sendApprovedButton"
-            onclick="sendAllEmailsWithPin()"
-          >
-            Send approved emails
-            <span aria-hidden="true">→</span>
-          </button>
-
-
-          <button
-            type="button"
-            class="button button-whatsapp"
-            onclick="openAllWhatsApp()"
-          >
-            Open WhatsApp chats
-          </button>
-
-
-          <button
-            type="button"
-            class="button button-quiet"
-            onclick="copyAllVerifiedEmails()"
-          >
-            Copy verified emails
-          </button>
-
-
-          <button
-            type="button"
-            class="button button-quiet"
-            onclick="loadData()"
-          >
-            ↻ Refresh data
-          </button>
-
-
-          <button
-            type="button"
-            class="button button-quiet"
-            onclick="clearLegacyBrowserToken()"
-          >
-            Clear old browser token
-          </button>
-
-        </div>
-
-
-        <div
-          id="webOutreachBanner"
-          class="status-banner"
-          role="status"
-          aria-live="polite"
-        ></div>
-
-      </div>
-
-    </section>
-
-
-
-    <section
-      class="panel search-panel"
-      aria-label="Search and filter prospects"
-    >
-
-      <div class="search-head">
-        <div>
-          <h2 class="search-title">Find a prospect</h2>
-
-          <p class="search-subtitle">
-            Search by company, location, CNC capability or lead details.
-          </p>
-        </div>
-      </div>
-
-
-      <div class="search-wrap">
-
-        <span class="search-symbol" aria-hidden="true">⌕</span>
-
-        <input
-          id="searchBox"
-          class="search-input"
-          type="text"
-          placeholder="Search company, city, VMC, HMC, turning, decision maker…"
-          oninput="renderCompanies()"
-        />
-
-      </div>
-
-
-      <div class="filter-row" id="filterBar">
-
-        <button
-          type="button"
-          class="btn-filter active"
-          data-filter="all"
-          id="filterAllLabel"
-          onclick="setFilter('all', this)"
-        >
-          All prospects
-        </button>
-
-
-        <button
-          type="button"
-          class="btn-filter"
-          data-filter="80plus"
-          onclick="setFilter('80plus', this)"
-        >
-          Score 80+
-        </button>
-
-
-        <button
-          type="button"
-          class="btn-filter"
-          data-filter="high1500"
-          onclick="setFilter('high1500', this)"
-        >
-          High ₹1,500 test
-        </button>
-
-
-        <button
-          type="button"
-          class="btn-filter"
-          data-filter="high39k"
-          onclick="setFilter('high39k', this)"
-        >
-          High ₹39k pilot
-        </button>
-
-
-        <button
-          type="button"
-          class="btn-filter"
-          data-filter="email"
-          onclick="setFilter('email', this)"
-        >
-          Verified email
-        </button>
-
-      </div>
-
-    </section>
-
-
-
-    <section class="panel buffered-panel" id="bufferedProspectsPanel" hidden aria-labelledby="bufferedProspectsTitle">
-      <div class="list-heading">
-        <h2 id="bufferedProspectsTitle">Newly discovered prospects · awaiting batch completion</h2>
-        <span id="bufferedVisibleCount" class="list-count">0 prospects</span>
-      </div>
-      <p id="bufferedIntro">These prospects were found in recent discovery runs and are saved separately until the new 15-company batch is complete.</p>
-      <div id="bufferedProspectsContainer" class="buffered-list"></div>
-    </section>
-
-    <section aria-labelledby="prospectsTitle">
-
-      <div class="list-heading">
-        <h2 id="prospectsTitle">Companies found in latest Discover run</h2>
-
-        <span id="visibleCount" class="list-count">
-          Loading prospects…
-        </span>
-      </div>
-
-      <div id="companiesContainer"></div>
-
-    </section>
-
-
-
-    <section class="panel tracker-panel">
-
-      <div class="tracker-heading">
-
-        <div>
-          <h2>Outreach validation tracker</h2>
-
-          <p>
-            Record real campaign results to evaluate the first 100 messages.
+          <p id="attemptTimestamp" class="attempt-timestamp">
+            Last attempt time: Not available
           </p>
         </div>
 
-        <span class="report-stamp">
-          MANUAL LOG
-        </span>
+        <div class="stats-grid">
 
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-icon">⌕</span>
+            </div>
+
+            <div id="stResearched" class="stat-num">0</div>
+            <div class="stat-lbl">Companies researched</div>
+          </div>
+
+
+          <div class="stat-card stat-success">
+            <div class="stat-top">
+              <span class="stat-icon">✓</span>
+            </div>
+
+            <div id="stQualified" class="stat-num">0</div>
+            <div class="stat-lbl">Qualified prospects</div>
+          </div>
+
+
+          <div class="stat-card stat-warning">
+            <div class="stat-top">
+              <span class="stat-icon">↘</span>
+            </div>
+
+            <div id="stRejected" class="stat-num">0</div>
+            <div class="stat-lbl">Rejected candidates</div>
+          </div>
+
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-icon">⧉</span>
+            </div>
+
+            <div id="stDuplicates" class="stat-num">0</div>
+            <div class="stat-lbl">Duplicates detected</div>
+          </div>
+
+
+          <div class="stat-card stat-success">
+            <div class="stat-top">
+              <span class="stat-icon">✉</span>
+            </div>
+
+            <div id="stEmails" class="stat-num">0</div>
+            <div class="stat-lbl">Verified business emails</div>
+          </div>
+
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-icon">₹</span>
+            </div>
+
+            <div id="stHigh1500" class="stat-num">0</div>
+            <div class="stat-lbl">High ₹1,500 test fit</div>
+          </div>
+
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-icon">◆</span>
+            </div>
+
+            <div id="stHigh39k" class="stat-num">0</div>
+            <div class="stat-lbl">High ₹39k pilot fit</div>
+          </div>
+
+        </div>
+
+
+        <div class="actions-section">
+
+          <p class="section-label">Outreach actions</p>
+
+          <div class="btn-row">
+
+            <button
+              type="button"
+              class="button button-primary"
+              id="sendApprovedButton"
+              onclick="sendAllEmailsWithPin()"
+            >
+              Send approved emails
+              <span aria-hidden="true">→</span>
+            </button>
+
+
+            <button
+              type="button"
+              class="button button-whatsapp"
+              onclick="openAllWhatsApp()"
+            >
+              Open WhatsApp chats
+            </button>
+
+
+            <button
+              type="button"
+              class="button button-quiet"
+              onclick="copyAllVerifiedEmails()"
+            >
+              Copy verified emails
+            </button>
+
+
+            <button
+              type="button"
+              class="button button-quiet"
+              onclick="loadData()"
+            >
+              ↻ Refresh data
+            </button>
+
+
+            <button
+              type="button"
+              class="button button-quiet"
+              onclick="clearLegacyBrowserToken()"
+            >
+              Clear old browser token
+            </button>
+
+          </div>
+
+
+          <div
+            id="webOutreachBanner"
+            class="status-banner"
+            role="status"
+            aria-live="polite"
+          ></div>
+
+        </div>
+
+      </section>
+
+
+
+      <section
+        class="panel search-panel"
+        aria-label="Search and filter prospects"
+      >
+
+        <div class="search-head">
+          <div>
+            <h2 class="search-title">Find a prospect</h2>
+
+            <p class="search-subtitle">
+              Search by company, location, CNC capability or lead details.
+            </p>
+          </div>
+        </div>
+
+
+        <div class="search-wrap">
+
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+
+          <input
+            id="searchBox"
+            class="search-input"
+            type="text"
+            placeholder="Search company, city, VMC, HMC, turning, decision maker…"
+            oninput="renderCompanies()"
+          />
+
+        </div>
+
+
+        <div class="filter-row" id="filterBar">
+
+          <button
+            type="button"
+            class="btn-filter active"
+            data-filter="all"
+            id="filterAllLabel"
+            onclick="setFilter('all', this)"
+          >
+            All prospects
+          </button>
+
+
+          <button
+            type="button"
+            class="btn-filter"
+            data-filter="80plus"
+            onclick="setFilter('80plus', this)"
+          >
+            Score 80+
+          </button>
+
+
+          <button
+            type="button"
+            class="btn-filter"
+            data-filter="high1500"
+            onclick="setFilter('high1500', this)"
+          >
+            High ₹1,500 test
+          </button>
+
+
+          <button
+            type="button"
+            class="btn-filter"
+            data-filter="high39k"
+            onclick="setFilter('high39k', this)"
+          >
+            High ₹39k pilot
+          </button>
+
+
+          <button
+            type="button"
+            class="btn-filter"
+            data-filter="email"
+            onclick="setFilter('email', this)"
+          >
+            Verified email
+          </button>
+
+        </div>
+
+      </section>
+
+
+
+      <section class="panel buffered-panel" id="bufferedProspectsPanel" hidden aria-labelledby="bufferedProspectsTitle">
+        <div class="list-heading">
+          <h2 id="bufferedProspectsTitle">Newly discovered prospects · awaiting batch completion</h2>
+          <span id="bufferedVisibleCount" class="list-count">0 prospects</span>
+        </div>
+        <p id="bufferedIntro">These prospects were found in recent discovery runs and are saved separately until the new 15-company batch is complete.</p>
+        <div id="bufferedProspectsContainer" class="buffered-list"></div>
+      </section>
+
+      <section aria-labelledby="prospectsTitle">
+
+        <div class="list-heading">
+          <h2 id="prospectsTitle">Companies found in latest Discover run</h2>
+
+          <span id="visibleCount" class="list-count">
+            Loading prospects…
+          </span>
+        </div>
+
+        <div id="companiesContainer"></div>
+
+      </section>
+
+
+
+      <section class="panel tracker-panel">
+
+        <div class="tracker-heading">
+
+          <div>
+            <h2>Outreach validation tracker</h2>
+
+            <p>
+              Record real campaign results to evaluate the first 100 messages.
+            </p>
+          </div>
+
+          <span class="report-stamp">
+            MANUAL LOG
+          </div>
+
+        </div>
+
+
+        <div class="tracker-grid">
+
+          <div>
+            <label for="trkSent">Total messages sent</label>
+            <input
+              id="trkSent"
+              type="text"
+              placeholder="0"
+              oninput="saveTracker()"
+            />
+          </div>
+
+
+          <div>
+            <label for="trkReplies">Replies / positive replies</label>
+            <input
+              id="trkReplies"
+              type="text"
+              placeholder="e.g. 10 replies / 4 positive"
+              oninput="saveTracker()"
+            />
+          </div>
+
+
+          <div>
+            <label for="trkPaid">Drawings shared / paid ₹1,500</label>
+            <input
+              id="trkPaid"
+              type="text"
+              placeholder="e.g. 3 drawings / 2 paid"
+              oninput="saveTracker()"
+            />
+          </div>
+
+
+          <div>
+            <label for="trkPilot">₹39,000 pilot pipeline</label>
+            <input
+              id="trkPilot"
+              type="text"
+              placeholder="e.g. 1 demo scheduled"
+              oninput="saveTracker()"
+            />
+          </div>
+
+
+          <div>
+            <label for="trkDecision">Next decision</label>
+            <input
+              id="trkDecision"
+              type="text"
+              placeholder="Pending validation"
+              oninput="saveTracker()"
+            />
+          </div>
+
+        </div>
+
+      </section>
+    </div>
+
+    <section id="linkedinWorkspace" class="panel li-panel" hidden aria-label="LinkedIn Agent and Sunday Review">
+      <div class="li-top-row">
+        <div>
+          <h2 class="report-title" style="margin:0;">Orvexa LinkedIn Agent &amp; Sunday Review</h2>
+          <p class="report-line">10:00 AM &amp; 7:00 PM IST approval queue, token expiry guard, and weekly learning approval.</p>
+        </div>
+        <span id="liTokenBadge" class="li-badge">Locked</span>
       </div>
 
-
-      <div class="tracker-grid">
-
-        <div>
-          <label for="trkSent">Total messages sent</label>
-          <input
-            id="trkSent"
-            type="text"
-            placeholder="0"
-            oninput="saveTracker()"
-          />
-        </div>
-
-
-        <div>
-          <label for="trkReplies">Replies / positive replies</label>
-          <input
-            id="trkReplies"
-            type="text"
-            placeholder="e.g. 10 replies / 4 positive"
-            oninput="saveTracker()"
-          />
-        </div>
-
-
-        <div>
-          <label for="trkPaid">Drawings shared / paid ₹1,500</label>
-          <input
-            id="trkPaid"
-            type="text"
-            placeholder="e.g. 3 drawings / 2 paid"
-            oninput="saveTracker()"
-          />
-        </div>
-
-
-        <div>
-          <label for="trkPilot">₹39,000 pilot pipeline</label>
-          <input
-            id="trkPilot"
-            type="text"
-            placeholder="e.g. 1 demo scheduled"
-            oninput="saveTracker()"
-          />
-        </div>
-
-
-        <div>
-          <label for="trkDecision">Next decision</label>
-          <input
-            id="trkDecision"
-            type="text"
-            placeholder="Pending validation"
-            oninput="saveTracker()"
-          />
-        </div>
-
+      <div class="li-secret-row">
+        <input id="liSecretInput" type="password" class="li-input" placeholder="Enter CRON_SECRET to unlock LinkedIn Agent..." />
+        <button type="button" class="button button-primary" onclick="liUnlock()">Unlock</button>
+        <button type="button" class="button button-quiet" onclick="liLoadStatus()">↻ Refresh</button>
       </div>
 
+      <div id="liBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <div id="liExpiredBox" class="li-expired-box" hidden>
+        <div style="font-weight:800;color:var(--red);font-size:12px;margin-bottom:8px;">
+          LinkedIn token expired — drafts are safely paused. Paste a new token to resume approval:
+        </div>
+        <div class="li-secret-row" style="margin-bottom:0;">
+          <input id="liNewTokenInput" type="text" class="li-input" placeholder="Paste new LINKEDIN_ACCESS_TOKEN" />
+          <button type="button" class="button button-danger" onclick="liSaveToken()">Save &amp; Resume</button>
+        </div>
+      </div>
+
+      <div id="liDashboard" hidden>
+        <div class="li-slots-grid">
+          <div class="li-slot-card">
+            <div class="li-top-row" style="margin-bottom:8px;">
+              <strong>10:00 AM IST Slot</strong>
+              <span id="liStatus10am" class="li-badge">EMPTY</span>
+            </div>
+            <pre id="liPost10am" style="min-height:140px;max-height:240px;overflow:auto;">No draft yet.</pre>
+            <div class="btn-row">
+              <button type="button" class="button button-whatsapp button-small" onclick="liApprove('10am')">Approve &amp; Post</button>
+              <button type="button" class="button button-quiet button-small" onclick="liGenerate('10am')">Reject &amp; Regenerate</button>
+            </div>
+          </div>
+
+          <div class="li-slot-card">
+            <div class="li-top-row" style="margin-bottom:8px;">
+              <strong>7:00 PM IST Slot</strong>
+              <span id="liStatus7pm" class="li-badge">EMPTY</span>
+            </div>
+            <pre id="liPost7pm" style="min-height:140px;max-height:240px;overflow:auto;">No draft yet.</pre>
+            <div class="btn-row">
+              <button type="button" class="button button-whatsapp button-small" onclick="liApprove('7pm')">Approve &amp; Post</button>
+              <button type="button" class="button button-quiet button-small" onclick="liGenerate('7pm')">Reject &amp; Regenerate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="li-review-box">
+          <div class="li-top-row" style="margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;font-size:14px;">Sunday Self-Learning Review Block</h3>
+              <p class="report-line">Enter views &amp; likes for recent posts → Run Weekly Review → Approve rules to update future drafts.</p>
+            </div>
+            <button type="button" class="button button-primary button-small" onclick="liWeeklyReview()">Run Weekly Review</button>
+          </div>
+
+          <div id="liPostsList">No posted items logged yet.</div>
+
+          <div id="liProposalBox" class="li-proposal-box" hidden>
+            <div style="font-weight:800;font-size:12px;color:#805116;">Pending Sunday Prompt Update (Approval Required)</div>
+            <p id="liProposalSummary" style="margin:6px 0;font-size:12px;color:var(--ink-2);"></p>
+            <ul id="liProposalRules" style="margin:6px 0 12px;padding-left:18px;font-size:12px;"></ul>
+            <button type="button" class="button button-primary button-small" onclick="liApplyLearning()">Approve &amp; Apply Learning</button>
+          </div>
+        </div>
+      </div>
     </section>
-
 
     <p class="footer-note">
       Orvexa Automation · Internal prospect research workspace
@@ -1797,6 +2016,188 @@
     };
 
     let activeFilter = "all";
+    let liSecret = "";
+
+    try {
+      liSecret = localStorage.getItem("orvexa_cron_secret") || "";
+    } catch (_) {}
+
+    function switchMainTab(tab) {
+      const isFinder = tab === "finder";
+      const finderEl = document.getElementById("finderWorkspace");
+      const liEl = document.getElementById("linkedinWorkspace");
+      const btnFinder = document.getElementById("mainTabFinder");
+      const btnLi = document.getElementById("mainTabLinkedin");
+
+      if (finderEl) finderEl.hidden = !isFinder;
+      if (liEl) liEl.hidden = isFinder;
+      if (btnFinder) btnFinder.classList.toggle("active", isFinder);
+      if (btnLi) btnLi.classList.toggle("active", !isFinder);
+
+      if (!isFinder && liSecret) {
+        liLoadStatus();
+      }
+    }
+
+    function showLiBanner(msg, type = "info") {
+      const banner = document.getElementById("liBanner");
+      if (!banner) return;
+      banner.style.display = "block";
+      if (type === "success") {
+        banner.style.background = "#064e3b";
+        banner.style.color = "#a7f3d0";
+        banner.style.border = "1px solid #10b981";
+      } else if (type === "error") {
+        banner.style.background = "#7f1d1d";
+        banner.style.color = "#fecaca";
+        banner.style.border = "1px solid #ef4444";
+      } else {
+        banner.style.background = "#1e3a8a";
+        banner.style.color = "#bfdbfe";
+        banner.style.border = "1px solid #3b82f6";
+      }
+      banner.textContent = msg;
+    }
+
+    function liUnlock() {
+      const input = document.getElementById("liSecretInput");
+      liSecret = (input ? input.value : "").trim();
+      try {
+        localStorage.setItem("orvexa_cron_secret", liSecret);
+      } catch (_) {}
+      if (!liSecret) {
+        showLiBanner("Enter CRON_SECRET first.", "error");
+        return;
+      }
+      liLoadStatus();
+    }
+
+    async function liLoadStatus() {
+      if (!liSecret) return;
+      try {
+        const res = await fetch(`/api/linkedin/status?secret=${encodeURIComponent(liSecret)}`, {
+          cache: "no-store"
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          showLiBanner(json.error || `Status check failed (${res.status}).`, "error");
+          return;
+        }
+
+        document.getElementById("liDashboard").hidden = false;
+        const badge = document.getElementById("liTokenBadge");
+        badge.textContent = `Token: ${json.token_status || "UNKNOWN"}`;
+        badge.classList.toggle("paused", json.token_status === "EXPIRED_PAUSED");
+        document.getElementById("liExpiredBox").hidden = json.token_status !== "EXPIRED_PAUSED";
+
+        ["10am", "7pm"].forEach(slot => {
+          const draft = (json.slots || {})[slot];
+          const statusKey = slot === "10am" ? "liStatus10am" : "liStatus7pm";
+          const postKey = slot === "10am" ? "liPost10am" : "liPost7pm";
+          document.getElementById(statusKey).textContent = (draft && draft.status) || "EMPTY";
+          document.getElementById(postKey).textContent = (draft && draft.linkedin_post) || "No draft yet.";
+        });
+
+        const posts = Array.isArray(json.posts) ? json.posts : [];
+        const listEl = document.getElementById("liPostsList");
+        if (!posts.length) {
+          listEl.textContent = "No posted items logged yet.";
+        } else {
+          listEl.innerHTML = posts.map(p => {
+            const id = escapeHtml(p.id);
+            const angle = escapeHtml(p.angle_id || p.slot || "post");
+            const views = p.views == null ? "" : escapeHtml(p.views);
+            const likes = escapeHtml(p.likes == null ? 0 : p.likes);
+            return `
+              <div class="li-metric-row">
+                <strong style="min-width:130px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${angle}</strong>
+                <input id="liv_${id}" type="number" class="li-input" style="max-width:110px;height:32px;" placeholder="Views" value="${views}" />
+                <input id="lil_${id}" type="number" class="li-input" style="max-width:100px;height:32px;" placeholder="Likes" value="${likes}" />
+                <button type="button" class="button button-quiet button-small" onclick="liSaveMetrics('${id}')">Save</button>
+              </div>
+            `;
+          }).join("");
+        }
+
+        const proposal = json.sunday_proposal;
+        const propBox = document.getElementById("liProposalBox");
+        if (proposal && proposal.status === "PENDING_APPROVAL") {
+          propBox.hidden = false;
+          document.getElementById("liProposalSummary").textContent = proposal.summary || "";
+          const rules = Array.isArray(proposal.proposed_rules) ? proposal.proposed_rules : [];
+          document.getElementById("liProposalRules").innerHTML = rules.map(r => `<li>${escapeHtml(r)}</li>`).join("");
+        } else {
+          propBox.hidden = true;
+        }
+      } catch (err) {
+        showLiBanner(`LinkedIn status error: ${err.message || "network error"}`, "error");
+      }
+    }
+
+    async function liPost(url, body = {}) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-cron-secret": liSecret
+          },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json().catch(() => ({}));
+        showLiBanner(json.message || (json.ok ? "Done." : json.error || "Action failed."), json.ok ? "success" : "error");
+        await liLoadStatus();
+      } catch (err) {
+        showLiBanner(`Request error: ${err.message || "network error"}`, "error");
+      }
+    }
+
+    async function liGenerate(slot) {
+      showLiBanner(`Generating ${slot} draft...`, "info");
+      try {
+        const res = await fetch(`/api/linkedin/generate?slot=${encodeURIComponent(slot)}&secret=${encodeURIComponent(liSecret)}`, {
+          cache: "no-store"
+        });
+        const json = await res.json().catch(() => ({}));
+        showLiBanner(json.ok ? `${slot} draft ready.` : (json.error || "Generate failed."), json.ok ? "success" : "error");
+        await liLoadStatus();
+      } catch (err) {
+        showLiBanner(`Generate error: ${err.message || "network error"}`, "error");
+      }
+    }
+
+    function liApprove(slot) {
+      liPost("/api/linkedin/approve", { slot });
+    }
+
+    function liSaveToken() {
+      const token = (document.getElementById("liNewTokenInput").value || "").trim();
+      liPost("/api/linkedin/token", { token });
+    }
+
+    function liSaveMetrics(id) {
+      const views = document.getElementById("liv_" + id)?.value;
+      const likes = document.getElementById("lil_" + id)?.value;
+      liPost("/api/linkedin/metrics", { id, views, likes });
+    }
+
+    async function liWeeklyReview() {
+      showLiBanner("Running Sunday review...", "info");
+      try {
+        const res = await fetch(`/api/linkedin/weekly-review?secret=${encodeURIComponent(liSecret)}`, {
+          cache: "no-store"
+        });
+        const json = await res.json().catch(() => ({}));
+        showLiBanner(json.ok ? "Sunday proposal ready for approval." : (json.error || "Review failed."), json.ok ? "success" : "error");
+        await liLoadStatus();
+      } catch (err) {
+        showLiBanner(`Review error: ${err.message || "network error"}`, "error");
+      }
+    }
+
+    function liApplyLearning() {
+      liPost("/api/linkedin/apply-learning", {});
+    }
 
 
     // Remove old GitHub PAT values from browser storage.
@@ -2328,7 +2729,6 @@
 
 
       const latestAttempt = appData.last_attempt || {};
-      const publishedCount = Number(appData.batch_size || companies.length || 0);
 
       document.getElementById("topReportLine").textContent =
         `Latest Discover run: ${appData.updated_at || "Not run yet"} · ${companies.length} new companies shown (target 15)`;
@@ -3154,6 +3554,11 @@
     loadTracker();
 
     loadData();
+
+    if (liSecret) {
+      const secretInput = document.getElementById("liSecretInput");
+      if (secretInput) secretInput.value = liSecret;
+    }
 
   </script>
 
