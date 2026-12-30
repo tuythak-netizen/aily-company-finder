@@ -34,27 +34,26 @@ export default async function handler(req, res) {
 
   const state = (await getState()) || { slots: { "10am": null, "7pm": null } };
   state.slots = state.slots || { "10am": null, "7pm": null };
-  const draft = state.slots[slot];
-
-  if (!draft) {
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    return res.status(404).send(renderHtml("Draft Not Found", `No pending draft found for the <b>${slot}</b> slot.`, false));
-  }
+  let draft = state.slots[slot];
 
   if (action === "reject") {
     const prompt = `Write one sharp, simple-English LinkedIn post for Orvexa Intelligence targeting Indian CNC/VMC machining shop owners. Topic: converting drawing-based RFQs into costing sheets within 24 hours so shop owners stop losing quotes to slow estimation. No hashtag spam, no fluff, max 140 words.`;
-    let linkedin_post = draft.linkedin_post;
+    let linkedin_post =
+      "Most CNC and VMC shops don't lose orders on machining quality—they lose on quote speed.\n\nAt Orvexa Intelligence, we turn drawings into clear costing sheets within 24 hours.";
+
     if (process.env.GEMINI_API_KEY) {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        }
-      );
-      const data = await geminiRes.json();
-      linkedin_post = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || linkedin_post;
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          }
+        );
+        const data = await geminiRes.json();
+        linkedin_post = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || linkedin_post;
+      } catch (_) {}
     }
 
     state.slots[slot] = {
@@ -68,31 +67,21 @@ export default async function handler(req, res) {
     await sendPostApprovalEmail({ slot, draft: state.slots[slot], baseUrl, secret }).catch(() => {});
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    return res.status(200).send(renderHtml("Regenerated", `Draft rejected and regenerated for <b>${slot}</b>. Check your Gmail for the new approval email.`));
+    return res.status(200).send(renderHtml("Regenerated", `New draft generated for <b>${slot}</b>. Check your Gmail for the updated approval email.`));
   }
 
   // Approve flow
+  draft = draft || { status: "approved_without_cache" };
   const token = await getLinkedInToken();
-  if (!token) {
-    draft.status = "approved_pending_token";
-    state.slots[slot] = draft;
-    await saveState(state);
-
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    return res.status(200).send(
-      renderHtml(
-        "Approved (Token Missing)",
-        `Draft for <b>${slot}</b> is marked approved, but <code>LINKEDIN_ACCESS_TOKEN</code> is not set in Vercel yet so auto-publish could not run.`,
-        false
-      )
-    );
-  }
-
-  draft.status = "approved";
+  draft.status = token ? "approved" : "approved_pending_token";
   draft.approved_at = new Date().toISOString();
   state.slots[slot] = draft;
   await saveState(state);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  return res.status(200).send(renderHtml("Approved", `Draft for <b>${slot}</b> has been approved.`));
+  return res.status(200).send(
+    token
+      ? renderHtml("Approved", `Draft for <b>${slot}</b> has been approved successfully.`)
+      : renderHtml("Approved (Token Missing)", `Draft for <b>${slot}</b> is approved, but <code>LINKEDIN_ACCESS_TOKEN</code> is not set in Vercel yet so auto-publish could not run.`, false)
+  );
 }
