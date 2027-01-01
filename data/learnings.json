@@ -2,10 +2,10 @@
   "notes": [],
   "best_queries": [],
   "prospect_buffer": [],
-  "prospect_buffer_archived_at": "2026-12-31 12:37 IST",
+  "prospect_buffer_archived_at": "2027-01-01 05:19 IST",
   "gmail_sent_cache": {
     "uidvalidity": "5",
-    "last_uid": 1109,
+    "last_uid": 1110,
     "recipients": [
       "%20info@globaluniqueengineering.com",
       "%20info@gtengineeringsolutions.com",
@@ -521,6 +521,7 @@
       "optimechsolution@gmail.com",
       "orbitlasercutting@gmail.com",
       "orders@titansofcnc.com",
+      "orvexa.intelligence@gmail.com",
       "packtenpackaging@gmail.com",
       "panelelectrosales@gmail.com",
       "parsindustrieswork@gmail.com",
@@ -1639,10 +1640,10 @@
       "weldmentsinc",
       "zenithhomezenithprecision"
     ],
-    "last_checked_at": "2026-12-31 12:37:40 IST",
+    "last_checked_at": "2027-01-01 05:19:56 IST",
     "last_scan_mode": "incremental",
-    "last_scan_count": 4
+    "last_scan_count": 1
   },
-  "prospect_buffer_updated_at": "2026-12-31 12:41 IST",
+  "prospect_buffer_updated_at": "2027-01-01 05:28 IST",
   "prospect_buffer_completed_at": "2026-12-29 06:31 IST"
 }
