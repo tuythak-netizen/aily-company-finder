@@ -48,7 +48,7 @@ OUT_FILE = "public/companies.json"
 TARGET_CANDIDATE_POOL = int(os.getenv("TARGET_CANDIDATE_POOL", "80"))
 TARGET_QUALIFIED = int(os.getenv("TARGET_QUALIFIED", "20"))
 MAX_OUTREACH_EMAILS_PER_RUN = int(os.getenv("MAX_OUTREACH_EMAILS_PER_RUN", "15"))
-MIN_QUALIFY_SCORE = int(os.getenv("MIN_QUALIFY_SCORE", "70"))
+MIN_QUALIFY_SCORE = int(os.getenv("MIN_QUALIFY_SCORE", "45"))
 QUALIFICATION_STOP_BUFFER = int(os.getenv("QUALIFICATION_STOP_BUFFER", "0"))
 MAX_SEARCH_ROUNDS = int(os.getenv("MAX_SEARCH_ROUNDS", "60"))
 MAX_CANDIDATE_SCAN_CAP = int(os.getenv("MAX_CANDIDATE_SCAN_CAP", "1200"))
@@ -1594,8 +1594,7 @@ def deterministic_strict_qualify(candidates, target_count=TARGET_QUALIFIED):
 
         has_cnc = bool(processes) or any(
             term in text for term in (
-                "cnc machining", "cnc machined", "precision machining",
-                "machined components", "cnc machine shop", "cnc machine",
+                "cnc machining", "cnc machined", "precision machining", "machined components", "cnc machine shop", "cnc machine", "vmc", "turning", "milling", "lathe", "machining", "precision engineering", "fabrication", "sheet metal",
             )
         )
         has_manufacturing = any(term in text for term in manufacturing_terms)

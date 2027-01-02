@@ -76,7 +76,7 @@ jobs:
           TARGET_CANDIDATE_POOL: '250'
           TARGET_QUALIFIED: '20'
           MAX_OUTREACH_EMAILS_PER_RUN: '20'
-          MIN_QUALIFY_SCORE: '55'
+          MIN_QUALIFY_SCORE: '45'
           QUALIFICATION_STOP_BUFFER: '0'
 
           RUN_BUDGET_SECONDS: '600'
@@ -88,7 +88,7 @@ jobs:
           SEARCH_BATCH_SIZE: '3'
           MAX_NEW_HITS_PER_BATCH: '50'
           MAX_SCRAPE_WORKERS: '14'
-          MAX_DEEP_PAGES: '3'
+          MAX_DEEP_PAGES: '2'
 
           # First discovery run bootstraps up to 5,000 recent Sent messages.
           # Later discovery runs use the Gmail UID cache and fetch only newer messages.
