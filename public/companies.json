@@ -73,7 +73,7 @@
     "agent_time_remaining_at_report_seconds": 80.8,
     "missing_info_and_limitations": "Gmail Sent-folder duplicate check: Active | HubSpot read-only: Unavailable | Decision makers, exact employee count, RFQ volume, and costing workflow are not invented; they remain marked Not verified until confirmed. Only 47 real websites were deeply researched after 46 search rounds and 304 domain checks. Only this run's fresh qualified prospects will be displayed."
   },
-  "last_outreach_sent_count": 0,
+  "last_outreach_sent_count": 11,
   "last_outreach_failed_count": 0,
   "companies": [
     {
@@ -117,7 +117,7 @@
       "email_body": "Dear CoatPro team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 2,
@@ -159,7 +159,7 @@
       "email_body": "Dear Engineering Machine parts team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 3,
@@ -201,7 +201,7 @@
       "email_body": "Dear Aflon Engineering Corporation team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 4,
@@ -244,7 +244,7 @@
       "email_body": "Dear Manufacturers, Suppliers, Dealers, Exporters in Mumbai, Navi Mumbai, Thane, India team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 5,
@@ -287,7 +287,7 @@
       "email_body": "Dear AltEdge team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 6,
@@ -329,7 +329,7 @@
       "email_body": "Dear Presmech Engineering Pvt. Ltd. team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 7,
@@ -371,7 +371,7 @@
       "email_body": "Dear NTK - Honing, grinding, hard turning, cnc-turning and more team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 8,
@@ -455,7 +455,7 @@
       "email_body": "Dear Precision CNC & VMC Machining, Forging & Casting - AR Engineering team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 10,
@@ -497,7 +497,7 @@
       "email_body": "Dear Tirupati Metal Products - team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 11,
@@ -539,7 +539,7 @@
       "email_body": "Dear Our Products team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     },
     {
       "index": 12,
@@ -581,7 +581,9 @@
       "email_body": "Dear RSTOOLS INDIA team,\n\nI saw your work in Custom CNC machined / precision components; exact part family to be confirmed.\n\nWhen a customer sends multi-part fabrication drawings, calculating part weights, steel grades, machining hours, and final rates takes hours from your team.\n\nSend me one customer drawing and your basic rates (like steel per kg and shop rates). Within 24 hours, I prepare and send back:\n- Part-by-part weight and material summary\n- Complete costing sheet on your rates\n- A clean reply draft for your buyer\n\nFee: Rs 1,500 per drawing, paid before I start (full refund if it is not useful).\n\nCan I prepare the costing for one drawing from you this week?\n\nRegards,\nLalit | Orvexa Automation\n8929941676 | lalitautomations@gmail.com",
       "whatsapp_msg": "Hi Sir, I saw your company makes CNC machined parts. I help fabricators price RFQs faster. Send me one drawing and your rates, and you get the costing in 24 hours. ₹1,500, refund if not useful. Can I take one?",
       "pipeline_stage": "NEW",
-      "email_status": "PENDING APPROVAL"
+      "email_status": "SENT"
     }
-  ]
+  ],
+  "last_outreach_at": "2027-01-02 06:02 IST",
+  "already_sent_skipped_count": 0
 }
